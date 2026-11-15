@@ -21,7 +21,7 @@ L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Di
 
 ## Démarrer
 
-Ouvrir `GhostRider.exe`, disponible dans `interface/dist/`. Seul ce fichier est à copier : aucun dossier compagnon ni installation de Python n'est nécessaire. Le démarrage peut prendre quelques secondes. La fenêtre s'ouvre maximisée. La mention **Version 1.0** apparaît en bas du menu.
+Télécharger `GhostRider.exe`, disponible dans `interface/dist/`. Seul ce fichier est à récupérer.
 
 La page **Nettoyages** permet de produire les blocs de commandes SSH à copier-coller ; aucun script SSH n’est exécuté par l’interface.
 
@@ -31,7 +31,7 @@ Choisir une **zone fantôme** : un dossier de travail dédié contenant les copi
 
 L'encart **Parcours** présente les étapes. L'encart orange **Qu’est-ce que la zone fantôme ?** explique l'organisation des dossiers. Les dossiers communs se règlent dans **Configuration principale**. Le chemin de **Stockage des configurations** apparaît en bas du menu gauche, juste au-dessus de la version ; le survol permet de lire le chemin complet.
 
-Choisir le **répertoire de blanchiment** dans cette zone, par exemple `_Fichiers blanchis`. Il est commun à tous les sites et n'est jamais vidé par l'interface. Les dossiers sélectionnés doivent déjà exister.
+Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichiers blanchis`. Il est commun à tous les sites et n'est jamais vidé par l'interface. Les dossiers sélectionnés doivent déjà exister.
 
 Cliquer sur **Enregistrer la configuration commune**. Une seule configuration commune est permise. Après l'enregistrement, la page remonte en haut pour afficher la confirmation ou l'erreur.
 
