@@ -1,0 +1,7 @@
+# Dépendances des analyses MySQL/MariaDB (même environnement que les scans).
+pandas>=2.0
+openpyxl>=3.1
+termcolor>=2.0
+tabulate>=0.9
+SQLAlchemy>=2.0
+mysqlclient>=2.2

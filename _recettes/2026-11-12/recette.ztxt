@@ -1,0 +1,26 @@
+Dans la page "Accueil", le texte "Mais c'est aussi le répertoire de trav..." devient "C'est le répertoire de trav...".
+
+Dans la page "Configurations", l'encart "Site sélectionné" doit prendre toute la largeur de la page, et l'encart "Configuration du site sélectionné" doit passer en dessous, avec ses 2 champs l'un en dessous de l'autre.
+Le texte "Nom du site" devient "Nom du site (personnalisable)".
+
+Dans la page "Configurations", pour chaque site configuré on va ajouter 2 nouveaux champs (qui iront remplir de nouveaux champs dans la table "sites"). Ces 2 nouveaux champs doivent être placés sur la moitié droite de l'encart (et les 2 champs déjà existants restent à gauche):
+- "Hébergeur", liste déroulante avec pour l'instant uniquement 2 valeurs possibles et en dur dans le code - pas de nouvelle table dédiée - (nom de champ "hebergeur") - les 2 valeurs sont "Siteground" et "Alwaysdata".
+- "Accès SSH", Oui/Non - (nom de champ "acces_ssh").
+
+Dans la page "Nettoyages", on ajoute en haut un bloc au design similaire au bloc "Qu’est-ce que la zone fantôme ?" mais nommé "Grands principes" avec le texte "Actuellement aucun nettoyage automatique ni en production ni en zone fantôme n'est prévu. Un script SSH de nettoyage sera produit mais un utilisateur humain devra l'exécuter manuellement.
+
+L'encart "Gestion des fichiers infectés" on le renomme "Gestion des fichiers infectieux".
+
+Le bouton "Nettoyer" on le renomme "Produire le script de nettoyage".
+
+  • Déclenchement : les deux fichiers .ztxt sont-ils produits après chaque scan lancé depuis l’interface, ou via un bouton dans Nettoyages ?
+Produit depuis l’interface via le bouton "Produire le script de nettoyage" dans la page "Nettoyages".
+
+  • Fichiers ciblés : le nettoyage reprend-il tous les fichiers proposés par les critères SSH actuels, ou uniquement ceux cochés dans Nettoyages ?
+Uniquement ceux cochés dans Nettoyages.
+
+  • Sites existants : laisse-t-on Hébergeur et Accès SSH non renseignés jusqu’à leur modification par l’utilisateur ?
+Oui.
+
+  • Accès SSH = Non : doit-on empêcher la génération des fichiers .ztxt, ou conserver cette possibilité ?
+Oui.

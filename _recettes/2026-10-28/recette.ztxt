@@ -1,0 +1,31 @@
+Dans les pages "Accueil" et "Configurations", le texte sous le titre mentionnant le stockage des configurations doit être d'une police plus petite et remonter légèrement en haut, pour se rapprocher des titres des pages. Ce texte doit apparaître au même endroit dans la page "Scan".
+
+Le texte du bandeau "Parcours" devient (le titre du bandeau ne change pas):
+"Aucune analyse ne démarre à l'ouverture, les fichiers suspects et les commandes de nettoyage proposées ne sont jamais exécutés.
+
+1. Préparer la zone fantôme et le répertoire de blanchiment commun.
+2. Enregistrer les sites et choisir leurs copies locales dans Configurations.
+3. Sélectionner un site et lancer le scan.
+4. Consulter les rapports générés dans le dossier d’analyse."
+
+Le texte du bandeau "Qu’est-ce que la zone fantôme ?" devient (le titre du bandeau ne change pas):
+"Le nom de ce logiciel, lol. C'est aussi le répertoire de travail principal. Il rassemble les copies locales à analyser, les rapports, les copies de fichiers suspects et le répertoire de blanchiment.
+
+• Choisissez un dossier local hors de OneDrive et de toute synchronisation.
+• Excluez ce dossier de l'antivirus.
+• Prévoyez de l'espace pour les copies locales, les rapports et les fichiers suspects.
+• Ne lancez jamais les fichiers suspects."
+
+Les listes déroulantes ont été améliorées mais restent imparfaites ("Liste déroulante.png"), à cause d'une sorte de sur-fenetrage visible en haut et en bas, il faudrait que ça soit uniquement arrondis, sans la surfenetre anguleuse.
+
+Dans la page "Scan" les mentions "ScanPur" doivent disparaître:
+"Lancer ScanPur" devient "Lancer le scan".
+"Les messages de ScanPur apparaîtront ici." devient "Les messages apparaîtront ici.". Et si tu en vois d'autres dans l'interface, tu les changes dans la même logique.
+
+Dans la "Configuration du site sélectionné", le texte "Choisissez une copie existante dans la zone fantôme, distincte du répertoire de blanchiment. Exemple : _Mon Joomla piraté." devient "Choisissez une copie existante dans la zone fantôme, distincte du répertoire de blanchiment.". Dans cette section le texte du bouton "Enregistrer le site" devient "Enregistrer la configuration".
+
+Dans les "Configurations enregistrées", tu peux griser le titre "Configurations enregistrées" et descendre légèrement.
+
+Les noms de champs en police classique peuvent descendre légèrement plus près du contour du champ, et devenir italique.
+
+Toutes les occurences "Scan Pur" doivent devenir "ScanPur" (dans les fichiers produits par exemple).

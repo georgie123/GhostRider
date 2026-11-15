@@ -1,0 +1,185 @@
+"""Écriture des paramètres de l'interface dans la base commune à ScanPur."""
+from contextlib import contextmanager
+from pathlib import Path
+import sqlite3
+
+from modules.sp_params import chemin_base, charger_configuration
+
+
+SCHEMA = '''
+CREATE TABLE configuration (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zone_fantome TEXT NOT NULL,
+    repertoire_blanchis TEXT NOT NULL
+);
+CREATE TABLE sites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site TEXT NOT NULL,
+    type TEXT NOT NULL DEFAULT 'Inconnu',
+    version TEXT NOT NULL DEFAULT 'Inconnue',
+    repertoire_site_pirate TEXT,
+    hebergeur TEXT CHECK (hebergeur IN ('Siteground', 'Alwaysdata')),
+    acces_ssh INTEGER CHECK (acces_ssh IN (0, 1)),
+    configuration_id INTEGER REFERENCES configuration(id)
+);
+'''
+
+
+def chemin_dossier(texte, base):
+    if not texte.strip():
+        raise ValueError('Renseignez le répertoire.')
+    chemin = Path(texte.strip()).expanduser()
+    return (chemin if chemin.is_absolute() else base / chemin).resolve()
+
+
+class Stockage:
+    def __init__(self, base=None):
+        self.base = Path(base) if base is not None else chemin_base()
+
+    @contextmanager
+    def connexion(self):
+        c = sqlite3.connect(self.base.resolve().as_uri() + '?mode=rw', uri=True, timeout=10)
+        c.row_factory = sqlite3.Row
+        c.execute('PRAGMA foreign_keys=ON')
+        try:
+            with c:
+                yield c
+        finally:
+            c.close()
+
+    def initialiser(self):
+        if self.base.resolve() == chemin_base().resolve():
+            ancienne = self.base.parent.parent / 'Gestion_Piratage_V2' / 'Gestion_Piratage_V2.db'
+            if self.base.exists() and ancienne.exists():
+                raise ValueError('Deux bases SQLite existent aux emplacements ancien et nouveau. '
+                                 'Aucune base n’a été écrasée ou fusionnée. Résolvez ce conflit avant de continuer.')
+        self.base.parent.mkdir(parents=True, exist_ok=True)
+        # L'ouverture exclusive évite de remplacer une base créée entre-temps.
+        try:
+            with self.base.open('xb'):
+                pass
+        except FileExistsError:
+            nouvelle = False
+        else:
+            nouvelle = True
+        with self.connexion() as c:
+            if nouvelle:
+                c.executescript(SCHEMA)
+            for table, attendus in (
+                ('configuration', {'id', 'zone_fantome', 'repertoire_blanchis'}),
+                ('sites', {'id', 'site', 'repertoire_site_pirate', 'configuration_id'}),
+            ):
+                presents = {r['name'] for r in c.execute('PRAGMA table_info(' + table + ')')}
+                if not attendus <= presents:
+                    raise ValueError('Base SQLite incompatible : table ' + table +
+                                     ' ou champs requis absents. La base est conservée.')
+            if c.execute('SELECT COUNT(*) FROM configuration').fetchone()[0] > 1:
+                raise ValueError('La base contient plusieurs configurations. Aucune ligne n’a été '
+                                 'fusionnée ou supprimée. Une seule configuration commune est attendue.')
+            if c.execute('''SELECT COUNT(*) FROM sites s LEFT JOIN configuration c
+                            ON c.id=s.configuration_id WHERE c.id IS NULL''').fetchone()[0]:
+                raise ValueError('Des sites ne sont pas rattachés à la configuration commune. '
+                                 'Corrigez leur association dans la base ; les données sont conservées.')
+            colonnes = {r['name'] for r in c.execute('PRAGMA table_info(sites)')}
+            if 'hebergeur' not in colonnes:
+                c.execute("ALTER TABLE sites ADD COLUMN hebergeur TEXT CHECK (hebergeur IN ('Siteground', 'Alwaysdata'))")
+            if 'acces_ssh' not in colonnes:
+                c.execute('ALTER TABLE sites ADD COLUMN acces_ssh INTEGER CHECK (acces_ssh IN (0, 1))')
+            c.execute('''CREATE TRIGGER IF NOT EXISTS sp_configuration_unique
+                         BEFORE INSERT ON configuration
+                         WHEN (SELECT COUNT(*) FROM configuration) >= 1
+                         BEGIN SELECT RAISE(ABORT, 'Une seule configuration commune est permise.'); END''')
+
+    def configuration(self):
+        with self.connexion() as c:
+            r = c.execute('SELECT * FROM configuration').fetchone()
+            return dict(r) if r else None
+
+    def sites(self):
+        with self.connexion() as c:
+            return [dict(r) for r in c.execute('SELECT * FROM sites ORDER BY site COLLATE NOCASE, id')]
+
+    def enregistrer_configuration(self, zone, blanchis):
+        if not Path(zone.strip()).expanduser().is_absolute():
+            raise ValueError('Choisissez un chemin absolu pour la zone fantôme.')
+        travail = chemin_dossier(zone, self.base.parent)
+        blancs = chemin_dossier(blanchis, travail)
+        if not travail.is_dir():
+            raise ValueError('La zone fantôme doit être un dossier existant.')
+        if not blancs.is_relative_to(travail) or blancs == travail:
+            raise ValueError('Le répertoire de blanchiment doit être situé dans la zone fantôme.')
+        if not blancs.is_dir():
+            raise ValueError('Le répertoire de blanchiment doit être un dossier existant.')
+        with self.connexion() as c:
+            # Un changement de zone est permis, mais ne doit pas créer de chevauchement.
+            for site in c.execute('SELECT * FROM sites'):
+                self._verifier_dossiers(site['repertoire_site_pirate'], travail, blancs)
+            actuel = c.execute('SELECT id FROM configuration').fetchone()
+            valeurs = (str(travail), str(blancs.relative_to(travail)))
+            if actuel:
+                c.execute('UPDATE configuration SET zone_fantome=?, repertoire_blanchis=? WHERE id=?',
+                          (*valeurs, actuel['id']))
+            else:
+                c.execute('INSERT INTO configuration(zone_fantome,repertoire_blanchis) VALUES (?,?)', valeurs)
+
+    @staticmethod
+    def _verifier_dossiers(repertoire, travail, blancs):
+        site = chemin_dossier(repertoire or '', travail)
+        sortie = travail / (site.name + ' - Diagnostics')
+        if not site.is_relative_to(travail) or site == travail:
+            raise ValueError('Le dossier du site doit être situé dans la zone fantôme.')
+        dossiers = (site, blancs, sortie.resolve())
+        for i, premier in enumerate(dossiers):
+            for second in dossiers[i + 1:]:
+                if premier.is_relative_to(second) or second.is_relative_to(premier):
+                    raise ValueError('Les dossiers du site, de blanchiment et de diagnostics doivent '
+                                     'être distincts et non imbriqués.')
+        if sortie.is_symlink() or (sortie.exists() and not sortie.is_dir()):
+            raise ValueError('Le dossier de diagnostics prévu n’est pas valide.')
+        return site
+
+    def enregistrer_site(self, identifiant, nom, repertoire, hebergeur=None, acces_ssh=None):
+        if not nom.strip():
+            raise ValueError('Renseignez le nom du site.')
+        if hebergeur not in (None, 'Siteground', 'Alwaysdata'):
+            raise ValueError('Hébergeur non reconnu.')
+        if acces_ssh is not None and (type(acces_ssh) not in (int, bool) or acces_ssh not in (0, 1)):
+            raise ValueError('Accès SSH non reconnu.')
+        with self.connexion() as c:
+            config = c.execute('SELECT * FROM configuration').fetchone()
+            if not config:
+                raise ValueError('Enregistrez d’abord la configuration commune dans Accueil.')
+            travail = chemin_dossier(config['zone_fantome'], self.base.parent)
+            blancs = chemin_dossier(config['repertoire_blanchis'], travail)
+            site = self._verifier_dossiers(repertoire, travail, blancs)
+            if not site.is_dir():
+                raise ValueError('Le dossier du site à analyser doit exister.')
+            for autre in c.execute('SELECT * FROM sites'):
+                if autre['id'] == identifiant:
+                    continue
+                chemin = chemin_dossier(autre['repertoire_site_pirate'], travail)
+                if site.name.casefold() == chemin.name.casefold():
+                    raise ValueError('Un autre site utilise déjà ce nom de dossier et la même sortie de diagnostics.')
+                for premier in (site, (travail / (site.name + ' - Diagnostics')).resolve()):
+                    for second in (chemin, (travail / (chemin.name + ' - Diagnostics')).resolve()):
+                        if premier.is_relative_to(second) or second.is_relative_to(premier):
+                            raise ValueError('Les dossiers des sites et de leurs diagnostics ne doivent '
+                                             'pas se chevaucher.')
+                if nom.strip().casefold() == autre['site'].casefold():
+                    raise ValueError('Un site porte déjà ce nom.')
+            valeurs = (nom.strip(), str(site.relative_to(travail)), config['id'], hebergeur, acces_ssh)
+            if identifiant is None:
+                return c.execute('INSERT INTO sites(site,repertoire_site_pirate,configuration_id,hebergeur,acces_ssh) '
+                                 'VALUES (?,?,?,?,?)', valeurs).lastrowid
+            if c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=? WHERE id=?',
+                         (*valeurs, identifiant)).rowcount != 1:
+                raise ValueError('Le site à modifier n’existe plus.')
+            return identifiant
+
+    def verifier_scan(self, identifiant):
+        # Même lecture et mêmes contrôles du moteur, sans démarrer une analyse.
+        from modules import sp_scan
+        configuration = charger_configuration(identifiant, self.base)
+        sp_scan.configurer(configuration, dossier_configuration=self.base.parent)
+        sp_scan.validerRepertoires()
+        return configuration

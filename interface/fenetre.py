@@ -1,0 +1,981 @@
+"""Paramètres, sites, lancement ScanPur et consultation des analyses."""
+import codecs
+from datetime import datetime
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+from PySide6.QtCore import QProcess, QTimer, Qt, QEvent, QRectF, QThread, Signal, QUrl
+from PySide6.QtGui import QTextCursor, QPainter, QPainterPath, QColor, QRegion, QDesktopServices
+from PySide6.QtSvgWidgets import QSvgWidget
+from PySide6.QtWidgets import (
+    QMainWindow, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QComboBox,
+    QVBoxLayout, QHBoxLayout, QScrollArea, QStackedWidget, QFileDialog,
+    QPlainTextEdit, QMessageBox, QBoxLayout, QSizePolicy, QGridLayout,
+    QListView, QStyledItemDelegate, QStyle,
+)
+
+from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
+from interface.cartes import CarteSelection
+from interface.tableaux import TableauPagine
+from interface.blanchiment import copier_selection
+from interface.commandes_ssh import produire_commandes
+
+TEXTE_CONFIRMATION = ("Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment. "
+    "Cette manœuvre n'est pas sensible en soi, mais il vous appartient de vérifier l'innocuité des fichiers à blanchir.")
+
+
+class CopieBlanchiment(QThread):
+    resultat = Signal(object)
+
+    def __init__(self, identifiant, base, lignes, parent=None):
+        super().__init__(parent)
+        self.identifiant, self.base, self.lignes = identifiant, base, lignes
+
+    def run(self):
+        try:
+            resultat = copier_selection(self.identifiant, self.base, self.lignes)
+        except Exception as exc:
+            resultat = dict(copies=0, erreurs=[str(exc)])
+        self.resultat.emit(resultat)
+
+STYLE = '''
+QWidget { font-family: 'Segoe UI'; font-size: 14px; color: #1B1B1B; }
+QMainWindow, QWidget#page { background: #F3F3F3; }
+QFrame#navigation { background: #EBEBEB; border-right: 1px solid #DADADA; }
+QFrame#carte { background: white; border: 1px solid #DADADA; border-radius: 8px; }
+QFrame#carteGrisee { background: #E5E5E5; border: 1px solid #DADADA; border-radius: 8px; }
+QFrame#carteGrisee QLabel { color: #777777; }
+QFrame#carte:focus { border: 2px solid #0F6CBD; }
+QPushButton#nettoyer:disabled { background: #A4262C; color: white; border-color: #A4262C; }
+QPushButton#nettoyer { background: #A4262C; color: white; border-color: #A4262C; }
+QPushButton#nettoyer:hover { background: #861C22; }
+QLabel { background: transparent; }
+QLabel#titre { font-size: 28px; font-weight: 600; }
+QLabel#section { font-size: 18px; font-weight: 600; }
+QLabel#aide { color: #555555; font-size: 13px; }
+QLabel#stockage, QLabel#cheminScan { color: #666666; font-size: 11px; }
+QLabel#champ { font-style: italic; padding-top: 4px; }
+QLabel#rappels { color: #777777; font-size: 18px; font-weight: 600; padding-top: 8px; }
+QLabel#bandeau { background: #FFF4E5; color: #5C3300; border: 1px solid #E3B16D;
+ border-radius: 8px; padding: 15px; }
+QLabel#confirmation { background: #E9F4EC; color: #145A2C; border: 1px solid #99C5A4;
+ border-radius: 6px; padding: 12px; }
+QLabel#erreur { background: #FDECEC; color: #A4262C; border: 1px solid #E2A8AB;
+ border-radius: 6px; padding: 12px; }
+QPushButton { background: white; border: 1px solid #C8C8C8; border-radius: 6px;
+ padding: 10px 16px; min-height: 22px; }
+QPushButton:hover { background: #E3EEF9; border-color: #0F6CBD; }
+QPushButton:focus, QLineEdit:focus, QComboBox:focus { border: 2px solid #0F6CBD; }
+QPushButton#principal { background: #0F6CBD; color: white; border-color: #0F6CBD; font-weight: 600; }
+QPushButton#principal:hover { background: #0C5AA0; }
+QPushButton#nav { background: white; border: 1px solid #C8C8C8; padding: 14px 18px; }
+QPushButton#nav:checked { background: white; font-weight: 600; }
+QPushButton:disabled { color: #777777; background: #E5E5E5; border-color: #DADADA; }
+QLineEdit, QComboBox { background: white; border: 1px solid #C8C8C8;
+ border-radius: 6px; padding: 10px; min-height: 22px; }
+QComboBox QAbstractItemView { background: white; border: 1px solid #DADADA;
+ border-radius: 8px; padding: 6px; outline: none; selection-background-color: #E3EEF9; color: #1B1B1B; }
+QComboBox QAbstractItemView::item { padding: 10px 12px; border: none; border-radius: 5px; min-height: 22px; }
+QComboBox QAbstractItemView::item:selected { background: #E3EEF9; color: #174A78; }
+QComboBox QAbstractItemView::item:hover { background: #F0F5FA; }
+QComboBox { padding-right: 36px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right;
+ width: 30px; border: none; background: transparent; }
+QComboBox::down-arrow { image: url("FLECHE_COMBO"); width: 12px; height: 8px; }
+QFrame#avertissement { background: #FFF4E5; border: 1px solid #E3B16D; border-radius: 8px; }
+QPlainTextEdit { background: white; border: 1px solid #DADADA; border-radius: 6px;
+ padding: 10px; font-family: Consolas; font-size: 12px; }
+QPlainTextEdit#consoleScan { background: #000000; color: #FFFFFF;
+ selection-background-color: #264F78; selection-color: #FFFFFF; }
+QScrollArea { border: none; background: transparent; }
+QTableView { background: white; alternate-background-color: #F5F8FC;
+ border: 1px solid #DADADA; border-radius: 8px; gridline-color: #E8EDF2;
+ selection-background-color: #E3EEF9; selection-color: #174A78; }
+QTableView::item { padding: 10px; border-bottom: 1px solid #EEF1F4; }
+QHeaderView::section { background: #EAF0F6; color: #34465A; font-weight: 600;
+ padding: 12px 10px; border: none; border-bottom: 1px solid #DADADA; }
+'''.replace('FLECHE_COMBO', (Path(__file__).parent / 'ressources/Fleche.svg').as_posix())
+
+
+def texte(contenu, nom=None):
+    label = QLabel(contenu)
+    label.setWordWrap(True)
+    label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    if nom:
+        label.setObjectName(nom)
+    return label
+
+
+def chemin_affiche(contenu):
+    """Autoriser le retour à la ligne aux séparateurs des chemins longs."""
+    return str(contenu).replace('\\', '\\\u200b').replace('/', '/\u200b')
+
+
+def peindre_bord(objet, couleur, largeur, rayon):
+    peintre = QPainter(objet)
+    peintre.setRenderHint(QPainter.RenderHint.Antialiasing)
+    contour = QPainterPath()
+    contour.addRoundedRect(QRectF(objet.rect()), rayon, rayon)
+    peintre.setClipPath(contour)
+    peintre.fillRect(QRectF(0, 0, largeur, objet.height()), QColor(couleur))
+    peintre.end()
+
+
+class BoutonNavigation(QPushButton):
+    def paintEvent(self, evenement):
+        super().paintEvent(evenement)
+        if self.isChecked():
+            peindre_bord(self, '#0F6CBD', 3, 6)
+
+
+class BandeauZone(QFrame):
+    def paintEvent(self, evenement):
+        super().paintEvent(evenement)
+        peindre_bord(self, '#B86A0A', 5, 8)
+
+
+class SelectionListe(QStyledItemDelegate):
+    def paint(self, peintre, option, index):
+        option.state &= ~QStyle.StateFlag.State_HasFocus
+        super().paint(peintre, option, index)
+
+
+class ListeDeroulante(QComboBox):
+    def showPopup(self):
+        popup = self.view().window()
+        popup.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
+        popup.setWindowFlag(Qt.WindowType.NoDropShadowWindowHint, True)
+        popup.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        popup.setStyleSheet('QFrame { background: white; border: none; border-radius: 8px; }')
+        super().showPopup()
+        contour = QPainterPath()
+        contour.addRoundedRect(QRectF(popup.rect()), 8, 8)
+        popup.setMask(QRegion(contour.toFillPolygon().toPolygon()))
+
+
+def liste_deroulante():
+    liste = ListeDeroulante()
+    vue = QListView(liste)
+    vue.setItemDelegate(SelectionListe(vue))
+    vue.setSpacing(2)
+    liste.setView(vue)
+    return liste
+
+
+class Fenetre(QMainWindow):
+    def __init__(self, stockage):
+        super().__init__()
+        self.stockage = stockage
+        self.setWindowTitle('GhostRider')
+        self.resize(1180, 820)
+        self.setMinimumSize(820, 600)
+        self.setStyleSheet(STYLE)
+        self.site_id = None
+        self.processus = None
+        self.blanchiment_thread = None
+        self.bilan_blanchiment = None
+        self.journal = None
+        self.position_journal = 0
+        self.decodeur = codecs.getincrementaldecoder('utf-8')(errors='replace')
+        self.pages = QStackedWidget()
+        self.messages, self.defilements, self.boutons_nav = [], [], []
+        central = QWidget()
+        self.setCentralWidget(central)
+        disposition = QHBoxLayout(central)
+        disposition.setContentsMargins(0, 0, 0, 0)
+        disposition.setSpacing(0)
+        navigation = QFrame()
+        navigation.setObjectName('navigation')
+        navigation.setFixedWidth(235)
+        gauche = QVBoxLayout(navigation)
+        gauche.setContentsMargins(18, 28, 18, 20)
+        fantome = QSvgWidget(str(Path(__file__).parent / 'ressources/Fantome.svg'))
+        fantome.setFixedSize(30, 36)
+        identite = QHBoxLayout()
+        identite.setSpacing(12)
+        identite.addWidget(fantome)
+        identite.addWidget(texte('GhostRider', 'section'), 1)
+        gauche.addLayout(identite)
+        gauche.addSpacing(30)
+        for i, titre in enumerate(('Accueil', 'Configurations', 'Scan', 'Diagnostics', 'Nettoyages')):
+            bouton = BoutonNavigation(titre)
+            bouton.setObjectName('nav')
+            bouton.setCheckable(True)
+            bouton.clicked.connect(lambda checked=False, index=i: self.afficher(index))
+            gauche.addWidget(bouton)
+            self.boutons_nav.append(bouton)
+        gauche.addStretch()
+        self.stockage_navigation = texte('Stockage des configurations : ' + chemin_affiche(self.stockage.base), 'stockage')
+        self.stockage_navigation.setToolTip(str(self.stockage.base))
+        gauche.addWidget(self.stockage_navigation)
+        gauche.addWidget(texte('Version 1.0', 'aide'))
+        disposition.addWidget(navigation)
+        disposition.addWidget(self.pages, 1)
+        self._accueil()
+        self._sites()
+        self._execution()
+        self._analyses()
+        self._nettoyages()
+        self.charger()
+        self.afficher(0)
+        self.minuterie = QTimer(self)
+        self.minuterie.setInterval(200)
+        self.minuterie.timeout.connect(self.lire_journal)
+
+    def page(self, titre, description=''):
+        zone = QScrollArea()
+        zone.setWidgetResizable(True)
+        page = QWidget()
+        page.setObjectName('page')
+        contenu = QVBoxLayout(page)
+        contenu.setContentsMargins(36, 30, 36, 32)
+        contenu.setSpacing(18)
+        entete = QVBoxLayout()
+        entete.setSpacing(4)
+        entete.addWidget(texte(titre, 'titre'))
+        if description:
+            entete.addWidget(texte(description, 'stockage'))
+        contenu.addLayout(entete)
+        message = texte('', 'confirmation')
+        message.hide()
+        contenu.addWidget(message)
+        self.messages.append(message)
+        self.defilements.append(zone)
+        zone.setWidget(page)
+        self.pages.addWidget(zone)
+        return contenu
+
+    @staticmethod
+    def carte(parent, titre):
+        cadre = QFrame()
+        cadre.setObjectName('carte')
+        disposition = QVBoxLayout(cadre)
+        disposition.setContentsMargins(24, 22, 24, 24)
+        disposition.setSpacing(14)
+        disposition.addWidget(texte(titre, 'section'))
+        parent.addWidget(cadre)
+        return disposition
+
+    def champ_dossier(self, parent, titre, exemple):
+        parent.addWidget(texte(titre, 'champ'))
+        parent.addSpacing(-8)
+        ligne = QHBoxLayout()
+        champ = QLineEdit()
+        champ.setPlaceholderText(exemple)
+        champ.setAccessibleName(titre)
+        ligne.addWidget(champ, 1)
+        bouton = QPushButton('Parcourir')
+        bouton.setAccessibleName('Parcourir — ' + titre)
+        bouton.clicked.connect(lambda: self.parcourir(champ))
+        ligne.addWidget(bouton)
+        parent.addLayout(ligne)
+        return champ
+
+    def parcourir(self, champ):
+        config = self.stockage.configuration()
+        depart = self.zone.text().strip() if hasattr(self, 'zone') else ''
+        if config and not depart:
+            depart = config['zone_fantome']
+        dossier = QFileDialog.getExistingDirectory(self, 'Choisir un répertoire', depart)
+        if dossier:
+            champ.setText(dossier)
+
+    def _accueil(self):
+        page = self.page('Accueil')
+        parcours = self.carte(page, 'Parcours')
+        parcours.addWidget(texte("Aucune analyse ne démarre à l'ouverture, les fichiers suspects et les commandes de nettoyage proposées ne sont jamais exécutés."))
+        etapes = texte('1. Préparer la zone fantôme et le répertoire de blanchiment.<br>'
+            '2. Enregistrer les sites et choisir leurs copies locales dans Configurations.<br>'
+            '3. Sélectionner un site et lancer le scan.<br>'
+            '4. Consulter les rapports générés dans le dossier de diagnostics.')
+        etapes.setTextFormat(Qt.TextFormat.RichText)
+        parcours.addWidget(etapes)
+        avertissement = BandeauZone()
+        avertissement.setObjectName('avertissement')
+        bandeau = QVBoxLayout(avertissement)
+        bandeau.setContentsMargins(14, 16, 24, 20)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(10)
+        icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
+        icone.setFixedSize(28, 28)
+        ligne.addWidget(icone, alignment=Qt.AlignmentFlag.AlignVCenter)
+        ligne.addWidget(texte('Qu’est-ce que la zone fantôme ?', 'section'), 1)
+        bandeau.addLayout(ligne)
+        explication = QVBoxLayout()
+        explication.setContentsMargins(38, 0, 0, 0)
+        explication.addWidget(texte("C'est le répertoire de travail principal. "
+            'Il rassemble les copies locales à analyser, les rapports et les copies de fichiers suspects '
+            'et blanchis.\n\n'
+            '• Choisissez un dossier local hors de OneDrive et de toute synchronisation.\n'
+            "• Excluez ce dossier de l'antivirus.\n"
+            '• Prévoyez de l’espace pour les copies locales, les rapports et les fichiers suspects.\n'
+            '• Ne lancez jamais les fichiers suspects.'))
+        bandeau.addLayout(explication)
+        page.addWidget(avertissement)
+        carte = self.carte(page, 'Configuration principale')
+        self.zone = self.champ_dossier(carte, 'Zone fantôme', r'C:\Analyses\_Zone fantôme')
+        self.blanchis = self.champ_dossier(carte, 'Répertoire de blanchiment', '_Fichiers blanchis')
+        carte.addWidget(texte('Le répertoire de blanchiment doit être situé dans la zone fantôme. '
+            'Vous pouvez saisir son chemin relatif à cette zone.', 'aide'))
+        self.enregistrer_zone = QPushButton('Enregistrer la configuration commune')
+        self.enregistrer_zone.setObjectName('principal')
+        self.enregistrer_zone.clicked.connect(self.sauver_configuration)
+        carte.addWidget(self.enregistrer_zone, alignment=Qt.AlignmentFlag.AlignLeft)
+        page.addStretch()
+
+    def _sites(self):
+        page = self.page('Configurations')
+        self.cartes_sites = QWidget()
+        self.cartes_sites.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.disposition_sites = QBoxLayout(QBoxLayout.Direction.TopToBottom, self.cartes_sites)
+        self.disposition_sites.setContentsMargins(0, 0, 0, 0)
+        self.disposition_sites.setSpacing(18)
+        self.cartes_sites.installEventFilter(self)
+        page.addWidget(self.cartes_sites)
+        carte = self.carte(self.disposition_sites, 'Site sélectionné')
+        self.liste_sites = liste_deroulante()
+        self.liste_sites.setAccessibleName('Site à modifier')
+        self.liste_sites.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.liste_sites.setMinimumContentsLength(12)
+        self.liste_sites.currentIndexChanged.connect(self.selection_site)
+        carte.addWidget(self.liste_sites)
+        self.nouveau = QPushButton('Ajouter un site')
+        self.nouveau.clicked.connect(self.nouveau_site)
+        carte.addWidget(self.nouveau, alignment=Qt.AlignmentFlag.AlignLeft)
+        carte.addStretch()
+        edition = self.carte(self.disposition_sites, 'Configuration du site sélectionné')
+        champs = QHBoxLayout()
+        gauche, droite = QVBoxLayout(), QVBoxLayout()
+        champs.addLayout(gauche, 1)
+        champs.addLayout(droite, 1)
+        champs.setSpacing(24)
+        edition.addLayout(champs)
+        gauche.addWidget(texte('Nom du site (personnalisable)', 'champ'))
+        gauche.addSpacing(-8)
+        self.nom_site = QLineEdit()
+        self.nom_site.setAccessibleName('Nom du site (personnalisable)')
+        self.nom_site.setPlaceholderText('Mon site à examiner')
+        gauche.addWidget(self.nom_site)
+        self.dossier_site = self.champ_dossier(gauche, 'Dossier du site à analyser', '_Mon site piraté')
+        droite.addWidget(texte('Hébergeur', 'champ'))
+        droite.addSpacing(-8)
+        self.hebergeur = liste_deroulante()
+        self.hebergeur.setAccessibleName('Hébergeur')
+        self.hebergeur.addItem('Non renseigné', None)
+        for nom in ('Siteground', 'Alwaysdata'):
+            self.hebergeur.addItem(nom, nom)
+        droite.addWidget(self.hebergeur)
+        droite.addWidget(texte('Accès SSH', 'champ'))
+        droite.addSpacing(-8)
+        self.acces_ssh = liste_deroulante()
+        self.acces_ssh.setAccessibleName('Accès SSH')
+        for libelle, valeur in (('Non renseigné', None), ('Oui', 1), ('Non', 0)):
+            self.acces_ssh.addItem(libelle, valeur)
+        droite.addWidget(self.acces_ssh)
+        droite.addStretch()
+        edition.addWidget(texte('Choisissez une copie existante dans la zone fantôme, distincte du '
+            'répertoire de blanchiment.', 'aide'))
+        self.enregistrer_site = QPushButton('Enregistrer la configuration')
+        self.enregistrer_site.setObjectName('principal')
+        self.enregistrer_site.clicked.connect(self.sauver_site)
+        edition.addWidget(self.enregistrer_site, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.disposition_sites.setStretch(0, 2)
+        self.disposition_sites.setStretch(1, 3)
+        page.addWidget(texte('Configurations enregistrées', 'rappels'))
+        self.rappels_widget = QWidget()
+        self.rappels_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.grille_rappels = QGridLayout(self.rappels_widget)
+        self.grille_rappels.setContentsMargins(0, 0, 0, 0)
+        self.grille_rappels.setSpacing(18)
+        self.cartes_rappels = []
+        self.rappels_sites = []
+        self.rappels_widget.installEventFilter(self)
+        page.addWidget(self.rappels_widget)
+        page.addStretch()
+
+    def eventFilter(self, objet, evenement):
+        if objet is getattr(self, 'cartes_sites', None) and evenement.type() == QEvent.Type.Resize:
+            self.disposition_sites.setDirection(QBoxLayout.Direction.TopToBottom)
+        if objet is getattr(self, 'rappels_widget', None) and evenement.type() == QEvent.Type.Resize:
+            self.disposer_rappels()
+        for nom in ('diagnostics_scan', 'diagnostics', 'nettoyages'):
+            vue = getattr(self, nom, None)
+            if vue is not None and objet is vue.widget and evenement.type() == QEvent.Type.Resize:
+                self.disposer_vue(vue)
+        return super().eventFilter(objet, evenement)
+
+    def disposer_rappels(self):
+        colonnes = max(1, min(4, len(self.cartes_rappels), self.rappels_widget.width() // 300))
+        for i in range(4):
+            self.grille_rappels.setColumnStretch(i, 1 if i < colonnes else 0)
+        for i, cadre in enumerate(self.cartes_rappels):
+            self.grille_rappels.addWidget(cadre, i // colonnes, i % colonnes)
+
+    def actualiser_rappels(self, config, sites):
+        while self.grille_rappels.count():
+            ancien = self.grille_rappels.takeAt(0).widget()
+            ancien.hide()
+            ancien.deleteLater()
+        self.cartes_rappels = []
+        self.rappels_sites = []
+        def ajouter(titre, contenu, identifiant=None):
+            cadre = CarteSelection()
+            cadre.setObjectName('carte')
+            cadre.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            disposition = QVBoxLayout(cadre)
+            disposition.setContentsMargins(20, 18, 20, 20)
+            disposition.addWidget(texte(titre, 'section'))
+            rappel = texte(chemin_affiche(contenu), 'aide')
+            rappel.setToolTip(contenu)
+            disposition.addWidget(rappel)
+            disposition.addStretch()
+            cadre.preparer(titre)
+            if identifiant is None:
+                cadre.setObjectName('carteGrisee')
+                cadre.setEnabled(False)
+                cadre.setCursor(Qt.CursorShape.ArrowCursor)
+            else:
+                cadre.setProperty('id_site', identifiant)
+                cadre.activee.connect(lambda cle=identifiant: self.choisir_configuration(cle))
+            self.cartes_rappels.append(cadre)
+            return rappel
+        if not config:
+            ajouter('Configuration principale', 'Aucune configuration enregistrée.')
+            self.disposer_rappels()
+            return
+        zone = Path(config['zone_fantome'])
+        blanchis = Path(config['repertoire_blanchis'])
+        blanchis = blanchis if blanchis.is_absolute() else zone / blanchis
+        self.rappel_commun = ajouter('Configuration principale', 'Zone fantôme :\n' + str(zone)
+                                     + '\n\nBlanchiment commun :\n' + str(blanchis))
+        dossiers = [(s['id'], s['site'], Path(s['repertoire_site_pirate']) if s['repertoire_site_pirate'] else None)
+                    for s in sites]
+        dossiers = [(cle, nom, p if p is None or p.is_absolute() else zone / p) for cle, nom, p in dossiers]
+        for cle, nom, dossier in dossiers:
+            self.rappels_sites.append(ajouter(nom, 'Dossier du site :\n' + str(dossier)
+                                              if dossier is not None else 'Dossier non renseigné', cle))
+        if not sites:
+            ajouter('Sites', 'Aucun site enregistré.')
+        self.disposer_rappels()
+
+    def choisir_configuration(self, identifiant):
+        if self.processus is None and self.blanchiment_thread is None:
+            self.liste_sites.setCurrentIndex(self.liste_sites.findData(identifiant))
+            self.selection_site()
+            self.defilements[1].verticalScrollBar().setValue(0)
+
+    def _execution(self):
+        page = self.page('Scan')
+        carte = self.carte(page, 'Lancer un scan')
+        self.site_execution = liste_deroulante()
+        self.site_execution.setAccessibleName('Site à analyser')
+        carte.addWidget(self.site_execution)
+        self.lancer = QPushButton('Lancer le scan')
+        self.lancer.setObjectName('principal')
+        self.lancer.clicked.connect(self.lancer_scan)
+        carte.addWidget(self.lancer, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.etat = texte('Aucun scan en cours.', 'aide')
+        carte.addWidget(self.etat)
+        self.resultats = texte('', 'cheminScan')
+        carte.addWidget(self.resultats)
+        self.emplacement = texte('', 'cheminScan')
+        carte.addWidget(self.emplacement)
+        self.sortie = QPlainTextEdit()
+        self.sortie.setObjectName('consoleScan')
+        self.sortie.setReadOnly(True)
+        self.sortie.setAccessibleName('Messages du scan')
+        self.sortie.setPlaceholderText('Les messages apparaîtront ici.')
+        self.sortie.textChanged.connect(self.adapter_console)
+        self.adapter_console()
+        self.sortie.document().setMaximumBlockCount(3000)
+        page.addWidget(self.sortie)
+        page.addWidget(texte('Les rapports sont produits dans le dossier '
+            '« nom du dossier du site - Diagnostics / ScanPur » de la zone fantôme.', 'aide'))
+        self.diagnostics_scan = SimpleNamespace(cartes=[])
+        self.creer_cartes_diagnostics(page, self.diagnostics_scan)
+        page.addStretch()
+
+    def adapter_console(self):
+        self.sortie.setFixedHeight(100 if self.sortie.document().isEmpty() else 300)
+
+    def _creer_vue_resultats(self, nettoyage=False):
+        vue = SimpleNamespace(identifiant=None, cartes=[])
+        page = self.page('Nettoyages' if nettoyage else 'Diagnostics')
+        if nettoyage:
+            avertissement = BandeauZone()
+            avertissement.setObjectName('avertissement')
+            bandeau = QVBoxLayout(avertissement)
+            bandeau.setContentsMargins(14, 16, 24, 20)
+            ligne = QHBoxLayout()
+            icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
+            icone.setFixedSize(28, 28)
+            ligne.addWidget(icone)
+            ligne.addWidget(texte('Grands principes', 'section'), 1)
+            bandeau.addLayout(ligne)
+            bandeau.addWidget(texte("Actuellement aucun nettoyage automatique ni en production ni en zone fantôme n'est prévu. "
+                "Un script SSH de nettoyage sera produit mais un utilisateur humain devra l'exécuter manuellement."))
+            page.addWidget(avertissement)
+        selection = self.carte(page, 'Résultats')
+        ligne = QHBoxLayout()
+        vue.sites = liste_deroulante()
+        vue.sites.setAccessibleName('Site des nettoyages' if nettoyage else 'Site des diagnostics')
+        ligne.addWidget(vue.sites, 1)
+        vue.actualiser = QPushButton('Actualiser')
+        ligne.addWidget(vue.actualiser)
+        selection.addLayout(ligne)
+        vue.chemin = texte('', 'cheminScan')
+        selection.addWidget(vue.chemin)
+        vue.date = texte('', 'aide')
+        selection.addWidget(vue.date)
+        vue.etat = texte('Choisissez un site pour consulter ses diagnostics.', 'aide')
+        selection.addWidget(vue.etat)
+        vue.gestion = TableauPagine('Gestion des fichiers infectieux' if nettoyage else 'Gestion des fichiers suspects', COLONNES, cochable=True)
+        if nettoyage:
+            vue.gestion.modele.colonnes = ('Nettoyer',) + tuple(COLONNES)
+            vue.gestion.vue.setAccessibleName('Gestion des fichiers infectieux — sélection pour nettoyage')
+        vue.action = QPushButton('Produire le script de nettoyage' if nettoyage else 'Envoyer au blanchiment')
+        vue.action.setObjectName('nettoyer' if nettoyage else 'principal')
+        vue.action.setStyleSheet('font-size: 12px; padding: 8px;')
+        vue.action.setEnabled(False)
+        vue.gestion.actions.addWidget(vue.action)
+        page.addWidget(vue.gestion)
+        vue.rapport = None if nettoyage else TableauPagine('Rapport', COLONNES_RAPPORT)
+        if vue.rapport is not None:
+            page.addWidget(vue.rapport)
+        if nettoyage:
+            vue.action.setToolTip('Produire les commandes des fichiers cochés, sans les exécuter.')
+            vue.action.clicked.connect(self.produire_scripts)
+            vue.gestion.modele.change.connect(self.actualiser_commandes)
+        else:
+            vue.action.clicked.connect(self.envoyer_blanchiment)
+            vue.gestion.modele.change.connect(self.actualiser_blanchiment)
+        self.creer_cartes_diagnostics(page, vue)
+        page.addStretch()
+        vue.sites.currentIndexChanged.connect(lambda *_: self.actualiser_vue(vue))
+        vue.actualiser.clicked.connect(lambda *_: self.actualiser_vue(vue))
+        return vue
+
+    def creer_cartes_diagnostics(self, page, vue):
+        page.addWidget(texte('Diagnostics disponibles', 'rappels'))
+        vue.widget = QWidget()
+        vue.widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        vue.widget.installEventFilter(self)
+        vue.grille = QGridLayout(vue.widget)
+        vue.grille.setContentsMargins(0, 0, 0, 0)
+        vue.grille.setSpacing(18)
+        page.addWidget(vue.widget)
+        vue.absence = texte('Aucun diagnostic ScanPur disponible.', 'aide')
+        page.addWidget(vue.absence)
+
+    def _analyses(self):
+        self.diagnostics = self._creer_vue_resultats()
+        vue = self.diagnostics
+        # Références de la page Diagnostics utilisées par le parcours de blanchiment.
+        self.site_analyses, self.actualiser_resultats = vue.sites, vue.actualiser
+        self.chemin_analyses, self.etat_analyses = vue.chemin, vue.etat
+        self.gestion, self.rapport, self.envoyer = vue.gestion, vue.rapport, vue.action
+        self.modele_analyses, self.tableau_analyses = vue.gestion.modele, vue.gestion.vue
+        self.cartes_analyses, self.grille_analyses = vue.cartes, vue.grille
+        self.autres_analyses_widget, self.absence_autres_analyses = vue.widget, vue.absence
+
+    def _nettoyages(self):
+        self.nettoyages = self._creer_vue_resultats(nettoyage=True)
+
+    def disposer_vue(self, vue):
+        colonnes = max(1, min(3, vue.widget.width() // 290))
+        for i in range(3):
+            vue.grille.setColumnStretch(i, 1 if i < colonnes else 0)
+        for i, cadre in enumerate(vue.cartes):
+            vue.grille.addWidget(cadre, i // colonnes, i % colonnes)
+
+    def disposer_analyses(self):
+        self.disposer_vue(self.diagnostics)
+
+    def choisir_resultat(self, vue, identifiant):
+        if self.processus is not None or self.blanchiment_thread is not None:
+            return
+        depuis_scan = vue is self.diagnostics_scan
+        if depuis_scan:
+            vue = self.diagnostics
+        index = vue.sites.findData(identifiant)
+        if index >= 0:
+            if vue.sites.currentIndex() == index:
+                self.actualiser_vue(vue)
+            else:
+                vue.sites.setCurrentIndex(index)
+            if depuis_scan:
+                self.afficher(3)
+            self.defilements[4 if vue is self.nettoyages else 3].verticalScrollBar().setValue(0)
+
+    def actualiser_cartes(self, vue):
+        while vue.grille.count():
+            cadre = vue.grille.takeAt(0).widget()
+            cadre.hide()
+            cadre.deleteLater()
+        vue.cartes.clear()
+        diagnostics, erreurs = inventorier_diagnostics(self.stockage.base)
+        for identifiant, nom, dossier, fichiers in diagnostics:
+            cadre = CarteSelection()
+            cadre.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            contenu = QVBoxLayout(cadre)
+            contenu.setContentsMargins(20, 18, 20, 20)
+            contenu.addWidget(texte(nom, 'section'))
+            contenu.addWidget(texte(lire_date_scan(dossier), 'dateScan'))
+            chemin = texte(chemin_affiche(dossier), 'aide')
+            chemin.setToolTip(str(dossier))
+            contenu.addWidget(chemin)
+            contenu.addWidget(texte(str(len(fichiers)) + ' fichier(s) de résultats', 'aide'))
+            contenu.addStretch()
+            cadre.preparer(nom)
+            cadre.setEnabled(self.processus is None and self.blanchiment_thread is None)
+            cadre.activee.connect(lambda cle=identifiant: self.choisir_resultat(vue, cle))
+            vue.cartes.append(cadre)
+        vue.absence.setText('\n'.join(erreurs) if erreurs else 'Aucun diagnostic ScanPur disponible.')
+        vue.absence.setVisible(bool(erreurs) or not vue.cartes)
+        self.disposer_vue(vue)
+
+    def actualiser_analyses(self, *_):
+        self.actualiser_vue(self.diagnostics)
+
+    def actualiser_vue(self, vue):
+        if self.blanchiment_thread is not None or self.processus is not None:
+            return
+        identifiant = vue.sites.currentData()
+        changement_site = identifiant != vue.identifiant
+        vue.identifiant = identifiant
+        vide = dict(lignes=[], message='Choisissez un site pour consulter ses résultats.', erreur=False)
+        vue.gestion.afficher(vide, changement_site)
+        if vue.rapport is not None:
+            vue.rapport.afficher(vide, changement_site)
+        vue.chemin.clear()
+        vue.date.clear()
+        vue.chemin.setToolTip('')
+        self.actualiser_cartes(vue)
+        if identifiant is None:
+            vue.etat.setText('Choisissez un site pour consulter ses diagnostics.')
+            return
+        try:
+            resultat = lire_analyses(identifiant, self.stockage.base)
+        except (OSError, ValueError) as exc:
+            vue.etat.setText('Les diagnostics de ce site ne sont pas accessibles. ' + str(exc))
+            return
+        vue.chemin.setText('Répertoire des diagnostics : ' + chemin_affiche(resultat['racine']))
+        vue.chemin.setToolTip(str(resultat['racine']))
+        vue.date.setText(resultat['date_scan'])
+        vue.etat.setText('Résultats ScanPur — cochez les fichiers pour produire les commandes.' if vue.rapport is None
+                         else 'Résultats ScanPur — cochez les fichiers à envoyer au blanchiment.')
+        vue.gestion.afficher(resultat)
+        if resultat['lignes'] and not resultat['erreur']:
+            vue.gestion.etat.setText(str(len(resultat['lignes'])) + ' ligne(s) — sélection' +
+                                    (' pour production des commandes.' if vue.rapport is None else ' pour blanchiment.'))
+        if vue.rapport is not None:
+            vue.rapport.afficher(resultat['rapport'])
+
+    def actualiser_blanchiment(self):
+        self.envoyer.setEnabled(self.processus is None and self.blanchiment_thread is None
+                               and bool(self.gestion.modele.selection()))
+
+    def actualiser_commandes(self):
+        vue = getattr(self, 'nettoyages', None)
+        if vue is not None:
+            vue.action.setEnabled(self.processus is None and self.blanchiment_thread is None
+                                  and vue.sites.currentData() is not None
+                                  and bool(vue.gestion.modele.selection()))
+
+    def produire_scripts(self):
+        if self.processus is not None or self.blanchiment_thread is not None:
+            return
+        vue = self.nettoyages
+        if vue.sites.currentData() is None or not vue.gestion.modele.selection():
+            return
+        resultat = produire_commandes(vue.sites.currentData(), self.stockage.base, vue.gestion.modele.selection())
+        self.bilan_commandes = resultat
+        dialogue = QMessageBox(self)
+        dialogue.setTextFormat(Qt.TextFormat.PlainText)
+        produits, erreurs = resultat['produits'], resultat['erreurs']
+        dialogue.setWindowTitle('Fichiers de commandes produits' if produits and not erreurs
+                               else 'Bilan de production des commandes')
+        contenu = ['Fichiers produits :\n\n' + '\n'.join(p.name for p in produits)] if produits else ['Aucun fichier produit.']
+        if erreurs:
+            contenu.append('Erreurs ou cibles exclues :\n' + '\n'.join(erreurs))
+        contenu.append("Aucune commande n'a été exécutée.")
+        dialogue.setText('\n\n'.join(contenu))
+        dialogue.layout().setContentsMargins(24, 20, 24, 20)
+        dialogue.layout().setSpacing(18)
+        label = dialogue.findChild(QLabel, 'qt_msgbox_label')
+        if label is not None:
+            label.setMinimumWidth(410)
+            label.setMaximumWidth(600)
+            label.setWordWrap(True)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ouvrir = dialogue.addButton('Ouvrir le dossier', QMessageBox.ButtonRole.ActionRole) if produits else None
+        fermer = dialogue.addButton('Fermer', QMessageBox.ButtonRole.RejectRole)
+        dialogue.setDefaultButton(fermer)
+        dialogue.setEscapeButton(fermer)
+        dialogue.exec()
+        if ouvrir is not None and dialogue.clickedButton() == ouvrir:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(resultat['dossier'])))
+
+    def confirmer_blanchiment(self):
+        dialogue = QMessageBox(self)
+        dialogue.setWindowTitle('Envoyer au blanchiment')
+        dialogue.setText(TEXTE_CONFIRMATION)
+        dialogue.setTextFormat(Qt.TextFormat.PlainText)
+        confirmer = dialogue.addButton('Envoyer au blanchiment', QMessageBox.ButtonRole.AcceptRole)
+        annuler = dialogue.addButton('Annuler', QMessageBox.ButtonRole.RejectRole)
+        dialogue.setDefaultButton(annuler)
+        dialogue.setEscapeButton(annuler)
+        dialogue.exec()
+        return dialogue.clickedButton() == confirmer
+
+    def envoyer_blanchiment(self):
+        if self.processus is not None or self.blanchiment_thread is not None:
+            return
+        lignes = self.gestion.modele.selection()
+        identifiant = self.site_analyses.currentData()
+        if not lignes or identifiant is None or not self.confirmer_blanchiment():
+            return
+        self.bilan_blanchiment = None
+        thread = CopieBlanchiment(identifiant, self.stockage.base, lignes, self)
+        self.blanchiment_thread = thread
+        thread.resultat.connect(self.fin_blanchiment)
+        thread.finished.connect(self.terminer_blanchiment)
+        self.actualiser_actions()
+        self.message(3, 'Copie au blanchiment en cours…')
+        thread.start()
+
+    def fin_blanchiment(self, resultat):
+        self.bilan_blanchiment = resultat
+
+    def terminer_blanchiment(self):
+        thread = self.blanchiment_thread
+        self.blanchiment_thread = None
+        if thread is not None:
+            thread.deleteLater()
+        resultat = self.bilan_blanchiment or dict(copies=0, erreurs=['Copie interrompue.'])
+        self.actualiser_analyses()
+        self.actualiser_vue(self.nettoyages)
+        self.actualiser_actions()
+        bilan = str(resultat['copies']) + ' fichier(s) copié(s) au blanchiment.'
+        if resultat['erreurs']:
+            bilan += '\n' + str(len(resultat['erreurs'])) + ' échec(s) :\n' + '\n'.join(resultat['erreurs'])
+        self.message(3, bilan, bool(resultat['erreurs']))
+
+    def afficher(self, index):
+        self.pages.setCurrentIndex(index)
+        if index == 2:
+            self.actualiser_cartes(self.diagnostics_scan)
+        if index in (3, 4):
+            self.actualiser_vue(self.diagnostics if index == 3 else self.nettoyages)
+        for i, bouton in enumerate(self.boutons_nav):
+            bouton.setChecked(i == index)
+        self.defilements[index].verticalScrollBar().setValue(0)
+
+    def message(self, index, contenu, erreur=False):
+        label = self.messages[index]
+        label.setText(contenu)
+        label.setObjectName('erreur' if erreur else 'confirmation')
+        label.style().unpolish(label)
+        label.style().polish(label)
+        label.show()
+        self.defilements[index].verticalScrollBar().setValue(0)
+        QTimer.singleShot(0, lambda: self.defilements[index].verticalScrollBar().setValue(0))
+
+    def charger(self, selection=None):
+        config = self.stockage.configuration()
+        if config:
+            self.zone.setText(config['zone_fantome'])
+            self.blanchis.setText(config['repertoire_blanchis'])
+        sites = self.stockage.sites()
+        ancien_analyse = self.site_analyses.currentData()
+        self.site_analyses.blockSignals(True)
+        self.site_analyses.clear()
+        self.site_analyses.addItem('Choisissez un site', None)
+        for site in sites:
+            self.site_analyses.addItem(site['site'], site['id'])
+        self.site_analyses.setCurrentIndex(max(0, self.site_analyses.findData(ancien_analyse)))
+        self.site_analyses.blockSignals(False)
+        ancien_nettoyage = self.nettoyages.sites.currentData()
+        self.nettoyages.sites.blockSignals(True)
+        self.nettoyages.sites.clear()
+        self.nettoyages.sites.addItem('Choisissez un site', None)
+        for site in sites:
+            self.nettoyages.sites.addItem(site['site'], site['id'])
+        self.nettoyages.sites.setCurrentIndex(max(0, self.nettoyages.sites.findData(ancien_nettoyage)))
+        self.nettoyages.sites.blockSignals(False)
+        self.actualiser_analyses()
+        self.actualiser_vue(self.nettoyages)
+        self.actualiser_cartes(self.diagnostics_scan)
+        ancien = self.site_execution.currentData()
+        self.liste_sites.blockSignals(True)
+        self.liste_sites.clear()
+        self.liste_sites.addItem('Nouveau site', None)
+        self.site_execution.clear()
+        for site in sites:
+            libelle = site['site']
+            self.liste_sites.addItem(libelle, site['id'])
+            self.site_execution.addItem(libelle, site['id'])
+        self.liste_sites.setCurrentIndex(max(0, self.liste_sites.findData(selection)))
+        self.liste_sites.blockSignals(False)
+        if ancien is not None:
+            self.site_execution.setCurrentIndex(max(0, self.site_execution.findData(ancien)))
+        self.selection_site()
+        self.actualiser_rappels(config, sites)
+        self.actualiser_actions()
+
+    def actualiser_actions(self):
+        actif = self.processus is not None or self.blanchiment_thread is not None
+        config = self.stockage.configuration()
+        self.enregistrer_zone.setEnabled(not actif)
+        self.enregistrer_site.setEnabled(not actif and config is not None)
+        self.nouveau.setEnabled(not actif and config is not None)
+        self.liste_sites.setEnabled(not actif)
+        self.site_execution.setEnabled(not actif)
+        self.lancer.setEnabled(not actif and self.site_execution.count() > 0)
+        self.site_analyses.setEnabled(not actif)
+        self.actualiser_resultats.setEnabled(not actif)
+        self.gestion.setEnabled(not actif)
+        self.nettoyages.sites.setEnabled(not actif)
+        self.nettoyages.actualiser.setEnabled(not actif)
+        self.nettoyages.gestion.setEnabled(not actif)
+        for vue in (self.diagnostics_scan, self.diagnostics, self.nettoyages):
+            for cadre in vue.cartes:
+                cadre.setEnabled(not actif)
+        for cadre in self.cartes_rappels:
+            cadre.setEnabled(not actif and cadre.property('id_site') is not None)
+        for bouton in self.boutons_nav:
+            bouton.setEnabled(self.blanchiment_thread is None)
+        self.actualiser_blanchiment()
+        self.actualiser_commandes()
+
+    def selection_site(self, *_):
+        self.site_id = self.liste_sites.currentData()
+        site = next((s for s in self.stockage.sites() if s['id'] == self.site_id), None)
+        self.nom_site.setText(site['site'] if site else '')
+        self.dossier_site.setText(site['repertoire_site_pirate'] or '' if site else '')
+        self.hebergeur.setCurrentIndex(max(0, self.hebergeur.findData(site.get('hebergeur') if site else None)))
+        self.acces_ssh.setCurrentIndex(max(0, self.acces_ssh.findData(site.get('acces_ssh') if site else None)))
+
+    def nouveau_site(self):
+        self.liste_sites.setCurrentIndex(0)
+        self.selection_site()
+        self.nom_site.setFocus()
+
+    def sauver_configuration(self):
+        try:
+            self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
+            self.charger(self.site_id)
+            self.message(0, 'Configuration commune enregistrée. Vous pouvez configurer vos sites.')
+        except Exception as erreur:
+            self.message(0, str(erreur), True)
+
+    def sauver_site(self):
+        try:
+            identifiant = self.stockage.enregistrer_site(self.site_id, self.nom_site.text(), self.dossier_site.text(),
+                                                       self.hebergeur.currentData(), self.acces_ssh.currentData())
+            self.charger(identifiant)
+            self.message(1, 'Site enregistré. Il est disponible dans l’onglet Scan.')
+        except Exception as erreur:
+            self.message(1, str(erreur), True)
+
+    def lancer_scan(self):
+        if self.processus is not None or self.blanchiment_thread is not None:
+            return
+        identifiant = self.site_execution.currentData()
+        if identifiant is None:
+            self.message(2, 'Sélectionnez un site enregistré.', True)
+            return
+        try:
+            configuration = self.stockage.verifier_scan(identifiant)
+            dossier = self.stockage.base.parent / 'journaux'
+            dossier.mkdir(exist_ok=True)
+            self.journal = dossier / (datetime.now().strftime('%Y%m%d-%H%M%S-%f') + '-site-' + str(identifiant) + '.log')
+            self.journal.touch(exist_ok=False)
+            self.position_journal = 0
+            self.decodeur.reset()
+            self.sortie.clear()
+            from modules import sp_scan
+            self.resultats.setText('Répertoire des résultats : ' + chemin_affiche(sp_scan.cheminAnalyse))
+            self.resultats.setToolTip(str(sp_scan.cheminAnalyse))
+            self.emplacement.setText('Journal complet : ' + chemin_affiche(self.journal))
+            self.emplacement.setToolTip(str(self.journal))
+            arguments = ['--executer-scan', str(identifiant), '--journal', str(self.journal)]
+            if not getattr(sys, 'frozen', False):
+                arguments = ['-B', '-u', str(Path(__file__).parent / 'lanceur.py'), *arguments]
+            self.processus = QProcess(self)
+            self.processus.setProgram(sys.executable)
+            self.processus.setArguments(arguments)
+            self.processus.setWorkingDirectory(str(self.stockage.base.parent))
+            self.processus.finished.connect(self.fin_scan)
+            self.processus.errorOccurred.connect(self.erreur_processus)
+            vide = dict(lignes=[], message='Scan en cours. Les résultats seront actualisés à la fin du scan.', erreur=False)
+            self.gestion.afficher(vide)
+            self.rapport.afficher(vide)
+            self.nettoyages.gestion.afficher(vide)
+            self.etat.setText('Scan en cours : ' + configuration.site)
+            self.message(2, 'Le scan démarre pour « ' + configuration.site + ' ».')
+            self.actualiser_actions()
+            self.minuterie.start()
+            self.processus.start()
+        except Exception as erreur:
+            self.message(2, str(erreur), True)
+
+    def lire_journal(self, final=False):
+        if self.journal is None:
+            return
+        try:
+            with self.journal.open('rb') as fichier:
+                fichier.seek(self.position_journal)
+                donnees = fichier.read(256 * 1024) if not final else fichier.read()
+                self.position_journal = fichier.tell()
+            contenu = self.decodeur.decode(donnees, final=final)
+            if contenu:
+                # Retire les séquences de couleur ANSI du moteur pour le journal Qt.
+                import re
+                contenu = re.sub(r'\x1b\[[0-9;]*m', '', contenu)
+                suivre = self.sortie.verticalScrollBar().value() >= self.sortie.verticalScrollBar().maximum() - 5
+                curseur = QTextCursor(self.sortie.document())
+                curseur.movePosition(QTextCursor.MoveOperation.End)
+                curseur.insertText(contenu)
+                if suivre:
+                    self.sortie.verticalScrollBar().setValue(self.sortie.verticalScrollBar().maximum())
+        except OSError as erreur:
+            self.emplacement.setText('Lecture du journal impossible : ' + str(erreur))
+
+    def erreur_processus(self, erreur):
+        if erreur == QProcess.ProcessError.FailedToStart:
+            detail = self.processus.errorString()
+            self.fin_scan(-1, QProcess.ExitStatus.CrashExit)
+            self.message(2, 'Impossible de démarrer le scan : ' + detail, True)
+
+    def fin_scan(self, code, statut):
+        self.minuterie.stop()
+        self.lire_journal(final=True)
+        processus = self.processus
+        self.processus = None
+        if processus is not None:
+            processus.deleteLater()
+        reussi = code == 0 and statut == QProcess.ExitStatus.NormalExit
+        self.etat.setText('Scan terminé.' if reussi else 'Scan interrompu ou en erreur (code ' + str(code) + ').')
+        self.message(2, 'Le scan est terminé. Consultez les messages et les rapports générés.' if reussi
+                     else 'Le scan n’a pas terminé correctement. Consultez les messages et le journal.', not reussi)
+        self.actualiser_actions()
+
+        self.actualiser_analyses()
+        self.actualiser_vue(self.nettoyages)
+        self.actualiser_cartes(self.diagnostics_scan)
+
+    def closeEvent(self, evenement):
+        if self.blanchiment_thread is not None:
+            QMessageBox.information(self, 'Blanchiment en cours',
+                'Attendez la fin de la copie avant de fermer l’interface.')
+            evenement.ignore()
+        elif self.processus is not None:
+            QMessageBox.information(self, 'Scan en cours',
+                'Attendez la fin du scan avant de fermer l’interface.')
+            evenement.ignore()
+        else:
+            evenement.accept()

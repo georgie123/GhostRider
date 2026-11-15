@@ -1,0 +1,10 @@
+La phrase "Stockage des configurations..." qu'on met sous les titres de tous les menus, on la déplace en bas du menu principal de gauche, juste au-dessus de la version.
+
+Dans la page "Scan" supprimer le texte "Un scan à fois. ", mais pas la suite.
+L'encart affichant les retours console doit devenir en fond noir, texte blanc, pour ressembler à une console/terminal.
+
+La page "Scan" doit afficher en bas les cartes des éventuels "Diagnostics disponibles", exactement comme la page "Diagnostics" le fait déjà, et au clic, renvoyer sur la page "Diagnostics" en remplissant les tableaux comme actuellement (un clic sur la carte d'un diagnostic disponible depuis la page Scan nous emmène sur la page Diagnostics et remplit la page).
+
+Dans ces cartes "Diagnostics disponibles", il faut d'ailleurs afficher la date du scan, également dans la page "Diagnostics" dans l'encart "Résultats" quand on sélectionne un site.
+
+Dans la page "Nettoyages", quand on a produit le script de nettoyage, la sur-fenêtre de confirmation n'est pas très ergonomique, le texte est bloqué à gauche ("fenêtre post commandes produites.png"). Inutile de mentionner le chemin complet des fichiers.

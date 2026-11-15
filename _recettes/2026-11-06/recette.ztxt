@@ -1,0 +1,21 @@
+Dans la page "Analyses", il n'y a aucune raison de permettre la consultation d'autres analyses que celle du ScanPur, ni en consultation danas les tableaux, ni dans les cartes de "Autres analyses disponibles", puisque l'interface travaille uniquement avec ScanPur (et ça tu peux le mettre dans l'agents.md).
+Les seuls autres analyses à mettre à disposition dans la page "Analyses" sont celles des répertoires "ScanPur" d'éventuels autres sites analysés.
+Et logiquement, les titres des cartes de "Autres analyses disponibles" doivent donc être les noms des sites analysés.
+
+En bas du menu, change "Version 1.0.0" par "Version 1.0".
+
+Dans "Accueil", encart "Parcours", le texte "1. Préparer la zone fantôme et le répertoire de blanchiment commun." devient "1. Préparer la zone fantôme et le répertoire de blanchiment.".
+
+Dans la page "Analyses", encart "Résultats", le texte par défaut de la liste déroulante "Choisir un site", change le en "Choisissez un site".
+Intervertis les positions des tableaux "Rapport" et "Gestion des fichiers suspects".
+
+Les tableaux doivent tous avoir leur bouton "Précédent", la pagination et le bouton "Suivant" ramassés vers la droite sous les tableaux, sur la même ligne comme actuellement, mais relégués vers la droite (car on va parfois mettre d'autres boutons à gauche, au niveau actuel du bouton "Précédent").
+
+Dans la page "Accueil", encart "Qu’est-ce que la zone fantôme ?", retire le début du texte "Le nom de ce logiciel ! ". La suite ne change pas.
+
+On change le nom du logiciel final. "Zone fantôme" devient "GhostRider". Le concept de "zone fantôme" dans le logiciel ne change pas, seulement le nom de l'interface exportée et son titre en haut du menu.
+
+Dans la page "Analyses", dans le tableau "Gestion des fichiers suspects", on va proposer un système de blanchiment avec une nouvelle colonne de cases à cocher à gauche du tableau (première colone donc) nommée "Blanchir", et un nouveau bouton "Envoyer au blanchiment" sous le tableau à gauche.
+
+Quand on clique sur le bouton "Envoyer au blanchiment", une fenêtre de confirmation doit apparaître avec le texte "Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment, ainsi toutes vos prochaines analyses en tiendront compte. Cette manoeuvre n'est pas sensible en soi, mais il vous appartient de vérifier l'inocuité des fichiers blanchis.", et dans cette fenêtre un bouton "Envoyer au blanchiment" et un autre "Annuler".
+Si confirmé, les fichiers cochés doivent être copiés dans le répertoire de blanchiment.
