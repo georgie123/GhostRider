@@ -31,9 +31,9 @@ Lancez l'exécutable, votre anti-virus va probablement bloquer le GhostRider, in
 
 ## Accueil
 
-Choisir une **zone fantôme** : un dossier de travail dédié contenant les copies des sites à analyser, hors synchronisation cloud.
+Choisir une *zone fantôme* : un dossier de travail dédié qui contiendra les copies des sites à analyser, hors synchronisation cloud et exclu de l'anti-virus.
 
-L'encart **Parcours** présente les étapes. L'encart orange **Qu’est-ce que la zone fantôme ?** explique l'organisation des dossiers. Les dossiers communs se règlent dans **Configuration principale**. Le chemin de **Stockage des configurations** apparaît en bas du menu gauche, juste au-dessus de la version ; le survol permet de lire le chemin complet.
+L'encart **Parcours** présente les étapes. L'encart orange **Qu'est-ce que la zone fantôme ?** explique l'organisation des dossiers. Les dossiers communs se règlent dans **Configuration principale**. Le chemin de **Stockage des configurations** apparaît en bas du menu gauche, juste au-dessus de la version ; le survol permet de lire le chemin complet.
 
 Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichiers blanchis`. Il est commun à tous les sites et n'est jamais vidé par l'interface. Les dossiers sélectionnés doivent déjà exister.
 
