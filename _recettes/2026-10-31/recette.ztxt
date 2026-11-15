@@ -1,8 +1,0 @@
-Dans "Accueil" le texte "Le nom de ce logiciel, lol. C'est aussi le répertoire de travail principal. Il rassemble les copies locales à analyser, les rapports, les copies de fichiers suspects et le répertoire de blanchiment." devient "Le nom de ce logiciel ! Mais c'est aussi le répertoire de travail principal. Il rassemble les copies locales à analyser, les rapports et les copies de fichiers suspects et blanchis.".
-
-Dans "Analyses" on dit "Consulter les analyses d’un site", pourtant actuellement rien n'est prévu pour permettre le stockage ni la consultation "des" analyses d'un seul site (je dis des bêtises ?).
-Pour l'instant on écrit juste à la place "Résultats", et à la place de "Répertoire des analyses" on met "Répertoire de l'analyse".
-
-Le tableau affichant les champs de "_Fichiers Suspects Gestion ScanPur" on le nomme "Gestion des fichiers suspects", il faut pouvoir trier les champs et afficher une pagination.
-
-Juste au dessus un tableau "Rapport" affichant de la même façon les 3 premiers champs du fichier "ScanPur - Rapport Analyse.xlsx".
