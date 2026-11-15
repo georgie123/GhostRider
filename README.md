@@ -23,7 +23,9 @@ L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Di
 
 ## Démarrer
 
-Télécharger `GhostRider.exe`, disponible dans `interface/dist/`. Seul ce fichier est à récupérer.
+Télécharger [GhostRider.exe](https://github.com/georgie123/GhostRider/releases/latest/download/GhostRider.exe).
+
+Seul ce fichier est nécessaire, à l'ouverture il crééra une base SQLite locale qui stockera vos configurations.
 
 ## Accueil
 
