@@ -1,3 +1,4 @@
 /.buildenv/
 /build/
+/dist/GhostRider.exe
 __pycache__/

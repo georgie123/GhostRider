@@ -454,6 +454,8 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ## Annexe : modifications en attente de fabrication
 
+**15 novembre 2026 — renommage du fichier de fabrication validé.** `interface/fabriquer.ps1` utilise désormais `interface/GhostRider.spec`. La fabrication a réussi et le nouvel `interface/dist/GhostRider.exe` a passé la validation du binaire déplacé seul : scan ciblé, exports Excel, sortie unique de quarantaine `.ztxt`, retrait de l'ancien `.sh`, préservation des sources et des données existantes, blanchiment isolé suivi d'un second scan, démarrage Qt hors écran et création ou évolution additive des bases de test. Les interactions de la fenêtre native ne sont pas automatisées. Journaux : `_ia/_codex/fabrication_spec_ghostrider_20261115.log` et `_ia/_codex/validation_spec_ghostrider_20261115.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_spec_ghostrider_20261115/validation.json`.
+
 Aucune modification en attente de fabrication.
 
 
