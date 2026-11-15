@@ -45,7 +45,7 @@ Cette documentation présente l’organisation technique du projet et les princi
 | `scans/` | Points d'entrée des quatre scans de fichiers |
 | `analyses_bdd/` | Analyseurs MySQL/MariaDB Joomla, LimeSurvey et OwnCloud |
 | `modules/` | Traitements partagés et modules ScanPur préfixés par `sp_` |
-| `configs/` | Configurations du mode autonome, suivies par Git |
+| `configs/` | Modèles anonymisés `*_Config_Modele.py` suivis par Git ; configurations actives `*_Config.py` locales et ignorées |
 | `interface/` | Interface ScanPur, ressources, dépendances et fabrication du `.exe` unique |
 | `_ia/_codex/` | Tests de validation et fichiers de travail de l'agent |
 

@@ -1,15 +1,19 @@
+# Modèle anonymisé : copier ce fichier puis retirer le suffixe _Modele du nom.
+# Renseigner les chemins et accès de votre environnement avant utilisation.
+# La configuration active *_Config.py est ignorée par Git.
+
 # Chemin absolu, ou relatif au dossier contenant ce fichier.
-ZONE_FANTOME = r"C:\Users\georg\_Zone fantôme"
+ZONE_FANTOME = 'C:\\Analyses\\_Zone fantôme'
 
 # Chemins relatifs à ZONE_FANTOME, à adapter au site à analyser.
-REPERTOIRE_SITE_PIRATE = "Mon site Owncloud DDDD"
-REPERTOIRE_BLANCHIS = "_Fichiers blanchis"
+REPERTOIRE_SITE_PIRATE = '_Site OwnCloud à analyser'
+REPERTOIRE_BLANCHIS = '_Fichiers blanchis'
 
-# Racine de la référence ownCloud décompressée, relative à ZONE_FANTOME.
-REPERTOIRE_SITE_SAIN = "_Référence Owncloud DDDD"
+# Racine de la référence OwnCloud décompressée, relative à ZONE_FANTOME.
+REPERTOIRE_SITE_SAIN = '_Référence OwnCloud'
 
 # Domaine sans protocole ni chemin, à renseigner. Chemin serveur : sites/<DOMAINE_SITE>.
-DOMAINE_SITE = "exemple.fr"
+DOMAINE_SITE = 'example.org'
 
 
 # =============================================================================
@@ -17,12 +21,12 @@ DOMAINE_SITE = "exemple.fr"
 # Le mot de passe reste ici, dans la configuration unique de cet outil.
 # Ne pas publier ce fichier une fois les accès réels renseignés.
 # =============================================================================
-BDD_HOTE = ""
+BDD_HOTE = ''
 BDD_PORT = 3306
-BDD_UTILISATEUR = ""
-BDD_NOM = ""
-BDD_MOT_DE_PASSE = ""
-BDD_PREFIXE_TABLES = ""
+BDD_UTILISATEUR = ''
+BDD_NOM = ''
+BDD_MOT_DE_PASSE = ''
+BDD_PREFIXE_TABLES = ''
 BDD_DELAI_CONNEXION = 10
 
 # Scripts externes légitimes (qualification HTML utilisée par Joomla).

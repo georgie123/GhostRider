@@ -54,11 +54,21 @@ Le seul fichier de mise en quarantaine produit est `ScanPur - Nettoyage.ztxt`, g
 
 Les scans Joomla, LimeSurvey et OwnCloud sont réservés au mode autonome. Chacun utilise son propre fichier dans `configs/` ; le scan de fichiers et l'analyse BDD d'une même application partagent ce fichier.
 
+Le dépôt fournit uniquement des modèles anonymisés suffixés par `_Modele`. Copier le modèle voulu dans le même dossier et retirer ce suffixe pour obtenir la configuration active :
+
+| Modèle fourni | Configuration à créer |
+|---|---|
+| `ScanJoomla_Config_Modele.py` | `ScanJoomla_Config.py` |
+| `ScanLimeSurvey_Config_Modele.py` | `ScanLimeSurvey_Config.py` |
+| `ScanOwnCloud_Config_Modele.py` | `ScanOwnCloud_Config.py` |
+
+Les configurations actives sont ignorées par Git et restent locales. Conserver les modèles anonymisés pour les prochaines installations.
+
 Renseigner `ZONE_FANTOME`, `REPERTOIRE_SITE_PIRATE`, `REPERTOIRE_SITE_SAIN`, `REPERTOIRE_BLANCHIS` et `DOMAINE_SITE`. Une zone relative est résolue depuis le dossier contenant la configuration ; les autres chemins sont résolus sous cette zone. Le domaine s'écrit sans protocole ni chemin.
 
 La copie du site et la référence saine doivent exister. La référence doit être extraite et contenir des fichiers exploitables ; une archive seule ou un dossier enveloppe seul n'est pas une référence prête à analyser. Séparer la référence, la copie du site, les fichiers blanchis et les sorties.
 
-Les résultats rejoignent un sous-répertoire par scan dans `nom du dossier du site + " - Diagnostics"` ; voir l’[organisation commune](#organisation-des-résultats-et-des-caches). Les paramètres `BDD_*` sont inutilisés par les scans de fichiers. Les configurations sont suivies par Git : ne pas publier de mots de passe réels.
+Les résultats rejoignent un sous-répertoire par scan dans `nom du dossier du site + " - Diagnostics"` ; voir l’[organisation commune](#organisation-des-résultats-et-des-caches). Les paramètres `BDD_*` sont inutilisés par les scans de fichiers. Ne pas renseigner d'accès réels dans les modèles suivis par Git.
 
 ### Lancer le scan Joomla
 

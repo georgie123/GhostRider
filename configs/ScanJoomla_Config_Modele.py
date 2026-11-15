@@ -1,16 +1,20 @@
+# Modèle anonymisé : copier ce fichier puis retirer le suffixe _Modele du nom.
+# Renseigner les chemins et accès de votre environnement avant utilisation.
+# La configuration active *_Config.py est ignorée par Git.
+
 # Chemin absolu, ou relatif au dossier contenant ce fichier.
-ZONE_FANTOME = r"C:\Users\georg\_Zone fantôme"
+ZONE_FANTOME = 'C:\\Analyses\\_Zone fantôme'
 
 # Chemins relatifs à ZONE_FANTOME : à assembler avec cette zone dans le moteur.
-REPERTOIRE_SITE_PIRATE = "_Site de test"
-REPERTOIRE_BLANCHIS = "_Fichiers blanchis"
+REPERTOIRE_SITE_PIRATE = '_Site Joomla à analyser'
+REPERTOIRE_BLANCHIS = '_Fichiers blanchis'
 
 # Référence Joomla saine : chemin relatif à ZONE_FANTOME.
-REPERTOIRE_SITE_SAIN = "_Référence Joomla 4.2.8"
+REPERTOIRE_SITE_SAIN = '_Référence Joomla'
 
 # Domaine du site sans protocole ni chemin, à renseigner.
 # Le chemin serveur prévu est sites/<DOMAINE_SITE>.
-DOMAINE_SITE = "master-geomatique.org"
+DOMAINE_SITE = 'example.org'
 
 
 # =============================================================================
@@ -18,12 +22,12 @@ DOMAINE_SITE = "master-geomatique.org"
 # Le mot de passe reste ici, dans la configuration unique de cet outil.
 # Ne pas publier ce fichier une fois les accès réels renseignés.
 # =============================================================================
-BDD_HOTE = ""
+BDD_HOTE = ''
 BDD_PORT = 3306
-BDD_UTILISATEUR = ""
-BDD_NOM = ""
-BDD_MOT_DE_PASSE = ""
-BDD_PREFIXE_TABLES = ""
+BDD_UTILISATEUR = ''
+BDD_NOM = ''
+BDD_MOT_DE_PASSE = ''
+BDD_PREFIXE_TABLES = ''
 BDD_DELAI_CONNEXION = 10
 
 # Scripts externes légitimes (qualification HTML utilisée par Joomla).
@@ -51,10 +55,9 @@ BDD_TABLES_FIGEES_ECRITURE = set()
 BDD_TABLES_FIGEES_SUPPRESSION = {'fabrik_lists', 'kunena_categories'}
 BDD_TABLES_FIGEES_TOTALEMENT_EXTRA = set()
 BDD_TABLES_FIGEES_INSERTION_EXTRA = set()
-BDD_TABLES_FIGEES_ECRITURE_EXTRA = {'fb_message'}
-BDD_TABLES_FIGEES_SUPPRESSION_EXTRA = {'fb_articles', 'fb_message', 'fb_productions'}
+BDD_TABLES_FIGEES_ECRITURE_EXTRA = set()
+BDD_TABLES_FIGEES_SUPPRESSION_EXTRA = set()
 BDD_COLONNES_CONFIGURATION_SENSIBLES = {'params', 'attribs'}
 BDD_TABLES_EXCLUES = {'fabrik_elements'}
 BDD_GROUPES_ADMIN = {'Gestionnaire', 'Super Utilisateurs', 'Super Utilisateur', 'SuperUtilisateurs', 'SuperUtilisateur', 'Super-Utilisateurs', 'Super-Utilisateur', 'Super Users', 'Super User', 'SuperUsers', 'SuperUser', 'Super-Users', 'Super-User'}
 
-# Les règles EXTRA ci-dessus visent notamment fb_message/fb_articles/fb_productions : à relire pour ce site.
