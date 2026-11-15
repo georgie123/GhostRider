@@ -1,6 +1,6 @@
 # GhostRider — mode autonome
 
-Ce guide présente l'utilisation des quatre scans depuis les sources. Utiliser le Python de l'environnement installé et exécuter les commandes ci-dessous depuis la racine du projet. Pour utiliser le fichier `.exe`, consulter le [guide de l'interface](README.md). La [documentation technique](DOCUMENTATION.md) décrit les modules et la fabrication.
+Ce guide présente l'utilisation des quatre scans depuis les sources. Utiliser le Python de l'environnement installé et exécuter les commandes ci-dessous depuis la racine du projet. Pour utiliser le fichier `.exe`, consulter le [guide de l'interface](../README.md). La [documentation technique](DOCUMENTATION_TECHNIQUE.md) décrit les modules et la fabrication.
 
 ## Sommaire
 
@@ -24,7 +24,7 @@ Ce guide présente l'utilisation des quatre scans depuis les sources. Utiliser l
 
 ScanPur utilise la base `%LOCALAPPDATA%\GhostRider\GhostRider.db`, commune avec l'interface. Il n'utilise pas `configs/`.
 
-La base doit exister et contenir le site choisi, son dossier à analyser et son association à la configuration commune : zone fantôme et répertoire de blanchiment. L'[interface](README.md) permet de les enregistrer et de créer la base si elle est absente. ScanPur autonome lit ces paramètres sans modifier la base.
+La base doit exister et contenir le site choisi, son dossier à analyser et son association à la configuration commune : zone fantôme et répertoire de blanchiment. L'[interface](../README.md) permet de les enregistrer et de créer la base si elle est absente. ScanPur autonome lit ces paramètres sans modifier la base.
 
 La zone fantôme, le dossier du site et celui des fichiers blanchis doivent exister. Les deux derniers doivent être dans la zone, séparés et non imbriqués avec la sortie d'analyse. Aucune référence saine n'est nécessaire.
 
@@ -93,7 +93,7 @@ Le répertoire de travail doit exister. L'analyse BDD ne lit pas les fichiers du
 
 Les rapports TXT, exports Excel, audits de comptes et propositions SQL rejoignent le dossier d'analyse du site. Les exports Excel comportent un onglet de couverture ; consulter également les erreurs de lecture dans le rapport TXT. Une fin normale ne prouve pas que toutes les sections ont pu être analysées.
 
-**Les fichiers SQL générés ne sont jamais exécutés automatiquement.** Certaines corrections vident un champ entier et certains blocages proposent de supprimer des triggers `bloquer_*` avant leur recréation. Relire chaque proposition avant application. Les limites et les règles sont décrites dans la [documentation BDD](DOCUMENTATION.md#socle-technique-bdd-partagé).
+**Les fichiers SQL générés ne sont jamais exécutés automatiquement.** Certaines corrections vident un champ entier et certains blocages proposent de supprimer des triggers `bloquer_*` avant leur recréation. Relire chaque proposition avant application. Les limites et les règles sont décrites dans la [documentation BDD](DOCUMENTATION_TECHNIQUE.md#socle-technique-bdd-partagé).
 
 ### Lancer l'analyse BDD Joomla
 
@@ -121,7 +121,7 @@ Pour analyser la base, compléter les [paramètres BDD communs](#préparer-les-a
 python -B analyses_bdd/AnalyseBddLimeSurvey.py
 ```
 
-Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités de version sont indiquées dans la [documentation LimeSurvey](DOCUMENTATION.md#limesurvey).
+Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités de version sont indiquées dans la [documentation LimeSurvey](DOCUMENTATION_TECHNIQUE.md#limesurvey).
 
 ## OwnCloud
 
@@ -137,7 +137,7 @@ Pour analyser la base, compléter les [paramètres BDD communs](#préparer-les-a
 python -B analyses_bdd/AnalyseBddOwnCloud.py
 ```
 
-Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités des comptes et des jetons sont indiquées dans la [documentation OwnCloud](DOCUMENTATION.md#owncloud).
+Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités des comptes et des jetons sont indiquées dans la [documentation OwnCloud](DOCUMENTATION_TECHNIQUE.md#owncloud).
 
 ## Organisation des résultats et des caches
 
@@ -168,4 +168,4 @@ Cette section concerne les quatre scans de fichiers. Une alerte **LIGNE LONGUE �
 
 Pour Joomla, LimeSurvey et OwnCloud, un répertoire absent de la référence saine peut être une extension ou un ajout légitime. Il est signalé comme **absent de la référence, à vérifier** lorsqu’il contient un fichier signalé ; seuls les fichiers portant une alerte sont copiés. Cette absence ne propose plus la copie ni la quarantaine du répertoire entier, y compris dans les zones exclues de la comparaison.
 
-Les traitements distincts de restauration des fichiers modifiés, de vidage des répertoires temporaires, de standardisation des `.htaccess` et de permissions restent applicables selon le scan. Les scripts sont des propositions à relire, jamais exécutées automatiquement. Voir les [règles techniques communes](DOCUMENTATION.md#qualification-des-alertes-et-copies).
+Les traitements distincts de restauration des fichiers modifiés, de vidage des répertoires temporaires, de standardisation des `.htaccess` et de permissions restent applicables selon le scan. Les scripts sont des propositions à relire, jamais exécutées automatiquement. Voir les [règles techniques communes](DOCUMENTATION_TECHNIQUE.md#qualification-des-alertes-et-copies).

@@ -1,6 +1,6 @@
 # GhostRider — documentation technique
 
-Cette documentation présente l’organisation technique du projet et les principaux traitements des quatre moteurs. Elle est enrichie au fil des évolutions. Les procédures utilisateur se trouvent dans le [guide de l'interface](README.md) et le [guide autonome](README_AUTONOME.md).
+Cette documentation présente l’organisation technique du projet et les principaux traitements des quatre moteurs. Elle est enrichie au fil des évolutions. Les procédures utilisateur se trouvent dans le [guide de l'interface](../README.md) et le [guide autonome](MODE_AUTONOME.md).
 
 ## Sommaire
 
@@ -137,7 +137,7 @@ Dans Configurations, `QBoxLayout` empile les cartes de sélection et d'édition 
 
 Au démarrage du processus ScanPur, `interface/fenetre.py` vide la sélection Blanchir et retire les anciennes lignes affichées ; le traitement de fin de scan recharge les résultats. Le lancement du scan et celui de la copie sont mutuellement exclusifs : aucun scan pendant une copie, aucun envoi au blanchiment pendant un scan, afin que les copies suspectes ne soient pas nettoyées pendant leur lecture.
 
-`interface/fenetre.py` présente la confirmation exacte du [guide](README.md#envoyer-des-fichiers-au-blanchiment), puis transmet toute la sélection à `interface/blanchiment.py`. Fermer ou annuler ne copie rien. Les sources sont résolues dans les copies suspectes ScanPur, les destinations dans le blanchiment commun via la configuration partagée. Le traitement contrôle les racines, chevauchements et redirections par liens ou jonctions, sans exécuter les commandes du classeur.
+`interface/fenetre.py` présente la confirmation exacte du [guide](../README.md#envoyer-des-fichiers-au-blanchiment), puis transmet toute la sélection à `interface/blanchiment.py`. Fermer ou annuler ne copie rien. Les sources sont résolues dans les copies suspectes ScanPur, les destinations dans le blanchiment commun via la configuration partagée. Le traitement contrôle les racines, chevauchements et redirections par liens ou jonctions, sans exécuter les commandes du classeur.
 
 La copie conserve l'arborescence relative et remplace les destinations existantes après confirmation générale. Elle utilise un fichier temporaire puis `os.replace` pour éviter une destination tronquée lors d'un échec de copie. Les sources et le rapport restent inchangés. Après les copies, `retirer_lignes()` ouvre le classeur de gestion, retire seulement les lignes des copies réussies, conserve les colonnes et la présentation, puis publie un temporaire dans le même dossier avec `os.replace`. Un échec de mise à jour du classeur est signalé après les copies réussies, sans prétendre les annuler. Le bilan distingue réussites et erreurs, sans scan automatique. Les deux pages rechargent le même classeur.
 
@@ -145,7 +145,7 @@ La page Nettoyages réutilise le constructeur de vue, le lecteur et le modèle p
 
 Les générateurs `genererScriptSSH` et `genererScriptSSHHtaccess` acceptent `retourner_contenu=True` pour retourner leur gabarit sans écriture. `modules/sp_scan.py::blocNettoyageAColler` construit l'enveloppe commune aux deux modes : sous-shell Bash, simulation suivie du mode réel et lecture de la confirmation sur `/dev/tty`. `interface/commandes_ssh.py` délègue à cette fonction. Les blocs refusent les composants symboliques des chemins distants. Ils ne sont jamais exécutés par Python. Chaque `.ztxt` de l'interface est publié par remplacement atomique ; les erreurs par fichier sont rapportées dans le bilan final. Une catégorie sans cible produit un bloc explicite sans opération ; si toute la sélection est inadmissible, aucun fichier n'est écrit. Les sources et les classeurs sont conservés.
 
-Le dialogue final liste les noms seuls des productions réussies, dans un texte centré avec marges et largeur de lecture adaptées. Il distingue les erreurs partielles et rappelle qu'aucune commande n'a été exécutée. Ouvrir le dossier utilise `QDesktopServices` avec une URL locale ; Fermer ne déclenche aucune autre action. L'usage et les deux noms exacts sont décrits dans [Nettoyages](README.md#nettoyages).
+Le dialogue final liste les noms seuls des productions réussies, dans un texte centré avec marges et largeur de lecture adaptées. Il distingue les erreurs partielles et rappelle qu'aucune commande n'a été exécutée. Ouvrir le dossier utilise `QDesktopServices` avec une URL locale ; Fermer ne déclenche aucune autre action. L'usage et les deux noms exacts sont décrits dans [Nettoyages](../README.md#nettoyages).
 
 `interface/cartes.py` gère les clics et le clavier ; le délégué de `interface/tableaux.py` peint une case contrastée et son focus autour de la case, sans zone de texte vide. La console passe de 100 à 300 pixels logiques dès qu’elle contient un message, avec un fond noir et un texte blanc. Le stockage SQLite n’est indiqué qu’en bas de la navigation, au-dessus de Version 1.0, avec retour à la ligne des chemins et infobulle complète.
 
@@ -161,7 +161,7 @@ Les cinq pages sont capturées aux échelles 100 %, 125 % et 150 %, aux largeurs
 
 Le nouvel exécutable déplacé seul, sans Python dans le PATH, valide le scan du site choisi, les exports Excel, les seuils 800/801, le refus du site inconnu, le blanchiment isolé suivi d’un second scan, le démarrage Qt hors écran, la création et la préservation de base, ainsi que l’évolution additive de l’ancien schéma. Les cinq nouveaux tests passent également sur les modules compilés `interface.analyses` et `interface.fenetre` extraits du binaire ; la date du rapport produit par le vrai binaire est lisible par ce lecteur. Ces tests utilisent les dépendances Qt de l’environnement de fabrication et ne constituent pas une interaction avec sa fenêtre native. Le contrôle natif a été tenté : `Computer Use app approval timed out` ; aucune interaction native n’est certifiée. Aucune commande SSH ni donnée utilisateur n’a été utilisée pour les essais.
 
-L’ancienne version est conservée sous `interface/build/archives/GhostRider-avant-recette-20261113.exe`. La première fabrication n’a pas pu remplacer l’exécutable alors ouvert ; la fabrication a été reprise dans `interface/build/livraison-recette-20261113/`, puis le binaire validé a été installé dans `interface/dist/`. Journaux : `_ia/_codex/fabrication_20261113.log`, `_ia/_codex/fabrication_20261113_preparee.log` et `_ia/_codex/validation_binaire_20261113.log`. Résultats et SHA-256 : `_ia/_codex/recette_executable_20261113/validation.json`. Le [chantier archivé](_ia/_codex/archives/CHANTIER_RECETTE_20261113.md) détaille la clôture.
+L’ancienne version est conservée sous `interface/build/archives/GhostRider-avant-recette-20261113.exe`. La première fabrication n’a pas pu remplacer l’exécutable alors ouvert ; la fabrication a été reprise dans `interface/build/livraison-recette-20261113/`, puis le binaire validé a été installé dans `interface/dist/`. Journaux : `_ia/_codex/fabrication_20261113.log`, `_ia/_codex/fabrication_20261113_preparee.log` et `_ia/_codex/validation_binaire_20261113.log`. Résultats et SHA-256 : `_ia/_codex/recette_executable_20261113/validation.json`. Le [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261113.md) détaille la clôture.
 
 **Recette du 12 novembre 2026 livrée.** La nouvelle disposition de Configurations, les champs facultatifs par site, le bloc Grands principes, la sélection de Nettoyages et les deux sorties `.ztxt` sont intégrés dans `interface/dist/GhostRider.exe`. La suite complète exécute 101 tests : 99 réussis, 2 ignorés faute de privilège pour les liens symboliques. Les quatre tests ciblés valident l'évolution additive d'une ancienne base, les valeurs NULL, les choix par site, la sélection entre pages et tris, les protections et l'échappement, les erreurs partielles et le dialogue final. `bash -n` valide la syntaxe des deux blocs sans exécuter leurs commandes. Captures : `_ia/_codex/recette_20261112/`. Journaux : `_ia/_codex/validation_20261112_complete.log` et `_ia/_codex/validation_20261112_ciblee.log`.
 
@@ -169,7 +169,7 @@ Le binaire déplacé seul, sans Python dans le PATH, valide les modules embarqu�
 
 **Recette du 11 novembre 2026 livrée.** Les cinq pages, les cartes cliquables et leur inventaire avant sélection, le nouveau chemin SQLite, les cases contrastées, la console compacte et le retrait des seules lignes des copies réussies sont intégrés dans `interface/dist/GhostRider.exe`. La suite complète valide 96 tests (94 réussis, 2 ignorés pour le privilège de liens symboliques) ; les 24 contrôles finaux passent après les derniers ajustements. Les cinq pages sont capturées à 100 %, 125 % et 150 %, aux largeurs 1600 et 850 pixels logiques, sans débordement horizontal. Les quatre scans et leurs reprises sont validés sur des données synthétiques sous le suffixe Diagnostics ; les règles de détection restent conservées.
 
-Le binaire unique déplacé seul est validé sans Python dans le PATH : scan ciblé, exports, sources préservées, erreur sur site inconnu, blanchiment suivi d’un second scan contrôlé, démarrage Qt hors écran et création/préservation de la base. Les interactions des cinq pages sont vérifiées sur les sources avec Qt hors écran ; les interactions de la fenêtre native du binaire ne sont pas automatisées. Voir le [chantier](_ia/_codex/archives/CHANTIER_RECETTE_20261111.md) pour les preuves, les limites et la décision de départ à vide. Journaux : `_ia/_codex/recette_20261111_complete.log`, `_ia/_codex/recette_20261111_finale.log` et `_ia/_codex/fabrication_20261111_finale.log`. Captures : `_ia/_codex/recette_20261111/` ; validation et SHA-256 : `_ia/_codex/recette_executable_20261111/validation.json`.
+Le binaire unique déplacé seul est validé sans Python dans le PATH : scan ciblé, exports, sources préservées, erreur sur site inconnu, blanchiment suivi d’un second scan contrôlé, démarrage Qt hors écran et création/préservation de la base. Les interactions des cinq pages sont vérifiées sur les sources avec Qt hors écran ; les interactions de la fenêtre native du binaire ne sont pas automatisées. Voir le [chantier](../_ia/_codex/archives/CHANTIER_RECETTE_20261111.md) pour les preuves, les limites et la décision de départ à vide. Journaux : `_ia/_codex/recette_20261111_complete.log`, `_ia/_codex/recette_20261111_finale.log` et `_ia/_codex/fabrication_20261111_finale.log`. Captures : `_ia/_codex/recette_20261111/` ; validation et SHA-256 : `_ia/_codex/recette_executable_20261111/validation.json`.
 
 **Recette du 6 novembre 2026 livrée le 9 novembre 2026.** `interface/dist/GhostRider.exe` intègre les évolutions décrites dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment), les textes et l’identité GhostRider / Version 1.0. La suite complète exécute 90 tests avec succès (88 réussis, 2 ignorés car la création de liens symboliques nécessite un privilège indisponible). Les tests de jonctions simulées passent. Les 47 tests ciblés, le dialogue réel Qt, les copies sur plusieurs pages et les captures à 100 % et 150 % valident la sélection, le remplacement atomique, les erreurs partielles et la réactivité. Journaux : `_ia/_codex/recette_20261106_complete.log`, `_ia/_codex/recette_20261106_ciblee.log`, `_ia/_codex/recette_20261106_echelle15.log` ; captures : `_ia/_codex/recette_20261106/`.
 
@@ -241,7 +241,7 @@ La standardisation des `.htaccess`, les permissions et les analyses complémenta
 
 ### Socle technique BDD partagé
 
-Cette section vaut aussi pour LimeSurvey et OwnCloud. Les analyseurs utilisent `SQLAlchemy`, le pilote `MySQLdb` et une URL `mysql+mysqldb`, construite par `URL.create` pour traiter les caractères spéciaux des identifiants. Les dépendances déclarées sont `pandas`, `openpyxl`, `termcolor`, `tabulate`, `SQLAlchemy` et `mysqlclient` ; leur installation est décrite dans le [guide autonome](README_AUTONOME.md#préparer-les-analyses-bdd).
+Cette section vaut aussi pour LimeSurvey et OwnCloud. Les analyseurs utilisent `SQLAlchemy`, le pilote `MySQLdb` et une URL `mysql+mysqldb`, construite par `URL.create` pour traiter les caractères spéciaux des identifiants. Les dépendances déclarées sont `pandas`, `openpyxl`, `termcolor`, `tabulate`, `SQLAlchemy` et `mysqlclient` ; leur installation est décrite dans le [guide autonome](MODE_AUTONOME.md#préparer-les-analyses-bdd).
 
 `modules/connexion_bdd.py` valide les paramètres, résout les chemins, prépare la connexion et le périmètre commun. `modules/audit_bdd.py` assure le masquage, la qualification des scripts externes et les exports d'audit avec couverture. Les motifs viennent de `modules/motifs_recherche.py` et l'export Excel sous-jacent de `modules/fonctions_generiques.py`.
 
@@ -251,7 +251,7 @@ Avant de toucher aux sorties, les analyseurs vérifient les paramètres, la dest
 
 La recherche générique prévalide les REGEXP sur le serveur. Les clés primaires sont découvertes, y compris composites ; sans clé primaire, une consultation est proposée plutôt qu'un `UPDATE` ciblé. Les audits examinent aussi les triggers, événements, routines et vues.
 
-Les requêtes envoyées consultent les données et métadonnées. La connexion MySQL/MariaDB n'est toutefois pas verrouillée techniquement en lecture seule : ses capacités dépendent des droits du compte. Les corrections et blocages restent des fichiers SQL proposés, avec les précautions d'application du [guide autonome](README_AUTONOME.md#périmètre-et-résultats-bdd).
+Les requêtes envoyées consultent les données et métadonnées. La connexion MySQL/MariaDB n'est toutefois pas verrouillée techniquement en lecture seule : ses capacités dépendent des droits du compte. Les corrections et blocages restent des fichiers SQL proposés, avec les précautions d'application du [guide autonome](MODE_AUTONOME.md#périmètre-et-résultats-bdd).
 
 Les secrets reconnus sont masqués dans les restitutions, y compris les projections `__valeur` et les paramètres JSON. Le masquage ne modifie pas les données interrogées et ne garantit pas que tout secret arbitraire sera reconnu. Le domaine sert à qualifier les scripts externes Joomla ; les autres analyseurs le chargent sans l'exploiter de la même manière. Les accès ne sont pas récupérés automatiquement dans les fichiers PHP.
 
@@ -320,11 +320,11 @@ L'activité des jetons est combinée aux connexions web, avec repli si `account`
 
 ## Annexe : organisation des sorties des scans
 
-Archive locale : [organisation des analyses](_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md). Les chemins sont adaptés dans les sources et dans l’exécutable du 30 octobre ; la cohabitation et les reprises ont été validées sur données synthétiques.
+Archive locale : [organisation des analyses](../_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md). Les chemins sont adaptés dans les sources et dans l’exécutable du 30 octobre ; la cohabitation et les reprises ont été validées sur données synthétiques.
 
 Les quatre scans de fichiers utilisent un dossier commun `ZONE_FANTOME / (nom du site local + ' - Diagnostics')`. Dans `modules/sp_scan.py`, `cheminRacineAnalyse` désigne ce dossier et `cheminAnalyse` son enfant `ScanPur`. Dans les trois moteurs CMS, `cheminRacineAnalyse` désigne le dossier commun et `cheminRacinePiratage` son enfant `Joomla`, `LimeSurvey` ou `OwnCloud`.
 
-Toutes les sorties, y compris `_Pour IOC` et la liste des fichiers à restaurer, dépendent du sous-répertoire du moteur. Les caches gardent leurs noms et emplacements existants à la racine commune, avec les marqueurs de provenance des références saines. Leurs règles de validité et de recalcul restent inchangées. L’arborescence et la correspondance des noms sont présentées dans le [guide autonome](README_AUTONOME.md#organisation-des-résultats-et-des-caches).
+Toutes les sorties, y compris `_Pour IOC` et la liste des fichiers à restaurer, dépendent du sous-répertoire du moteur. Les caches gardent leurs noms et emplacements existants à la racine commune, avec les marqueurs de provenance des références saines. Leurs règles de validité et de recalcul restent inchangées. L’arborescence et la correspondance des noms sont présentées dans le [guide autonome](MODE_AUTONOME.md#organisation-des-résultats-et-des-caches).
 
 `modules/chemins_analyses.py` vérifie le dossier commun et le sous-répertoire avant toute création ou nettoyage : parent attendu, absence de redirection par lien ou jonction et absence de fichier à la place d’un dossier. Les contrôles de non-chevauchement des entrées portent sur le dossier commun entier. Les anciens résultats à la racine ne sont ni déplacés ni nettoyés. L’archivage historique « Scan Pur » s’applique désormais au seul sous-répertoire ScanPur. Les analyses BDD suivent également ce renommage du dossier commun via `modules/connexion_bdd.py` ; leurs traitements SQL sont conservés.
 
@@ -340,7 +340,7 @@ Joomla, LimeSurvey et OwnCloud ne copient plus les répertoires entiers et ne le
 
 Les noms courants de ScanPur sont uniformisés sans espace. Avant la préparation des nouvelles sorties, les anciens noms connus « Scan Pur » du seul sous-répertoire ScanPur courant sont déplacés sous `_Archives sorties ScanPur/<horodatage>`, sans perte de contenu. Les anciens résultats à la racine commune et les dossiers d’analyse renommés ne sont ni recherchés ni modifiés.
 
-Les usages sont décrits dans la [lecture des résultats autonomes](README_AUTONOME.md#interpréter-les-alertes-et-copies-de-fichiers) et le [guide de l’interface](README.md#retrouver-les-rapports-et-les-paramètres).
+Les usages sont décrits dans la [lecture des résultats autonomes](MODE_AUTONOME.md#interpréter-les-alertes-et-copies-de-fichiers) et le [guide de l’interface](../README.md#retrouver-les-rapports-et-les-paramètres).
 
 ## Annexe : chaîne comparative des scans CMS
 
@@ -472,14 +472,14 @@ La correction complémentaire des rappels SSH est intégrée dans `interface/dis
 
 ## Annexe : fonctionnalités prévues
 
-La page **Analyses** de la recette du 30 octobre est livrée et validée ; voir le [chantier archivé localement](_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md#nouvelle-page-analyses).
+La page **Analyses** de la recette du 30 octobre est livrée et validée ; voir le [chantier archivé localement](../_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md#nouvelle-page-analyses).
 
-La [recette du 31 octobre, archivée localement](_ia/_codex/archives/CHANTIER_RECETTE_20261031.md) est livrée et validée. Cette livraison ne comporte ni historique d’exécutions ni action de blanchiment.
+La [recette du 31 octobre, archivée localement](../_ia/_codex/archives/CHANTIER_RECETTE_20261031.md) est livrée et validée. Cette livraison ne comporte ni historique d’exécutions ni action de blanchiment.
 
-La [recette du 6 novembre 2026](_recettes/2026-11-06/recette.ztxt) est réalisée et livrée le 9 novembre. Le [chantier](_ia/_codex/archives/CHANTIER_RECETTE_20261106.md) consigne l’état final et les limites de validation. Aucun autre chantier n’est ajouté à cette occasion.
+La [recette du 6 novembre 2026](../_recettes/2026-11-06/recette.ztxt) est réalisée et livrée le 9 novembre. Le [chantier](../_ia/_codex/archives/CHANTIER_RECETTE_20261106.md) consigne l’état final et les limites de validation. Aucun autre chantier n’est ajouté à cette occasion.
 
-La [recette du 11 novembre 2026](_recettes/2026-11-11/recette.ztxt) est réalisée et livrée ; le [chantier](_ia/_codex/archives/CHANTIER_RECETTE_20261111.md) consigne les travaux et les validations. Le bouton Nettoyer était alors désactivé.
+La [recette du 11 novembre 2026](../_recettes/2026-11-11/recette.ztxt) est réalisée et livrée ; le [chantier](../_ia/_codex/archives/CHANTIER_RECETTE_20261111.md) consigne les travaux et les validations. Le bouton Nettoyer était alors désactivé.
 
-La [recette du 12 novembre 2026](_recettes/2026-11-12/recette.ztxt) et le [chantier configurations et nettoyages archivé](_ia/_codex/archives/CHANTIER_INTERFACE_CONFIGURATIONS_NETTOYAGES.md) sont réalisés et livrés. Le bouton produit les deux fichiers de commandes depuis la sélection de Nettoyages, sans nettoyage automatique ni exécution SSH.
+La [recette du 12 novembre 2026](../_recettes/2026-11-12/recette.ztxt) et le [chantier configurations et nettoyages archivé](../_ia/_codex/archives/CHANTIER_INTERFACE_CONFIGURATIONS_NETTOYAGES.md) sont réalisés et livrés. Le bouton produit les deux fichiers de commandes depuis la sélection de Nettoyages, sans nettoyage automatique ni exécution SSH.
 
-La [recette du 13 novembre 2026](_recettes/2026-11-13/recette.ztxt) et son [chantier archivé](_ia/_codex/archives/CHANTIER_RECETTE_20261113.md) sont réalisés et livrés le 14 novembre 2026. Aucune modification ne reste en attente de fabrication pour cette recette.
+La [recette du 13 novembre 2026](../_recettes/2026-11-13/recette.ztxt) et son [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261113.md) sont réalisés et livrés le 14 novembre 2026. Aucune modification ne reste en attente de fabrication pour cette recette.
