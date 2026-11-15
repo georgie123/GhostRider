@@ -1,4 +1,4 @@
-# <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="middle" style="position: relative; top: -11px; margin-right: 8px;"> GhostRider
+# <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="top"> &nbsp;GhostRider
 
 GhostRider permet d'organiser le nettoyage de sites infectés.
 
