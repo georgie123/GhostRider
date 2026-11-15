@@ -2,7 +2,9 @@
 
 GhostRider permet d'organiser le nettoyage de sites infectés.
 
-Il fonctionne à partir de copies locales, en produisant des commandes de nettoyage à exécuter ensuite manuellement.
+Il fonctionne à partir de copies locales, en produisant des commandes de nettoyage à exécuter manuellement. Aucune action automatique sur vos sites n'aura lieu.
+
+GhostRider est totalement gratuit, open-source et sans licence actuellement. Aucun abonnement à d'autres services tiers n'est proposé. Le GhostRider peut fonctionner sans accès internet.
 
 L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Diagnostics** et **Nettoyages**.
 
@@ -118,7 +120,8 @@ Les paramètres sont conservés dans `%LOCALAPPDATA%\GhostRider\GhostRider.db`, 
 
 ## Code source et précautions
 
-L'intégralité du code est disponible, jusqu'à la fabrication de l'interface et l'usage d'un mode autonome.
+L'intégralité du code est disponible, jusqu'à la fabrication de l'interface et l'usage d'un [mode autonome](ressources/MODE_AUTONOME.md).
 
-Le mode autonome est à manier avec précaution, son usage est destiné à faire évoluer l'interface et certaines fonctionnalités du mode autonome sont encore en test. 
+Le [mode autonome](ressources/MODE_AUTONOME.md) est à manier avec précaution, son usage est surtout destiné à faire évoluer l'interface, mais il peut servir de base à la construction de scanners personnalisés.
 
+Attention : certaines fonctionnalités du mode autonome sont encore en test (notamment la production de commandes SQL de nettoyage et de blocage de tables sensibles). Cela dit et tout comme l'interface, aucune de ces commandes n'est automatiquement exécutée.
