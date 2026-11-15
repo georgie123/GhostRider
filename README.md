@@ -27,6 +27,8 @@ Télécharger [GhostRider.exe](https://github.com/georgie123/GhostRider/releases
 
 Seul ce fichier est nécessaire, à l'ouverture il crééra une base SQLite locale qui stockera vos configurations.
 
+Lancez l'exécutable, votre anti-virus va probablement bloquer le GhostRider, insistez un peu.
+
 ## Accueil
 
 Choisir une **zone fantôme** : un dossier de travail dédié contenant les copies des sites à analyser, hors synchronisation cloud.
