@@ -68,11 +68,7 @@ python -B scans/ScanJoomla.py
 
 ### Préparer les analyses BDD
 
-Ces réglages sont communs aux trois analyseurs BDD. Ils interrogent un serveur **MySQL/MariaDB**, sans lire de dump `.sql` ni comparer à une base saine. Installer leurs dépendances si nécessaire :
-
-```powershell
-python -m pip install -r requirements_bdd.txt
-```
+Ces réglages sont communs aux trois analyseurs BDD. Ils interrogent un serveur **MySQL/MariaDB**, sans lire de dump `.sql` ni comparer à une base saine. Leur environnement Python doit disposer de `pandas`, `openpyxl`, `termcolor`, `tabulate`, `SQLAlchemy` et `mysqlclient`. La procédure d'installation sera réorganisée ultérieurement.
 
 Dans la configuration de l'application, renseigner :
 

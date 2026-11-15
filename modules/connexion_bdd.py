@@ -100,7 +100,7 @@ def PreparerAnalyse(configuration, cms):
         from sqlalchemy.engine import URL
         import MySQLdb  # noqa: F401 : contrôle du pilote avant tout nettoyage.
     except ImportError:
-        raise ValueError('Dépendances BDD manquantes : installer requirements_bdd.txt.') from None
+        raise ValueError('Dépendances BDD manquantes : SQLAlchemy et mysqlclient sont nécessaires.') from None
     moteur = None
     try:
         url = URL.create('mysql+mysqldb', username=configuration.BDD_UTILISATEUR,

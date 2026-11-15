@@ -47,7 +47,6 @@ Cette documentation présente l’organisation technique du projet et les princi
 | `modules/` | Traitements partagés et modules ScanPur préfixés par `sp_` |
 | `configs/` | Configurations du mode autonome, suivies par Git |
 | `interface/` | Interface ScanPur, ressources, dépendances et fabrication du `.exe` unique |
-| `requirements_bdd.txt` | Dépendances des analyses BDD |
 | `_ia/_codex/` | Tests de validation et fichiers de travail de l'agent |
 
 ### Configuration et moteur communs aux deux modes
