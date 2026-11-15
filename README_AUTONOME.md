@@ -46,6 +46,8 @@ Les rapports sont produits dans `ZONE_FANTOME / (nom du dossier du site + " - Di
 
 Les sorties sont nommées **ScanPur** (sans espace), par exemple `ScanPur - Rapport Analyse.txt`. Les anciennes sorties « Scan Pur » du dossier courant sont conservées dans `_Archives sorties ScanPur` lors d’une nouvelle analyse. Les dossiers d’analyse renommés par l’utilisateur restent intacts.
 
+Le seul fichier de mise en quarantaine produit est `ScanPur - Nettoyage.ztxt`, généré en fin de scan lorsque des signaux forts ou doublons sont retenus. Ouvrir ce fichier et coller son bloc complet dans un terminal SSH Bash placé à la racine du site : vérifier la simulation, puis saisir exactement `CONFIRMER` pour déplacer les cibles en quarantaine sous `$HOME`. Aucun nettoyage n'est exécuté par ScanPur. L'ancien `ScanPur_NettoyageSuspects.sh` est retiré au renouvellement des résultats. Le script de correction `ScanPur_NettoyageHtaccess.sh` reste distinct et inchangé.
+
 ## Joomla
 
 ### Préparer les scans de fichiers

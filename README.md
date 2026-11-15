@@ -1,28 +1,31 @@
-# GhostRider — interface utilisateur
+# <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="middle" style="position: relative; top: -11px; margin-right: 8px;"> GhostRider
 
-L'interface permet de configurer plusieurs sites et de lancer un scan de leurs fichiers. Elle propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Diagnostics** et **Nettoyages**. La version apparaît en bas du menu.
+GhostRider permet d'organiser le nettoyage de sites infectés.
+
+Il fonctionne à partir de copies locales, en produisant des commandes de nettoyage à exécuter ensuite manuellement.
+
+L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Diagnostics** et **Nettoyages**.
 
 ## Sommaire
 
 - [Démarrer](#démarrer)
-- [Accueil : préparer les dossiers communs](#accueil--préparer-les-dossiers-communs)
-- [Configurations : enregistrer les sites](#configurations--enregistrer-les-sites)
-- [Scan : lancer un scan](#scan--lancer-un-scan)
-- [Diagnostics : consulter les résultats](#diagnostics--consulter-les-résultats)
+- [Accueil](#accueil)
+- [Configurations](#configurations)
+- [Scan](#scan)
+- [Diagnostics](#diagnostics)
+  - [Consulter les résultats](#consulter-les-résultats)
   - [Envoyer des fichiers au blanchiment](#envoyer-des-fichiers-au-blanchiment)
-- [Nettoyages : produire les commandes SSH](#nettoyages--produire-les-commandes-ssh)
+- [Nettoyages](#nettoyages)
 - [Retrouver les rapports et les paramètres](#retrouver-les-rapports-et-les-paramètres)
-- [En cas de difficulté](#en-cas-de-difficulté)
+- [Code source et précautions](#Code-source-et-précautions)
 
 ## Démarrer
 
 Ouvrir `GhostRider.exe`, disponible dans `interface/dist/`. Seul ce fichier est à copier : aucun dossier compagnon ni installation de Python n'est nécessaire. Le démarrage peut prendre quelques secondes. La fenêtre s'ouvre maximisée. La mention **Version 1.0** apparaît en bas du menu.
 
-Les scans Joomla, LimeSurvey et OwnCloud sont disponibles uniquement en [mode autonome](README_AUTONOME.md).
-
 La page **Nettoyages** permet de produire les blocs de commandes SSH à copier-coller ; aucun script SSH n’est exécuté par l’interface.
 
-## Accueil : préparer les dossiers communs
+## Accueil
 
 Choisir une **zone fantôme** : un dossier de travail dédié contenant les copies des sites à analyser, hors synchronisation cloud.
 
@@ -32,7 +35,7 @@ Choisir le **répertoire de blanchiment** dans cette zone, par exemple `_Fichier
 
 Cliquer sur **Enregistrer la configuration commune**. Une seule configuration commune est permise. Après l'enregistrement, la page remonte en haut pour afficher la confirmation ou l'erreur.
 
-## Configurations : enregistrer les sites
+## Configurations
 
 Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Mon site piraté`. Les champs **Hébergeur** (Siteground ou Alwaysdata) et **Accès SSH** (Oui ou Non) sont facultatifs. Ils restent non renseignés pour les sites existants jusqu'à leur modification. Ce sont des renseignements : **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
 
@@ -44,17 +47,19 @@ Sous ces cartes, **Configurations enregistrées** présente la configuration pri
 
 Chaque site utilise les dossiers communs de l'accueil. Les dossiers des sites, des fichiers blanchis et des analyses doivent rester distincts et ne pas se chevaucher.
 
-## Scan : lancer un scan
+## Scan
 
 Sélectionner un site enregistré puis cliquer sur **Lancer le scan**. Les messages apparaissent pendant l'analyse en blanc dans une console à fond noir. Un seul scan est exécuté à la fois ; attendre sa fin avant d'en lancer un autre ou de fermer la fenêtre.
 
-En bas de Scan, les cartes **Diagnostics disponibles** présentent les résultats existants et leur date. Cliquer sur une carte ouvre **Diagnostics**, sélectionne le site et charge ses tableaux. Les cartes sont actualisées à la fin du scan. Leur fonctionnement est décrit dans [Diagnostics](#diagnostics--consulter-les-résultats).
+En bas de Scan, les cartes **Diagnostics disponibles** présentent les résultats existants et leur date. Cliquer sur une carte ouvre **Diagnostics**, sélectionne le site et charge ses tableaux. Les cartes sont actualisées à la fin du scan. Leur fonctionnement est décrit dans [Diagnostics](#diagnostics).
 
-Pendant l'analyse, les enregistrements sont désactivés. Ne pas lancer un scan du même site simultanément en mode autonome. La page **Diagnostics** permet de consulter les résultats enregistrés.
+Pendant l'analyse, les enregistrements sont désactivés. La page **Diagnostics** permet de consulter les résultats enregistrés.
 
 Le début du scan vide la sélection **Blanchir** ; les résultats sont rechargés à sa fin. Scan et copie au blanchiment sont mutuellement exclusifs : attendre la fin de l'un avant de lancer l'autre.
 
-## Diagnostics : consulter les résultats
+## Diagnostics
+
+### Consulter les résultats
 
 Choisir un site dans la carte **Résultats**, dont la liste affiche initialement **Choisissez un site**. La mention **Répertoire des diagnostics** indique le dossier commun du site. La page consulte les deux classeurs de résultats du scan, dans cet ordre :
 
@@ -65,7 +70,7 @@ Chaque tableau affiche au maximum **10 lignes par page**. Utiliser **Précédent
 
 Survoler une cellule pour lire un chemin complet. Le nom du dossier local du site détermine la destination, même si son nom affiché est différent.
 
-Les cartes **Diagnostics disponibles** présentent les résultats des scans des sites enregistrés, y compris le site courant, même sans sélection préalable dans « Résultats ». Cliquer sur une carte sélectionne le site et charge ses tableaux. Ces cartes ne lancent aucun scan. Les erreurs d’inventaire sont affichées à côté des résultats disponibles. Les résultats Joomla, LimeSurvey et OwnCloud se consultent en mode autonome.
+Les cartes **Diagnostics disponibles** présentent les résultats enregistrés pour chaque site, y compris le site courant, même sans sélection préalable dans « Résultats ». Cliquer sur une carte sélectionne le site et charge ses tableaux. Ces cartes ne lancent aucun scan. Les erreurs d’inventaire sont affichées à côté des résultats disponibles.
 
 La date du scan apparaît sur les cartes de Scan, Diagnostics et Nettoyages, ainsi que dans l’encart **Résultats** du site choisi. Elle est affichée sous la forme **14 nov 2026 à 9h36**, à partir de la date inscrite dans le rapport texte. Un blanchiment ou une production de commandes ne change pas cette date. Si le rapport est absent ou sa date illisible, la mention **Date du scan indisponible** apparaît.
 
@@ -79,15 +84,17 @@ La confirmation affiche exactement :
 
 > Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment. Cette manœuvre n'est pas sensible en soi, mais il vous appartient de vérifier l'innocuité des fichiers à blanchir.
 
-Choisir **Envoyer au blanchiment** ou **Annuler**. Fermer annule aussi, sans copie. Confirmer autorise le remplacement des destinations existantes sans second dialogue. La copie conserve l'arborescence attendue dans le blanchiment commun, sans déplacer ni modifier les sources ou le rapport. Les lignes des fichiers effectivement copiés sont retirées du classeur de gestion ; celles des copies échouées restent présentes. Les tableaux sont rechargés après l’opération. Si le classeur est verrouillé ou ne peut pas être enregistré, le bilan le précise séparément des copies réussies ; fermer Excel puis actualiser les résultats. Les caches sont conservés. Le bilan distingue réussites et échecs partiels. Les prochains scans prennent en compte le blanchiment ; aucun scan n'est lancé automatiquement après la copie.
+Choisir **Envoyer au blanchiment** ou **Annuler**. Fermer annule aussi, sans copie. Confirmer autorise le remplacement des destinations existantes sans second dialogue. La copie conserve l'arborescence attendue dans le blanchiment commun, sans déplacer ni modifier les sources ou le rapport. Les lignes des fichiers effectivement copiés sont retirées du classeur de gestion ; celles des copies échouées restent présentes. Les tableaux sont rechargés après l’opération. Si le classeur est verrouillé ou ne peut pas être enregistré, le bilan le précise séparément des copies réussies ; fermer Excel puis actualiser les résultats. Les caches sont conservés. Le bilan distingue réussites et échecs partiels. Le prochain scan prendra en compte le blanchiment ; aucun scan n'est lancé automatiquement après la copie.
 
-## Nettoyages : produire les commandes SSH
+## Nettoyages
 
 Le bloc **Grands principes** rappelle qu'aucun nettoyage automatique n'est réalisé en production ou en zone fantôme. La page **Nettoyages** présente « Résultats », « Gestion des fichiers infectieux » et les cartes « Diagnostics disponibles ». Elle lit le même classeur de gestion que Diagnostics. La sélection, le tri et la pagination de dix lignes au maximum sont propres à cette page. Le titre « fichiers infectieux » ne change pas la qualification des fichiers par le scan.
 
 Choisir un site, cocher les fichiers voulus et cliquer sur **Produire le script de nettoyage**. Toutes les cases cochées sont prises en compte, y compris celles des autres pages après tri. Sans sélection, le bouton est désactivé. Actualiser, changer de site ou commencer un scan efface la sélection. La production est indisponible pendant un scan ou une copie au blanchiment.
 
-Deux fichiers texte `.ztxt` sont écrits dans le dossier des résultats du scan : un fichier de nettoyage (quarantaine des fichiers suspects) et un fichier de correction des `.htaccess` (sauvegarde puis correction hors racine). Ils remplacent les fichiers de même nom. Les fichiers protégés, les chemins non valides et le `.htaccess` racine sont exclus et signalés. Un bloc sans cible l'indique sans proposer d'opération ; si aucune cible n'est admissible, aucun fichier n'est produit. Les scripts `.sh` existants sont conservés. Les `.ztxt` sont produits uniquement par ce bouton, jamais automatiquement en fin de scan.
+Deux fichiers texte `.ztxt` sont écrits dans le dossier des résultats du scan : `ScanPur - Nettoyage.ztxt` (quarantaine des fichiers suspects) et `ScanPur - Htaccess.ztxt` (sauvegarde puis correction hors racine). Ils remplacent les fichiers de même nom. Les fichiers protégés, les chemins non valides et le `.htaccess` racine sont exclus et signalés. Un bloc sans cible l'indique sans proposer d'opération ; si aucune cible n'est admissible, aucun fichier n'est produit.
+
+Le fichier de nettoyage est aussi produit en fin de scan pour les signaux forts et doublons retenus. Le bouton **Produire le script de nettoyage** le remplace par les seules cibles cochées. La correction des `.htaccess` reste distincte.
 
 La fenêtre **Fichiers de commandes produits** présente les noms des fichiers créés, sans leurs chemins complets, dans un récapitulatif centré et espacé, puis **Aucune commande n'a été exécutée.** Cliquer sur **Ouvrir le dossier** pour retrouver ces fichiers ou **Fermer** pour fermer le bilan. Les erreurs et les productions partielles sont indiquées séparément. La génération ne modifie ni les sources ni les rapports ni les lignes du classeur.
 
@@ -109,8 +116,9 @@ La sortie complète de chaque exécution est conservée dans `%LOCALAPPDATA%\Gho
 
 Les paramètres sont conservés dans `%LOCALAPPDATA%\GhostRider\GhostRider.db`, indépendamment de l'emplacement du `.exe`. L'interface crée cette base si elle est absente et conserve les données existantes. Déplacer le `.exe` ne déplace pas les paramètres.
 
-## En cas de difficulté
+## Code source et précautions
 
-Si l'enregistrement échoue, lire le message en haut de page et vérifier les dossiers sélectionnés. Si un scan échoue, consulter les messages d'exécution et le journal complet.
+L'intégralité du code est disponible, jusqu'à la fabrication de l'interface et l'usage d'un mode autonome.
 
-Si la base contient plusieurs configurations ou présente une structure incompatible, l'interface le signale sans supprimer ni fusionner les données. Si une autre instance est déjà ouverte, revenir à sa fenêtre ; si elle ne répond plus, la fermer dans le Gestionnaire des tâches.
+Le mode autonome est à manier avec précaution, son usage est destiné à faire évoluer l'interface et certaines fonctionnalités du mode autonome sont encore en test. 
+

@@ -2,7 +2,6 @@
 import os
 from pathlib import Path, PureWindowsPath
 import tempfile
-import uuid
 
 from interface.analyses import chemins_site, lire_analyses
 from interface.blanchiment import verifier_chemin
@@ -25,53 +24,8 @@ def cible_relative(texte):
 
 
 def bloc_a_coller(elements, htaccess=False):
-    """Réutiliser le gabarit autonome ; seule son enveloppe interactive change."""
-    nom = NOMS[int(htaccess)]
-    entete = ('# Se placer à la racine du site dans un terminal Bash connecté en SSH.\n'
-              '# Prérequis : Bash, commandes usuelles (mv, cp, mkdir, chmod, date, dirname, cat),\n'
-              '# droits sur les fichiers du site et écriture dans le répertoire personnel ($HOME).\n'
-              '# Copier-coller le bloc complet ci-dessous. Simulation puis confirmation CONFIRMER.\n'
-              '# Aucun fichier auxiliaire, Python ou GhostRider nécessaire sur le serveur.\n')
-    if not elements:
-        return entete + "( printf '%s\\n' 'Aucune cible sélectionnée pour ce traitement. Aucune modification.' )\n"
-    generateur = sp_scan.genererScriptSSHHtaccess if htaccess else sp_scan.genererScriptSSH
-    script = generateur(Path(nom), elements, 'SÉLECTION NETTOYAGES SCANPUR', retourner_contenu=True)
-    # Le script est fourni sur stdin : la réponse humaine doit venir du terminal.
-    script = script.replace(' REPONSE\n', ' REPONSE < /dev/tty\n')
-    # Ne jamais suivre un lien du site vers une autre arborescence sur le serveur.
-    garde = '''    if ! chemin_autorise "$CHEMIN_RELATIF"; then
-        journaliser "[IGNORÉ - CHEMIN OU LIEN NON AUTORISÉ] $CHEMIN_RELATIF"
-        continue
-    fi
-'''
-    marqueur = 'for CHEMIN_RELATIF in "${ELEMENTS[@]}"; do\n    if'
-    script = script.replace(marqueur, 'for CHEMIN_RELATIF in "${ELEMENTS[@]}"; do\n' + garde + '    if')
-    script = script.replace('mkdir -p "$DOSSIER_QUARANTAINE"\n',
-                            'mkdir -p "$DOSSIER_QUARANTAINE" || return 1\n')
-    # Les consignes autonomes de relance d'un fichier .sh ne concernent pas le collage.
-    script = '\n'.join(l for l in script.splitlines() if not l.startswith('# USAGE '))
-    script = script.replace('Aucune modification effectuée. Relancez avec --executer pour appliquer.',
-                            'Fin de la simulation. Confirmation requise pour appliquer.')
-    delimiteur = 'SCANPUR_' + uuid.uuid4().hex
-    protection = '''chemin_autorise() {
-    local P="$1" PARTIE CUMUL=""
-    [[ -n "$P" && "$P" != /* ]] || return 1
-    local -a PARTIES
-    IFS='/' read -r -a PARTIES <<< "$P"
-    for PARTIE in "${PARTIES[@]}"; do
-        [[ -n "$PARTIE" && "$PARTIE" != '.' && "$PARTIE" != '..' ]] || return 1
-        CUMUL="${CUMUL:+$CUMUL/}$PARTIE"
-        [[ ! -L "$CUMUL" ]] || return 1
-    done
-}
-'''
-    # Sous-shell : les exit, cd et options du gabarit ne touchent pas le terminal humain.
-    return (entete + "(\nbash -s -- <<'" + delimiteur + "'\n" + protection
-            + 'traiter_selection() {\n' + script + '\n}\n'
-            + 'traiter_selection || exit 1\n'
-            + 'if [[ ! -r /dev/tty ]]; then\n'
-            + '    echo "Terminal interactif requis. Aucune modification."; exit 1\nfi\n'
-            + 'traiter_selection --executer\n' + delimiteur + '\n)\n')
+    """Utiliser le même bloc Bash que le mode autonome."""
+    return sp_scan.blocNettoyageAColler(elements, htaccess)
 
 
 def produire_commandes(identifiant, base, lignes):
