@@ -25,8 +25,6 @@ L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Di
 
 Télécharger `GhostRider.exe`, disponible dans `interface/dist/`. Seul ce fichier est à récupérer.
 
-La page **Nettoyages** permet de produire les blocs de commandes SSH à copier-coller ; aucun script SSH n’est exécuté par l’interface.
-
 ## Accueil
 
 Choisir une **zone fantôme** : un dossier de travail dédié contenant les copies des sites à analyser, hors synchronisation cloud.
