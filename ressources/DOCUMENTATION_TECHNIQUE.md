@@ -121,7 +121,7 @@ Pour fabriquer le fichier unique :
 ./interface/fabriquer.ps1 -Python "$PWD/interface/.buildenv/Scripts/python.exe"
 ```
 
-PyInstaller utilise `interface/GestionPiratageV2.spec` et produit `interface/dist/GhostRider.exe`. Le code ScanPur, Python, les dépendances et les ressources sont embarqués ; leur extraction temporaire au démarrage ne nécessite aucun dossier compagnon à distribuer. Les sources et ressources restent versionnables ; l'environnement, `build/` et `dist/` sont ignorés dans `interface/.gitignore`.
+PyInstaller utilise `interface/GhostRider.spec` et produit `interface/dist/GhostRider.exe`. Le code ScanPur, Python, les dépendances et les ressources sont embarqués ; leur extraction temporaire au démarrage ne nécessite aucun dossier compagnon à distribuer. Les sources et ressources restent versionnables ; l'environnement, `build/` et `dist/` sont ignorés dans `interface/.gitignore`.
 
 Le style Qt et les illustrations fantômes reprennent les références et recettes du projet voisin `Gestion_Piratage`. Celui-ci n'est pas une dépendance d'exécution.
 
