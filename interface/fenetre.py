@@ -211,7 +211,7 @@ class Fenetre(QMainWindow):
         self.stockage_navigation = texte('Stockage des configurations : ' + chemin_affiche(self.stockage.base), 'stockage')
         self.stockage_navigation.setToolTip(str(self.stockage.base))
         gauche.addWidget(self.stockage_navigation)
-        gauche.addWidget(texte('Version 1.0', 'aide'))
+        gauche.addWidget(texte('Version 1.1', 'aide'))
         disposition.addWidget(navigation)
         disposition.addWidget(self.pages, 1)
         self._accueil()
@@ -359,13 +359,34 @@ class Fenetre(QMainWindow):
         self.nom_site.setAccessibleName('Nom du site (personnalisable)')
         self.nom_site.setPlaceholderText('Mon site à examiner')
         gauche.addWidget(self.nom_site)
-        self.dossier_site = self.champ_dossier(gauche, 'Dossier du site à analyser', '_Mon site piraté')
+        self.dossier_site = self.champ_dossier(droite, 'Dossier du site à analyser', '_Mon site piraté')
+        edition.addWidget(texte('Détails', 'section'))
+        details = QHBoxLayout()
+        gauche, droite = QVBoxLayout(), QVBoxLayout()
+        details.addLayout(gauche, 1)
+        details.addLayout(droite, 1)
+        details.setSpacing(24)
+        edition.addLayout(details)
+        gauche.addWidget(texte("Type d'outil", 'champ'))
+        gauche.addSpacing(-8)
+        self.type_outil = liste_deroulante()
+        self.type_outil.setAccessibleName("Type d'outil")
+        self.type_outil.addItem('Non renseigné/Non disponible', 'Inconnu')
+        for nom in ('Joomla', 'OwnCloud', 'LimeSurvey'):
+            self.type_outil.addItem(nom, nom)
+        gauche.addWidget(self.type_outil)
+        gauche.addWidget(texte('Version', 'champ'))
+        gauche.addSpacing(-8)
+        self.version_site = QLineEdit()
+        self.version_site.setAccessibleName('Version')
+        self.version_site.setPlaceholderText('Non renseignée/Non disponible')
+        gauche.addWidget(self.version_site)
         droite.addWidget(texte('Hébergeur', 'champ'))
         droite.addSpacing(-8)
         self.hebergeur = liste_deroulante()
         self.hebergeur.setAccessibleName('Hébergeur')
-        self.hebergeur.addItem('Non renseigné', None)
-        for nom in ('Siteground', 'Alwaysdata'):
+        self.hebergeur.addItem('Non renseigné/Non disponible', None)
+        for nom in ('Siteground', 'Alwaysdata', 'Infomaniak'):
             self.hebergeur.addItem(nom, nom)
         droite.addWidget(self.hebergeur)
         droite.addWidget(texte('Accès SSH', 'champ'))
@@ -774,8 +795,9 @@ class Fenetre(QMainWindow):
             bouton.setChecked(i == index)
         self.defilements[index].verticalScrollBar().setValue(0)
 
-    def message(self, index, contenu, erreur=False):
+    def message(self, index, contenu, erreur=False, riche=False):
         label = self.messages[index]
+        label.setTextFormat(Qt.TextFormat.RichText if riche else Qt.TextFormat.PlainText)
         label.setText(contenu)
         label.setObjectName('erreur' if erreur else 'confirmation')
         label.style().unpolish(label)
@@ -858,6 +880,16 @@ class Fenetre(QMainWindow):
         self.dossier_site.setText(site['repertoire_site_pirate'] or '' if site else '')
         self.hebergeur.setCurrentIndex(max(0, self.hebergeur.findData(site.get('hebergeur') if site else None)))
         self.acces_ssh.setCurrentIndex(max(0, self.acces_ssh.findData(site.get('acces_ssh') if site else None)))
+        # Conserver aussi une valeur historique qui ne figure pas dans la liste proposée.
+        while self.type_outil.count() > 4:
+            self.type_outil.removeItem(4)
+        outil = site.get('type') if site else 'Inconnu'
+        outil = outil or 'Inconnu'
+        if self.type_outil.findData(outil) < 0:
+            self.type_outil.addItem(outil, outil)
+        self.type_outil.setCurrentIndex(self.type_outil.findData(outil))
+        version = site.get('version') if site else None
+        self.version_site.setText('' if version in (None, '', 'Inconnue') else version)
 
     def nouveau_site(self):
         self.liste_sites.setCurrentIndex(0)
@@ -868,16 +900,17 @@ class Fenetre(QMainWindow):
         try:
             self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
             self.charger(self.site_id)
-            self.message(0, 'Configuration commune enregistrée. Vous pouvez configurer vos sites.')
+            self.message(0, "Configuration principale enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Configurations</b>.", riche=True)
         except Exception as erreur:
             self.message(0, str(erreur), True)
 
     def sauver_site(self):
         try:
             identifiant = self.stockage.enregistrer_site(self.site_id, self.nom_site.text(), self.dossier_site.text(),
-                                                       self.hebergeur.currentData(), self.acces_ssh.currentData())
+                                                       self.hebergeur.currentData(), self.acces_ssh.currentData(),
+                                                       self.type_outil.currentData(), self.version_site.text())
             self.charger(identifiant)
-            self.message(1, 'Site enregistré. Il est disponible dans l’onglet Scan.')
+            self.message(1, "Site enregistré. Il est disponible dans l'onglet <b>Scan</b>.", riche=True)
         except Exception as erreur:
             self.message(1, str(erreur), True)
 

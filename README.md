@@ -1,10 +1,10 @@
 # <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="top"> &nbsp;GhostRider
 
-GhostRider permet d'organiser le nettoyage de sites infectés.
+GhostRider permet d'organiser le nettoyage, la surveillance et la protection de sites web infectés ou à risque.
 
 Il fonctionne à partir de copies locales, en produisant des commandes de nettoyage à exécuter manuellement. Aucune action automatique sur vos sites n'aura lieu.
 
-GhostRider est totalement gratuit, open-source et sans licence actuellement. Aucun abonnement à d'autres services tiers n'est proposé. Le GhostRider peut fonctionner sans accès internet.
+GhostRider est totalement gratuit, open-source et sans licence actuellement. Aucun abonnement à d'autres services tiers n'est proposé. Une fois vos copies récupérées, le GhostRider peut fonctionner sans accès internet.
 
 L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Diagnostics** et **Nettoyages**.
 
@@ -41,11 +41,13 @@ Cliquer sur **Enregistrer la configuration commune**. Une seule configuration co
 
 ## Configurations
 
-Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Mon site piraté`. Les champs **Hébergeur** (Siteground ou Alwaysdata) et **Accès SSH** (Oui ou Non) sont facultatifs. Ils restent non renseignés pour les sites existants jusqu'à leur modification. Ce sont des renseignements : **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
+Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Mon site piraté`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
+
+Sous **Détails**, renseigner si nécessaire **Type d'outil** (Joomla, OwnCloud ou LimeSurvey) et **Version** à gauche, puis **Hébergeur** (Siteground, Alwaysdata ou Infomaniak) et **Accès SSH** (Oui ou Non) à droite. Le type d'outil et l'hébergeur proposent **Non renseigné/Non disponible** par défaut ; la version indique **Non renseignée/Non disponible** lorsqu'elle est vide. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
 
 Pour modifier un site, le sélectionner dans la liste, changer ses renseignements et enregistrer. La confirmation apparaît en haut de page.
 
-La carte **Site sélectionné** occupe toute la largeur, au-dessus de **Configuration du site sélectionné**. Les champs du nom et du dossier sont empilés à gauche ; Hébergeur et Accès SSH sont à droite. La liste affiche le nom du site sans son identifiant interne.
+La carte **Site sélectionné** occupe toute la largeur, au-dessus de **Configuration du site sélectionné**. La liste affiche le nom du site sans son identifiant interne.
 
 Sous ces cartes, **Configurations enregistrées** présente la configuration principale et chaque site dans des encarts distincts. La carte principale est grisée ; cliquer sur la carte d’un site sélectionne ce site dans la liste et remplit ses champs de modification. Ils se disposent de gauche à droite, puis sur plusieurs lignes selon l'espace disponible. Ces informations sont actualisées après enregistrement.
 
@@ -83,6 +85,8 @@ Cliquer sur **Actualiser** pour relire les résultats, notamment après un scan 
 ### Envoyer des fichiers au blanchiment
 
 Cocher **Blanchir**, puis **Envoyer au blanchiment**, sous Gestion à gauche. Les cases restent associées aux fichiers entre pages et tris ; l'envoi traite toute la sélection, y compris les pages non affichées. Actualiser ou changer de site efface la sélection. Sans sélection exploitable, l'envoi est désactivé. Les contrôles de pagination sont regroupés à droite sous chaque tableau.
+
+Dans chaque tableau avec des cases, **Tout cocher** coche uniquement les lignes de la page de pagination actuellement affichée de ce tableau (dix au maximum). Les sélections déjà faites sur les autres pages restent conservées ; les autres tableaux ne sont pas modifiés. Cette règle s'applique aussi au tableau de Nettoyages.
 
 La confirmation affiche exactement :
 

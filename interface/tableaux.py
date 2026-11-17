@@ -143,6 +143,19 @@ class ModelePagine(QAbstractTableModel):
     def selection(self):
         return list(dict.fromkeys(tuple(ligne) for ligne in self.originales if tuple(ligne) in self.coches))
 
+    def cocher_page_visible(self):
+        if not self.cochable or not self.rowCount():
+            return
+        # Figer la page avant de retrier : le tri sur les cases peut déplacer les lignes.
+        debut = self.page * LIGNES_PAR_PAGE
+        visibles = self.lignes[debut:debut + self.rowCount()]
+        self.beginResetModel()
+        self.coches.update(tuple(ligne) for ligne in visibles)
+        if self.colonne_tri == 0:
+            self._ordonner()
+        self.endResetModel()
+        self.change.emit()
+
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
             return self.colonnes[section]
@@ -165,6 +178,15 @@ class TableauPagine(QFrame):
         self.etat.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         disposition.addWidget(self.etat)
         self.modele = ModelePagine(colonnes, self, cochable)
+        if cochable:
+            selection = QHBoxLayout()
+            self.tout_cocher = QPushButton('Tout cocher')
+            self.tout_cocher.setToolTip('Cocher uniquement les lignes de la page affichée de ce tableau.')
+            self.tout_cocher.setAccessibleName(titre + ' — cocher la page affichée')
+            self.tout_cocher.clicked.connect(self.modele.cocher_page_visible)
+            selection.addWidget(self.tout_cocher)
+            selection.addStretch()
+            disposition.addLayout(selection)
         self.vue = QTableView()
         self.vue.setAccessibleName(titre + (' — sélection pour blanchiment' if cochable else ' — lecture seule'))
         self.vue.setModel(self.modele)
@@ -223,6 +245,8 @@ class TableauPagine(QFrame):
 
     def actualiser(self):
         modele = self.modele
+        if modele.cochable:
+            self.tout_cocher.setEnabled(bool(modele.rowCount()))
         self.precedent.setEnabled(modele.page > 0)
         self.suivant.setEnabled(modele.page + 1 < modele.nombre_pages)
         self.pagination.setText('Page ' + str(modele.page + 1 if modele.nombre_pages else 0)
