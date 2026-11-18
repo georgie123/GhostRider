@@ -2,11 +2,9 @@
 
 GhostRider permet d'organiser le nettoyage, la surveillance et la protection de sites web infectés ou à risque.
 
-Il fonctionne à partir de copies locales, en produisant des commandes de nettoyage à exécuter manuellement. Aucune action automatique sur vos sites n'aura lieu.
+Il fonctionne à partir de copies locales, en produisant des commandes à exécuter manuellement. Aucune action automatique sur vos sites ou hébergements n'aura lieu.
 
 GhostRider est totalement gratuit, open-source et sans licence actuellement. Aucun abonnement à d'autres services tiers n'est proposé. Une fois vos copies récupérées, le GhostRider peut fonctionner sans accès internet.
-
-L'interface propose cinq pages : **Accueil**, **Configurations**, **Scan**, **Diagnostics** et **Nettoyages**.
 
 ## Sommaire
 

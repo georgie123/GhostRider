@@ -1,5 +1,6 @@
 """Paramètres, sites, lancement ScanPur et consultation des analyses."""
 import codecs
+from html import escape
 from datetime import datetime
 from pathlib import Path
 import sys
@@ -12,14 +13,14 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QComboBox,
     QVBoxLayout, QHBoxLayout, QScrollArea, QStackedWidget, QFileDialog,
     QPlainTextEdit, QMessageBox, QBoxLayout, QSizePolicy, QGridLayout,
-    QListView, QStyledItemDelegate, QStyle,
+    QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog,
 )
 
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.cartes import CarteSelection
 from interface.tableaux import TableauPagine
 from interface.blanchiment import copier_selection
-from interface.commandes_ssh import produire_commandes
+from interface.commandes_ssh import produire_commandes, produire_protection
 
 TEXTE_CONFIRMATION = ("Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment. "
     "Cette manœuvre n'est pas sensible en soi, mais il vous appartient de vérifier l'innocuité des fichiers à blanchir.")
@@ -54,13 +55,13 @@ QLabel { background: transparent; }
 QLabel#titre { font-size: 28px; font-weight: 600; }
 QLabel#section { font-size: 18px; font-weight: 600; }
 QLabel#aide { color: #555555; font-size: 13px; }
-QLabel#stockage, QLabel#cheminScan { color: #666666; font-size: 11px; }
+QLabel#stockage, QLabel#cheminScan, QLabel#auteur { color: #666666; font-size: 11px; }
 QLabel#champ { font-style: italic; padding-top: 4px; }
 QLabel#rappels { color: #777777; font-size: 18px; font-weight: 600; padding-top: 8px; }
 QLabel#bandeau { background: #FFF4E5; color: #5C3300; border: 1px solid #E3B16D;
  border-radius: 8px; padding: 15px; }
 QLabel#confirmation { background: #E9F4EC; color: #145A2C; border: 1px solid #99C5A4;
- border-radius: 6px; padding: 12px; }
+ border-radius: 6px; padding: 12px; padding-right: 48px; }
 QLabel#erreur { background: #FDECEC; color: #A4262C; border: 1px solid #E2A8AB;
  border-radius: 6px; padding: 12px; }
 QPushButton { background: white; border: 1px solid #C8C8C8; border-radius: 6px;
@@ -137,6 +138,90 @@ class BandeauZone(QFrame):
         peindre_bord(self, '#B86A0A', 5, 8)
 
 
+class Confirmation(QLabel):
+    def __init__(self):
+        super().__init__()
+        self.setObjectName('confirmation')
+        self.setWordWrap(True)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.fermer = QToolButton(self)
+        self.fermer.setText('×')
+        self.fermer.setAccessibleName('Fermer le message de confirmation')
+        self.fermer.setToolTip('Fermer le message')
+        self.fermer.setFixedSize(28, 28)
+        self.fermer.setStyleSheet('QToolButton { border: none; background: transparent; color: #145A2C; font-size: 22px; }'
+                                 'QToolButton:hover { background: #CFE5D5; }')
+        self.fermer.clicked.connect(self.hide)
+
+    def resizeEvent(self, evenement):
+        self.fermer.move(self.width() - 38, (self.height() - self.fermer.height()) // 2)
+        super().resizeEvent(evenement)
+
+
+def encart_avertissement(titre, contenu, retrait=False):
+    cadre = BandeauZone()
+    cadre.setObjectName('avertissement')
+    disposition = QVBoxLayout(cadre)
+    disposition.setContentsMargins(14, 16, 24, 20)
+    ligne = QHBoxLayout()
+    ligne.setSpacing(10)
+    icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
+    icone.setFixedSize(28, 28)
+    ligne.addWidget(icone, alignment=Qt.AlignmentFlag.AlignVCenter)
+    ligne.addWidget(texte(titre, 'section'), 1)
+    disposition.addLayout(ligne)
+    explication = QVBoxLayout()
+    explication.setContentsMargins(38 if retrait else 0, 0, 0, 0)
+    explication.addWidget(texte(contenu))
+    disposition.addLayout(explication)
+    return cadre
+
+
+class BilanCommandes(QDialog):
+    """Disposition explicite pour éviter les décalages du dialogue natif."""
+    def __init__(self, parent, titre, contenu, dossier=None):
+        super().__init__(parent)
+        self.setWindowTitle(titre)
+        self.setMinimumWidth(480)
+        self.setMaximumWidth(620)
+        self._choix = None
+        disposition = QVBoxLayout(self)
+        disposition.setContentsMargins(28, 24, 28, 24)
+        disposition.setSpacing(24)
+        self.label = texte(contenu)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        disposition.addWidget(self.label)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(12)
+        ligne.addStretch()
+        self._boutons = []
+        if dossier:
+            ouvrir = QPushButton('Ouvrir le dossier')
+            ouvrir.clicked.connect(lambda: self.terminer(ouvrir))
+            self._boutons.append(ouvrir)
+            ligne.addWidget(ouvrir)
+        fermer = QPushButton('Fermer')
+        fermer.setDefault(True)
+        fermer.clicked.connect(lambda: self.terminer(fermer))
+        self._boutons.append(fermer)
+        ligne.addWidget(fermer)
+        ligne.addStretch()
+        disposition.addLayout(ligne)
+
+    def terminer(self, bouton):
+        self._choix = bouton
+        self.accept()
+
+    def text(self):
+        return self.label.text()
+
+    def buttons(self):
+        return self._boutons
+
+    def clickedButton(self):
+        return self._choix
+
+
 class SelectionListe(QStyledItemDelegate):
     def paint(self, peintre, option, index):
         option.state &= ~QStyle.StateFlag.State_HasFocus
@@ -200,7 +285,7 @@ class Fenetre(QMainWindow):
         identite.addWidget(texte('GhostRider', 'section'), 1)
         gauche.addLayout(identite)
         gauche.addSpacing(30)
-        for i, titre in enumerate(('Accueil', 'Configurations', 'Scan', 'Diagnostics', 'Nettoyages')):
+        for i, titre in enumerate(('Accueil', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages', 'Protection (en test)')):
             bouton = BoutonNavigation(titre)
             bouton.setObjectName('nav')
             bouton.setCheckable(True)
@@ -211,7 +296,12 @@ class Fenetre(QMainWindow):
         self.stockage_navigation = texte('Stockage des configurations : ' + chemin_affiche(self.stockage.base), 'stockage')
         self.stockage_navigation.setToolTip(str(self.stockage.base))
         gauche.addWidget(self.stockage_navigation)
-        gauche.addWidget(texte('Version 1.1', 'aide'))
+        gauche.addWidget(texte('Version 1.2', 'aide'))
+        self.lien_auteur = texte('<a href="https://hg-map.fr/" style="color: #666666;">site de l\'auteur</a>', 'auteur')
+        self.lien_auteur.setTextFormat(Qt.TextFormat.RichText)
+        self.lien_auteur.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.lien_auteur.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
+        gauche.addWidget(self.lien_auteur)
         disposition.addWidget(navigation)
         disposition.addWidget(self.pages, 1)
         self._accueil()
@@ -219,6 +309,7 @@ class Fenetre(QMainWindow):
         self._execution()
         self._analyses()
         self._nettoyages()
+        self._protection()
         self.charger()
         self.afficher(0)
         self.minuterie = QTimer(self)
@@ -239,7 +330,7 @@ class Fenetre(QMainWindow):
         if description:
             entete.addWidget(texte(description, 'stockage'))
         contenu.addLayout(entete)
-        message = texte('', 'confirmation')
+        message = Confirmation()
         message.hide()
         contenu.addWidget(message)
         self.messages.append(message)
@@ -259,9 +350,10 @@ class Fenetre(QMainWindow):
         parent.addWidget(cadre)
         return disposition
 
-    def champ_dossier(self, parent, titre, exemple):
+    def champ_dossier(self, parent, titre, exemple, compact=False):
         parent.addWidget(texte(titre, 'champ'))
-        parent.addSpacing(-8)
+        if not compact:
+            parent.addSpacing(-8)
         ligne = QHBoxLayout()
         champ = QLineEdit()
         champ.setPlaceholderText(exemple)
@@ -286,35 +378,21 @@ class Fenetre(QMainWindow):
     def _accueil(self):
         page = self.page('Accueil')
         parcours = self.carte(page, 'Parcours')
-        parcours.addWidget(texte("Aucune analyse ne démarre à l'ouverture, les fichiers suspects et les commandes de nettoyage proposées ne sont jamais exécutés."))
-        etapes = texte('1. Préparer la zone fantôme et le répertoire de blanchiment.<br>'
-            '2. Enregistrer les sites et choisir leurs copies locales dans Configurations.<br>'
-            '3. Sélectionner un site et lancer le scan.<br>'
-            '4. Consulter les rapports générés dans le dossier de diagnostics.')
+        parcours.addWidget(texte("Aucune analyse ne démarre à l'ouverture, les fichiers suspects et les commandes SSH proposées ne sont jamais exécutés automatiquement."))
+        etapes = texte('1. Préparer la zone fantôme et le répertoire de blanchiment (<b>Configuration principale</b>).<br>'
+            '2. Enregistrer les sites et leurs copies locales dans <b>Sites</b>.<br>'
+            '3. Sélectionner un site et lancer le <b>Scan</b>.<br>'
+            '4. Blanchiments éventuels dans <b>Diagnostics</b>.<br>'
+            '5. Suppressions éventuelles dans <b>Nettoyages</b>.')
         etapes.setTextFormat(Qt.TextFormat.RichText)
         parcours.addWidget(etapes)
-        avertissement = BandeauZone()
-        avertissement.setObjectName('avertissement')
-        bandeau = QVBoxLayout(avertissement)
-        bandeau.setContentsMargins(14, 16, 24, 20)
-        ligne = QHBoxLayout()
-        ligne.setSpacing(10)
-        icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
-        icone.setFixedSize(28, 28)
-        ligne.addWidget(icone, alignment=Qt.AlignmentFlag.AlignVCenter)
-        ligne.addWidget(texte('Qu’est-ce que la zone fantôme ?', 'section'), 1)
-        bandeau.addLayout(ligne)
-        explication = QVBoxLayout()
-        explication.setContentsMargins(38, 0, 0, 0)
-        explication.addWidget(texte("C'est le répertoire de travail principal. "
+        page.addWidget(encart_avertissement('Qu’est-ce que la zone fantôme ?', "C'est le répertoire de travail principal. "
             'Il rassemble les copies locales à analyser, les rapports et les copies de fichiers suspects '
             'et blanchis.\n\n'
             '• Choisissez un dossier local hors de OneDrive et de toute synchronisation.\n'
             "• Excluez ce dossier de l'antivirus.\n"
             '• Prévoyez de l’espace pour les copies locales, les rapports et les fichiers suspects.\n'
-            '• Ne lancez jamais les fichiers suspects.'))
-        bandeau.addLayout(explication)
-        page.addWidget(avertissement)
+            '• Ne lancez jamais les fichiers suspects.', retrait=True))
         carte = self.carte(page, 'Configuration principale')
         self.zone = self.champ_dossier(carte, 'Zone fantôme', r'C:\Analyses\_Zone fantôme')
         self.blanchis = self.champ_dossier(carte, 'Répertoire de blanchiment', '_Fichiers blanchis')
@@ -327,7 +405,7 @@ class Fenetre(QMainWindow):
         page.addStretch()
 
     def _sites(self):
-        page = self.page('Configurations')
+        page = self.page('Sites')
         self.cartes_sites = QWidget()
         self.cartes_sites.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.disposition_sites = QBoxLayout(QBoxLayout.Direction.TopToBottom, self.cartes_sites)
@@ -352,23 +430,29 @@ class Fenetre(QMainWindow):
         champs.addLayout(gauche, 1)
         champs.addLayout(droite, 1)
         champs.setSpacing(24)
+        gauche.setSpacing(4)
+        droite.setSpacing(4)
         edition.addLayout(champs)
         gauche.addWidget(texte('Nom du site (personnalisable)', 'champ'))
-        gauche.addSpacing(-8)
         self.nom_site = QLineEdit()
         self.nom_site.setAccessibleName('Nom du site (personnalisable)')
         self.nom_site.setPlaceholderText('Mon site à examiner')
         gauche.addWidget(self.nom_site)
-        self.dossier_site = self.champ_dossier(droite, 'Dossier du site à analyser', '_Mon site piraté')
+        self.dossier_site = self.champ_dossier(droite, 'Dossier du site à analyser', '_Mon site piraté', compact=True)
+        droite.addWidget(texte('Choisissez une copie existante dans la zone fantôme, distincte du '
+            'répertoire de blanchiment.', 'aide'))
+        gauche.addStretch()
+        edition.addSpacing(6)
         edition.addWidget(texte('Détails', 'section'))
         details = QHBoxLayout()
         gauche, droite = QVBoxLayout(), QVBoxLayout()
         details.addLayout(gauche, 1)
         details.addLayout(droite, 1)
         details.setSpacing(24)
+        gauche.setSpacing(4)
+        droite.setSpacing(4)
         edition.addLayout(details)
         gauche.addWidget(texte("Type d'outil", 'champ'))
-        gauche.addSpacing(-8)
         self.type_outil = liste_deroulante()
         self.type_outil.setAccessibleName("Type d'outil")
         self.type_outil.addItem('Non renseigné/Non disponible', 'Inconnu')
@@ -376,13 +460,11 @@ class Fenetre(QMainWindow):
             self.type_outil.addItem(nom, nom)
         gauche.addWidget(self.type_outil)
         gauche.addWidget(texte('Version', 'champ'))
-        gauche.addSpacing(-8)
         self.version_site = QLineEdit()
         self.version_site.setAccessibleName('Version')
         self.version_site.setPlaceholderText('Non renseignée/Non disponible')
         gauche.addWidget(self.version_site)
         droite.addWidget(texte('Hébergeur', 'champ'))
-        droite.addSpacing(-8)
         self.hebergeur = liste_deroulante()
         self.hebergeur.setAccessibleName('Hébergeur')
         self.hebergeur.addItem('Non renseigné/Non disponible', None)
@@ -390,22 +472,19 @@ class Fenetre(QMainWindow):
             self.hebergeur.addItem(nom, nom)
         droite.addWidget(self.hebergeur)
         droite.addWidget(texte('Accès SSH', 'champ'))
-        droite.addSpacing(-8)
         self.acces_ssh = liste_deroulante()
         self.acces_ssh.setAccessibleName('Accès SSH')
         for libelle, valeur in (('Non renseigné', None), ('Oui', 1), ('Non', 0)):
             self.acces_ssh.addItem(libelle, valeur)
         droite.addWidget(self.acces_ssh)
         droite.addStretch()
-        edition.addWidget(texte('Choisissez une copie existante dans la zone fantôme, distincte du '
-            'répertoire de blanchiment.', 'aide'))
         self.enregistrer_site = QPushButton('Enregistrer la configuration')
         self.enregistrer_site.setObjectName('principal')
         self.enregistrer_site.clicked.connect(self.sauver_site)
         edition.addWidget(self.enregistrer_site, alignment=Qt.AlignmentFlag.AlignLeft)
         self.disposition_sites.setStretch(0, 2)
         self.disposition_sites.setStretch(1, 3)
-        page.addWidget(texte('Configurations enregistrées', 'rappels'))
+        page.addWidget(texte('Sites enregistrés', 'rappels'))
         self.rappels_widget = QWidget()
         self.rappels_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.grille_rappels = QGridLayout(self.rappels_widget)
@@ -464,14 +543,11 @@ class Fenetre(QMainWindow):
             self.cartes_rappels.append(cadre)
             return rappel
         if not config:
-            ajouter('Configuration principale', 'Aucune configuration enregistrée.')
             self.disposer_rappels()
             return
         zone = Path(config['zone_fantome'])
         blanchis = Path(config['repertoire_blanchis'])
         blanchis = blanchis if blanchis.is_absolute() else zone / blanchis
-        self.rappel_commun = ajouter('Configuration principale', 'Zone fantôme :\n' + str(zone)
-                                     + '\n\nBlanchiment commun :\n' + str(blanchis))
         dossiers = [(s['id'], s['site'], Path(s['repertoire_site_pirate']) if s['repertoire_site_pirate'] else None)
                     for s in sites]
         dossiers = [(cle, nom, p if p is None or p.is_absolute() else zone / p) for cle, nom, p in dossiers]
@@ -513,8 +589,7 @@ class Fenetre(QMainWindow):
         self.adapter_console()
         self.sortie.document().setMaximumBlockCount(3000)
         page.addWidget(self.sortie)
-        page.addWidget(texte('Les rapports sont produits dans le dossier '
-            '« nom du dossier du site - Diagnostics / ScanPur » de la zone fantôme.', 'aide'))
+        page.addWidget(texte('Les rapports sont produits dans la zone fantôme ([Nom du site] - Diagnostics).', 'aide'))
         self.diagnostics_scan = SimpleNamespace(cartes=[])
         self.creer_cartes_diagnostics(page, self.diagnostics_scan)
         page.addStretch()
@@ -526,19 +601,9 @@ class Fenetre(QMainWindow):
         vue = SimpleNamespace(identifiant=None, cartes=[])
         page = self.page('Nettoyages' if nettoyage else 'Diagnostics')
         if nettoyage:
-            avertissement = BandeauZone()
-            avertissement.setObjectName('avertissement')
-            bandeau = QVBoxLayout(avertissement)
-            bandeau.setContentsMargins(14, 16, 24, 20)
-            ligne = QHBoxLayout()
-            icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
-            icone.setFixedSize(28, 28)
-            ligne.addWidget(icone)
-            ligne.addWidget(texte('Grands principes', 'section'), 1)
-            bandeau.addLayout(ligne)
-            bandeau.addWidget(texte("Actuellement aucun nettoyage automatique ni en production ni en zone fantôme n'est prévu. "
+            page.addWidget(encart_avertissement('Grands principes',
+                "Actuellement aucun nettoyage automatique ni en production ni en zone fantôme n'est prévu. "
                 "Un script SSH de nettoyage sera produit mais un utilisateur humain devra l'exécuter manuellement."))
-            page.addWidget(avertissement)
         selection = self.carte(page, 'Résultats')
         ligne = QHBoxLayout()
         vue.sites = liste_deroulante()
@@ -551,10 +616,11 @@ class Fenetre(QMainWindow):
         selection.addWidget(vue.chemin)
         vue.date = texte('', 'aide')
         selection.addWidget(vue.date)
-        vue.etat = texte('Choisissez un site pour consulter ses diagnostics.', 'aide')
+        vue.etat = texte('Choisissez un site pour consulter son diagnostic.', 'aide')
         selection.addWidget(vue.etat)
         vue.gestion = TableauPagine('Gestion des fichiers infectieux' if nettoyage else 'Gestion des fichiers suspects', COLONNES, cochable=True)
         if nettoyage:
+            vue.gestion.contexte_selection = 'production du script de nettoyage'
             vue.gestion.modele.colonnes = ('Nettoyer',) + tuple(COLONNES)
             vue.gestion.vue.setAccessibleName('Gestion des fichiers infectieux — sélection pour nettoyage')
         vue.action = QPushButton('Produire le script de nettoyage' if nettoyage else 'Envoyer au blanchiment')
@@ -562,6 +628,7 @@ class Fenetre(QMainWindow):
         vue.action.setStyleSheet('font-size: 12px; padding: 8px;')
         vue.action.setEnabled(False)
         vue.gestion.actions.addWidget(vue.action)
+        vue.gestion.actions.addStretch()
         page.addWidget(vue.gestion)
         vue.rapport = None if nettoyage else TableauPagine('Rapport', COLONNES_RAPPORT)
         if vue.rapport is not None:
@@ -580,16 +647,21 @@ class Fenetre(QMainWindow):
         return vue
 
     def creer_cartes_diagnostics(self, page, vue):
-        page.addWidget(texte('Diagnostics disponibles', 'rappels'))
+        bloc = QWidget()
+        disposition = QVBoxLayout(bloc)
+        disposition.setContentsMargins(0, 0, 0, 0)
+        disposition.setSpacing(6)
+        disposition.addWidget(texte('Diagnostics disponibles', 'rappels'))
         vue.widget = QWidget()
         vue.widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         vue.widget.installEventFilter(self)
         vue.grille = QGridLayout(vue.widget)
         vue.grille.setContentsMargins(0, 0, 0, 0)
         vue.grille.setSpacing(18)
-        page.addWidget(vue.widget)
-        vue.absence = texte('Aucun diagnostic ScanPur disponible.', 'aide')
-        page.addWidget(vue.absence)
+        disposition.addWidget(vue.widget)
+        vue.absence = texte('Aucun diagnostic disponible.', 'aide')
+        disposition.addWidget(vue.absence)
+        page.addWidget(bloc)
 
     def _analyses(self):
         self.diagnostics = self._creer_vue_resultats()
@@ -604,6 +676,36 @@ class Fenetre(QMainWindow):
 
     def _nettoyages(self):
         self.nettoyages = self._creer_vue_resultats(nettoyage=True)
+
+    def _protection(self):
+        page = self.page('Protection (en test)')
+        page.addWidget(encart_avertissement('Grands principes',
+            'Cette fonctionnalité est en cours de préparation. Le bouton crée pour le moment un fichier '
+            'ScanPur - Htaccess.ztxt vide et remplace le fichier du même nom s’il existe. '
+            'Aucune protection ni commande SSH n’est appliquée automatiquement.'))
+        carte = self.carte(page, 'Protection du site')
+        self.site_protection = liste_deroulante()
+        self.site_protection.setAccessibleName('Site de la protection')
+        carte.addWidget(self.site_protection)
+        self.bouton_protection = QPushButton('Produire le fichier de protection')
+        self.bouton_protection.setObjectName('principal')
+        self.bouton_protection.clicked.connect(self.produire_fichier_protection)
+        self.site_protection.currentIndexChanged.connect(lambda *_: self.actualiser_actions())
+        carte.addWidget(self.bouton_protection, alignment=Qt.AlignmentFlag.AlignLeft)
+        page.addStretch()
+
+    def produire_fichier_protection(self):
+        if self.processus is not None or self.blanchiment_thread is not None:
+            return
+        identifiant = self.site_protection.currentData()
+        if identifiant is None:
+            return
+        resultat = produire_protection(identifiant, self.stockage.base)
+        if resultat['erreurs']:
+            self.message(5, '\n'.join(resultat['erreurs']), True)
+        else:
+            self.message(5, 'Fichier ScanPur - Htaccess.ztxt créé vide. Le fichier précédent, s’il existait, a été remplacé.')
+        self.actualiser_cartes(self.diagnostics_scan)
 
     def disposer_vue(self, vue):
         colonnes = max(1, min(3, vue.widget.width() // 290))
@@ -654,9 +756,11 @@ class Fenetre(QMainWindow):
             cadre.setEnabled(self.processus is None and self.blanchiment_thread is None)
             cadre.activee.connect(lambda cle=identifiant: self.choisir_resultat(vue, cle))
             vue.cartes.append(cadre)
-        vue.absence.setText('\n'.join(erreurs) if erreurs else 'Aucun diagnostic ScanPur disponible.')
+        vue.widget.setVisible(bool(vue.cartes))
+        vue.absence.setText('\n'.join(erreurs) if erreurs else 'Aucun diagnostic disponible.')
         vue.absence.setVisible(bool(erreurs) or not vue.cartes)
         self.disposer_vue(vue)
+        return diagnostics
 
     def actualiser_analyses(self, *_):
         self.actualiser_vue(self.diagnostics)
@@ -664,34 +768,39 @@ class Fenetre(QMainWindow):
     def actualiser_vue(self, vue):
         if self.blanchiment_thread is not None or self.processus is not None:
             return
+        disponibles = self.actualiser_cartes(vue)
+        if vue.sites.currentData() is None and len(disponibles) == 1:
+            vue.sites.blockSignals(True)
+            vue.sites.setCurrentIndex(vue.sites.findData(disponibles[0][0]))
+            vue.sites.blockSignals(False)
         identifiant = vue.sites.currentData()
         changement_site = identifiant != vue.identifiant
         vue.identifiant = identifiant
-        vide = dict(lignes=[], message='Choisissez un site pour consulter ses résultats.', erreur=False)
+        vide = dict(lignes=[], message='Choisissez un site pour consulter son diagnostic.', erreur=False)
         vue.gestion.afficher(vide, changement_site)
         if vue.rapport is not None:
             vue.rapport.afficher(vide, changement_site)
         vue.chemin.clear()
         vue.date.clear()
         vue.chemin.setToolTip('')
-        self.actualiser_cartes(vue)
+        vue.chemin.hide()
+        vue.date.hide()
         if identifiant is None:
-            vue.etat.setText('Choisissez un site pour consulter ses diagnostics.')
+            vue.etat.setText('Choisissez un site pour consulter son diagnostic.')
             return
         try:
             resultat = lire_analyses(identifiant, self.stockage.base)
         except (OSError, ValueError) as exc:
             vue.etat.setText('Les diagnostics de ce site ne sont pas accessibles. ' + str(exc))
             return
-        vue.chemin.setText('Répertoire des diagnostics : ' + chemin_affiche(resultat['racine']))
+        vue.chemin.setText('Répertoire du diagnostic : ' + chemin_affiche(resultat['racine']))
+        vue.chemin.show()
+        vue.date.show()
         vue.chemin.setToolTip(str(resultat['racine']))
         vue.date.setText(resultat['date_scan'])
         vue.etat.setText('Résultats ScanPur — cochez les fichiers pour produire les commandes.' if vue.rapport is None
                          else 'Résultats ScanPur — cochez les fichiers à envoyer au blanchiment.')
         vue.gestion.afficher(resultat)
-        if resultat['lignes'] and not resultat['erreur']:
-            vue.gestion.etat.setText(str(len(resultat['lignes'])) + ' ligne(s) — sélection' +
-                                    (' pour production des commandes.' if vue.rapport is None else ' pour blanchiment.'))
         if vue.rapport is not None:
             vue.rapport.afficher(resultat['rapport'])
 
@@ -714,30 +823,15 @@ class Fenetre(QMainWindow):
             return
         resultat = produire_commandes(vue.sites.currentData(), self.stockage.base, vue.gestion.modele.selection())
         self.bilan_commandes = resultat
-        dialogue = QMessageBox(self)
-        dialogue.setTextFormat(Qt.TextFormat.PlainText)
         produits, erreurs = resultat['produits'], resultat['erreurs']
-        dialogue.setWindowTitle('Fichiers de commandes produits' if produits and not erreurs
-                               else 'Bilan de production des commandes')
+        titre = 'Fichiers de commandes produits' if produits and not erreurs else 'Bilan de production des commandes'
         contenu = ['Fichiers produits :\n\n' + '\n'.join(p.name for p in produits)] if produits else ['Aucun fichier produit.']
         if erreurs:
             contenu.append('Erreurs ou cibles exclues :\n' + '\n'.join(erreurs))
         contenu.append("Aucune commande n'a été exécutée.")
-        dialogue.setText('\n\n'.join(contenu))
-        dialogue.layout().setContentsMargins(24, 20, 24, 20)
-        dialogue.layout().setSpacing(18)
-        label = dialogue.findChild(QLabel, 'qt_msgbox_label')
-        if label is not None:
-            label.setMinimumWidth(410)
-            label.setMaximumWidth(600)
-            label.setWordWrap(True)
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ouvrir = dialogue.addButton('Ouvrir le dossier', QMessageBox.ButtonRole.ActionRole) if produits else None
-        fermer = dialogue.addButton('Fermer', QMessageBox.ButtonRole.RejectRole)
-        dialogue.setDefaultButton(fermer)
-        dialogue.setEscapeButton(fermer)
+        dialogue = BilanCommandes(self, titre, '\n\n'.join(contenu), resultat['dossier'] if produits else None)
         dialogue.exec()
-        if ouvrir is not None and dialogue.clickedButton() == ouvrir:
+        if dialogue.clickedButton() is not None and dialogue.clickedButton().text() == 'Ouvrir le dossier':
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(resultat['dossier'])))
 
     def confirmer_blanchiment(self):
@@ -800,11 +894,12 @@ class Fenetre(QMainWindow):
         label.setTextFormat(Qt.TextFormat.RichText if riche else Qt.TextFormat.PlainText)
         label.setText(contenu)
         label.setObjectName('erreur' if erreur else 'confirmation')
+        label.fermer.setVisible(not erreur)
         label.style().unpolish(label)
         label.style().polish(label)
         label.show()
         self.defilements[index].verticalScrollBar().setValue(0)
-        QTimer.singleShot(0, lambda: self.defilements[index].verticalScrollBar().setValue(0))
+        QTimer.singleShot(0, self, lambda: self.defilements[index].verticalScrollBar().setValue(0))
 
     def charger(self, selection=None):
         config = self.stockage.configuration()
@@ -828,6 +923,14 @@ class Fenetre(QMainWindow):
             self.nettoyages.sites.addItem(site['site'], site['id'])
         self.nettoyages.sites.setCurrentIndex(max(0, self.nettoyages.sites.findData(ancien_nettoyage)))
         self.nettoyages.sites.blockSignals(False)
+        ancien_protection = self.site_protection.currentData()
+        self.site_protection.blockSignals(True)
+        self.site_protection.clear()
+        self.site_protection.addItem('Choisissez un site', None)
+        for site in sites:
+            self.site_protection.addItem(site['site'], site['id'])
+        self.site_protection.setCurrentIndex(max(0, self.site_protection.findData(ancien_protection)))
+        self.site_protection.blockSignals(False)
         self.actualiser_analyses()
         self.actualiser_vue(self.nettoyages)
         self.actualiser_cartes(self.diagnostics_scan)
@@ -863,6 +966,8 @@ class Fenetre(QMainWindow):
         self.nettoyages.sites.setEnabled(not actif)
         self.nettoyages.actualiser.setEnabled(not actif)
         self.nettoyages.gestion.setEnabled(not actif)
+        self.site_protection.setEnabled(not actif)
+        self.bouton_protection.setEnabled(not actif and self.site_protection.currentData() is not None)
         for vue in (self.diagnostics_scan, self.diagnostics, self.nettoyages):
             for cadre in vue.cartes:
                 cadre.setEnabled(not actif)
@@ -900,7 +1005,7 @@ class Fenetre(QMainWindow):
         try:
             self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
             self.charger(self.site_id)
-            self.message(0, "Configuration principale enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Configurations</b>.", riche=True)
+            self.message(0, "Configuration principale enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>.", riche=True)
         except Exception as erreur:
             self.message(0, str(erreur), True)
 
@@ -949,7 +1054,7 @@ class Fenetre(QMainWindow):
             self.rapport.afficher(vide)
             self.nettoyages.gestion.afficher(vide)
             self.etat.setText('Scan en cours : ' + configuration.site)
-            self.message(2, 'Le scan démarre pour « ' + configuration.site + ' ».')
+            self.message(2, 'Le scan démarre pour <b>' + escape(configuration.site) + '</b>.', riche=True)
             self.actualiser_actions()
             self.minuterie.start()
             self.processus.start()

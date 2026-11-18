@@ -1,12 +1,14 @@
-"""Tableaux de consultation : tri global et dix lignes maximum par page."""
+"""Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
     QAbstractItemView, QHeaderView, QSizePolicy, QStyledItemDelegate, QStyle,
+    QComboBox, QBoxLayout, QWidget,
 )
 
 LIGNES_PAR_PAGE = 10
+TAILLES_PAGE = (10, 25, 50, 100)
 
 
 class CaseSelection(QStyledItemDelegate):
@@ -58,6 +60,7 @@ class ModelePagine(QAbstractTableModel):
         self.originales = []
         self.lignes = []
         self.page = 0
+        self.taille_page = LIGNES_PAR_PAGE
         self.colonne_tri = -1
         self.ordre_tri = Qt.SortOrder.AscendingOrder
 
@@ -88,7 +91,17 @@ class ModelePagine(QAbstractTableModel):
 
     @property
     def nombre_pages(self):
-        return (len(self.lignes) + LIGNES_PAR_PAGE - 1) // LIGNES_PAR_PAGE
+        return (len(self.lignes) + self.taille_page - 1) // self.taille_page
+
+    def changer_taille_page(self, taille):
+        if taille not in TAILLES_PAGE or taille == self.taille_page:
+            return
+        self.beginResetModel()
+        debut = self.page * self.taille_page
+        self.taille_page = taille
+        self.page = min(debut // taille, max(0, self.nombre_pages - 1))
+        self.endResetModel()
+        self.change.emit()
 
     def aller(self, page):
         page = max(0, min(page, max(0, self.nombre_pages - 1)))
@@ -98,7 +111,7 @@ class ModelePagine(QAbstractTableModel):
         self.change.emit()
 
     def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else min(LIGNES_PAR_PAGE, max(0, len(self.lignes) - self.page * LIGNES_PAR_PAGE))
+        return 0 if parent.isValid() else min(self.taille_page, max(0, len(self.lignes) - self.page * self.taille_page))
 
     def columnCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self.colonnes)
@@ -106,7 +119,7 @@ class ModelePagine(QAbstractTableModel):
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
             return
-        ligne = self.lignes[self.page * LIGNES_PAR_PAGE + index.row()]
+        ligne = self.lignes[self.page * self.taille_page + index.row()]
         if self.cochable and index.column() == 0:
             if role == Qt.ItemDataRole.CheckStateRole:
                 return Qt.CheckState.Checked if tuple(ligne) in self.coches else Qt.CheckState.Unchecked
@@ -124,7 +137,7 @@ class ModelePagine(QAbstractTableModel):
         if not (index.isValid() and self.cochable and index.column() == 0
                 and role == Qt.ItemDataRole.CheckStateRole):
             return False
-        cle = tuple(self.lignes[self.page * LIGNES_PAR_PAGE + index.row()])
+        cle = tuple(self.lignes[self.page * self.taille_page + index.row()])
         retrier = self.colonne_tri == 0
         if retrier:
             self.beginResetModel()
@@ -147,7 +160,7 @@ class ModelePagine(QAbstractTableModel):
         if not self.cochable or not self.rowCount():
             return
         # Figer la page avant de retrier : le tri sur les cases peut déplacer les lignes.
-        debut = self.page * LIGNES_PAR_PAGE
+        debut = self.page * self.taille_page
         visibles = self.lignes[debut:debut + self.rowCount()]
         self.beginResetModel()
         self.coches.update(tuple(ligne) for ligne in visibles)
@@ -165,13 +178,14 @@ class TableauPagine(QFrame):
     def __init__(self, titre, colonnes, parent=None, cochable=False):
         super().__init__(parent)
         self.setObjectName('carte')
+        self.contexte_selection = 'blanchiment' if cochable else None
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         disposition = QVBoxLayout(self)
         disposition.setContentsMargins(20, 18, 20, 20)
         disposition.setSpacing(12)
         label = QLabel(titre); label.setObjectName('section')
         disposition.addWidget(label)
-        self.etat = QLabel('Choisissez un site pour consulter ses résultats.')
+        self.etat = QLabel('Choisissez un site pour consulter son diagnostic.')
         self.etat.setObjectName('aide')
         self.etat.setWordWrap(True)
         self.etat.setTextFormat(Qt.TextFormat.PlainText)
@@ -180,7 +194,7 @@ class TableauPagine(QFrame):
         self.modele = ModelePagine(colonnes, self, cochable)
         if cochable:
             selection = QHBoxLayout()
-            self.tout_cocher = QPushButton('Tout cocher')
+            self.tout_cocher = QPushButton('Cocher toutes les cases visibles')
             self.tout_cocher.setToolTip('Cocher uniquement les lignes de la page affichée de ce tableau.')
             self.tout_cocher.setAccessibleName(titre + ' — cocher la page affichée')
             self.tout_cocher.clicked.connect(self.modele.cocher_page_visible)
@@ -208,11 +222,24 @@ class TableauPagine(QFrame):
         self.vue.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
         self.vue.setSortingEnabled(True)
         disposition.addWidget(self.vue)
-        controles = QHBoxLayout()
+        self.pied = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.actions_widget = QWidget()
+        self.actions = QHBoxLayout(self.actions_widget)
+        self.actions.setContentsMargins(0, 0, 0, 0)
+        self.pied.addWidget(self.actions_widget, 1)
+        self.controles_widget = QWidget()
+        controles = QHBoxLayout(self.controles_widget)
+        controles.setContentsMargins(0, 0, 0, 0)
         controles.setSpacing(6)
-        self.actions = QHBoxLayout()
-        controles.addLayout(self.actions)
         controles.addStretch()
+        self.taille_page = QComboBox()
+        self.taille_page.setAccessibleName(titre + ' — lignes par page')
+        self.taille_page.setToolTip('Nombre de lignes par page')
+        self.taille_page.setStyleSheet('font-size: 12px; padding: 6px; padding-right: 24px;')
+        for taille in TAILLES_PAGE:
+            self.taille_page.addItem(str(taille), taille)
+        controles.addWidget(QLabel('Lignes :'))
+        controles.addWidget(self.taille_page)
         self.precedent = QPushButton('Précédent')
         self.precedent.setStyleSheet('font-size: 12px; padding: 8px;')
         self.precedent.setAccessibleName(titre + ' — page précédente')
@@ -228,11 +255,19 @@ class TableauPagine(QFrame):
         controles.addWidget(self.precedent)
         controles.addWidget(self.pagination)
         controles.addWidget(self.suivant)
-        disposition.addLayout(controles)
+        self.pied.addWidget(self.controles_widget)
+        disposition.addLayout(self.pied)
         self.precedent.clicked.connect(lambda: self.modele.aller(self.modele.page - 1))
         self.suivant.clicked.connect(lambda: self.modele.aller(self.modele.page + 1))
         self.modele.change.connect(self.actualiser)
+        self.taille_page.currentIndexChanged.connect(
+            lambda: self.modele.changer_taille_page(self.taille_page.currentData()))
         self.actualiser()
+
+    def resizeEvent(self, evenement):
+        self.pied.setDirection(QBoxLayout.Direction.TopToBottom if self.width() < 850
+                               else QBoxLayout.Direction.LeftToRight)
+        super().resizeEvent(evenement)
 
     def afficher(self, resultat, reinitialiser_tri=False):
         if reinitialiser_tri:
@@ -242,11 +277,14 @@ class TableauPagine(QFrame):
         self.etat.setObjectName('erreur' if resultat['erreur'] else 'aide')
         self.etat.style().unpolish(self.etat)
         self.etat.style().polish(self.etat)
+        self.actualiser()
 
     def actualiser(self):
         modele = self.modele
         if modele.cochable:
             self.tout_cocher.setEnabled(bool(modele.rowCount()))
+            if modele.lignes and self.etat.objectName() != 'erreur':
+                self.etat.setText(f'{len(modele.lignes)} ligne(s) - {len(modele.selection())} sélectionnée(s) pour {self.contexte_selection}.')
         self.precedent.setEnabled(modele.page > 0)
         self.suivant.setEnabled(modele.page + 1 < modele.nombre_pages)
         self.pagination.setText('Page ' + str(modele.page + 1 if modele.nombre_pages else 0)

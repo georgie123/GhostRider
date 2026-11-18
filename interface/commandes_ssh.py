@@ -37,22 +37,24 @@ def produire_commandes(identifiant, base, lignes):
         if courant['erreur']:
             raise ValueError(courant['message'])
         presentes = {tuple(ligne) for ligne in courant['lignes']}
-        cibles = [[], []]
+        cibles = []
         for ligne in dict.fromkeys(tuple(ligne) for ligne in lignes):
             if ligne not in presentes:
                 raise ValueError('La sélection a changé ; actualisez les résultats.')
             try:
                 relatif = cible_relative(ligne[0])
-                cibles[int(relatif.rsplit('/', 1)[-1] == '.htaccess')].append(relatif)
+                if relatif.rsplit('/', 1)[-1] == '.htaccess':
+                    raise ValueError('Protection des .htaccess en cours de préparation : ' + relatif)
+                cibles.append(relatif)
             except ValueError as exc:
                 resultat['erreurs'].append(str(exc))
-        if not any(cibles):
+        if not cibles:
             raise ValueError('Aucune cible sélectionnée admissible. Aucun fichier produit.')
         sortie = chemins_site(identifiant, base)[3]
         verifier_chemin(sortie)
         sortie.mkdir(parents=True, exist_ok=True)
         resultat['dossier'] = sortie
-        for nom, elements, htaccess in zip(NOMS, cibles, (False, True)):
+        for nom, elements, htaccess in ((NOMS[0], cibles, False),):
             temporaire = None
             try:
                 destination = sortie / nom
@@ -72,4 +74,29 @@ def produire_commandes(identifiant, base, lignes):
                     temporaire.unlink()
     except (OSError, ValueError) as exc:
         resultat['erreurs'].append(str(exc))
+    return resultat
+
+
+def produire_protection(identifiant, base):
+    """Point de départ de Protection : fichier vide, remplacé atomiquement."""
+    resultat = dict(produits=[], erreurs=[], dossier=None)
+    temporaire = None
+    try:
+        sortie = chemins_site(identifiant, base)[3]
+        verifier_chemin(sortie)
+        sortie.mkdir(parents=True, exist_ok=True)
+        resultat['dossier'] = sortie
+        destination = sortie / NOMS[1]
+        verifier_chemin(destination)
+        fd, chemin = tempfile.mkstemp(prefix='.ghostrider-protection-', suffix='.tmp', dir=sortie)
+        temporaire = Path(chemin)
+        os.close(fd)
+        verifier_chemin(destination)
+        os.replace(temporaire, destination)
+        resultat['produits'].append(destination)
+    except (OSError, ValueError) as exc:
+        resultat['erreurs'].append(NOMS[1] + ' : ' + str(exc))
+    finally:
+        if temporaire is not None and temporaire.exists():
+            temporaire.unlink()
     return resultat
