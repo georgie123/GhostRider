@@ -92,4 +92,4 @@ L'intégralité du code est disponible, jusqu'à la fabrication de l'interface e
 
 Le [mode autonome](ressources/MODE_AUTONOME.md) est à manier avec précaution, son usage est surtout destiné à améliorer le scan principal en testant des scans personnalisés, mais il peut justement servir de base à la construction de votre propre scanner personnalisé.
 
-Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en test (notamment la production de commandes SQL de nettoyage et de blocage de tables sensibles). Mais tout comme le reste des fonctionnalités, aucune de ces commandes n'est automatiquement exécutée.
+Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en test (notamment la production de commandes SQL de nettoyage et de blocage de tables sensibles). Mais ce sera indiqué dans l'interface et tout comme le reste des fonctionnalités, aucune de ces commandes n'est automatiquement exécutée.
