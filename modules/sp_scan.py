@@ -2763,102 +2763,7 @@ def analyser():
         'green',
     ))
 
-    # -------------------------------------------------------------------------
-    # SCRIPTS SSH : UNE SEULE GÉNÉRATION FINALE
-    # -------------------------------------------------------------------------
-
-    fichiersAProposer = sorted({
-        relatif
-        for (
-            priorite,
-            relatif,
-            _,
-            _,
-        ) in resumePrioritaire
-        if (
-            priorite in (0, 1)
-            and relatif
-            not in FICHIERS_PROTEGES
-            and Path(relatif).name
-            != '.htaccess'
-        )
-    })
-
-    if fichiersAProposer:
-        print(colored(
-            '\nGénération du bloc '
-            'de nettoyage SSH en cours...',
-            'blue',
-        ))
-
-        titreLot = (
-            'FICHIERS SUSPECTS '
-            '(BACKDOOR / SPAM SEO / '
-            'DUPLICATA SHA256) ('
-            + str(len(fichiersAProposer))
-            + ' fichier(s))'
-        )
-
-        genererScriptSSH(
-            cheminScriptSSH,
-            fichiersAProposer,
-            titreLot,
-        )
-
-        print(colored(
-            'Bloc de nettoyage SSH enregistré : '
-            + str(cheminScriptSSH),
-            'green',
-        ))
-
-    else:
-        print(colored(
-            '\nAucun fichier à signal fort : '
-            'pas de fichier de nettoyage SSH généré.',
-            'blue',
-        ))
-
-    htaccessAProposer = sorted(
-        set(htaccessAProposer)
-        - {'.htaccess'}
-    )
-
-    if htaccessAProposer:
-        print(colored(
-            '\nGénération du script de '
-            'correction des .htaccess '
-            'suspects en cours...',
-            'blue',
-        ))
-
-        titreLotHtaccess = (
-            'FICHIERS .htaccess AVEC '
-            'ALERTE ('
-            + str(len(htaccessAProposer))
-            + ' fichier(s))'
-        )
-
-        genererScriptSSHHtaccess(
-            cheminScriptSSHHtaccess,
-            htaccessAProposer,
-            titreLotHtaccess,
-        )
-
-        print(colored(
-            'Script SSH de correction '
-            '.htaccess enregistré : '
-            + str(
-                cheminScriptSSHHtaccess
-            ),
-            'green',
-        ))
-
-    else:
-        print(colored(
-            'Aucun .htaccess non-racine '
-            'à corriger automatiquement.',
-            'blue',
-        ))
+    # Les commandes de nettoyage sont produites uniquement sur sélection dans l’interface.
 
     # -------------------------------------------------------------------------
     # EXPORT IOC : SPÉCIFICITÉ SCANPUR CONSERVÉE
@@ -2975,41 +2880,7 @@ def analyser():
     # RAPPELS
     # -------------------------------------------------------------------------
 
-    # L'interface présentera ces consignes dans sa page dédiée au nettoyage.
-    # Les alertes de diagnostic ci-dessous restent visibles dans les deux modes.
-    if ORIGINE_EXECUTION != 'interface':
-        print('')
-        print(colored(
-            "Rappels de l'exécution "
-            'du script SSH :',
-            'yellow',
-        ))
-
-        if fichiersAProposer:
-            print(
-                '1. Ouvrez '
-                + cheminScriptSSH.name
-                + ' et collez son bloc complet dans un terminal SSH Bash, '
-                'placé à la racine du site.'
-            )
-            print(
-                '2. Vérifiez la simulation, puis saisissez CONFIRMER '
-                'pour appliquer la mise en quarantaine.'
-            )
-            print(
-                '3. Vérifiez ensuite le '
-                'fonctionnement du site.'
-            )
-
-        if htaccessAProposer:
-            print(
-                '4. '
-                + cheminScriptSSHHtaccess.name
-                + ' ne corrige que les .htaccess '
-                'signalés hors racine, avec '
-                'sauvegarde préalable.'
-            )
-
+    # Les alertes restent visibles dans les deux modes.
     if fichiersProtegesSuspects:
         print(colored(
             'ATTENTION : fichier(s) protégé(s) '

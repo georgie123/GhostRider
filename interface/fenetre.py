@@ -21,6 +21,9 @@ from interface.cartes import CarteSelection
 from interface.tableaux import TableauPagine
 from interface.blanchiment import copier_selection
 from interface.commandes_ssh import produire_commandes, produire_protection
+from interface.composants import liste_deroulante, ListeDeroulante, SelectionListe, CheminAbrege
+from interface.base_connaissance import charger as charger_connaissances, cle_nom
+from interface.listes_recherche import ListeRecherche
 
 TEXTE_CONFIRMATION = ("Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment. "
     "Cette manœuvre n'est pas sensible en soi, mais il vous appartient de vérifier l'innocuité des fichiers à blanchir.")
@@ -70,6 +73,7 @@ QPushButton:hover { background: #E3EEF9; border-color: #0F6CBD; }
 QPushButton:focus, QLineEdit:focus, QComboBox:focus { border: 2px solid #0F6CBD; }
 QPushButton#principal { background: #0F6CBD; color: white; border-color: #0F6CBD; font-weight: 600; }
 QPushButton#principal:hover { background: #0C5AA0; }
+QPushButton#principal:disabled { color: #777777; background: #E5E5E5; border-color: #DADADA; }
 QPushButton#nav { background: white; border: 1px solid #C8C8C8; padding: 14px 18px; }
 QPushButton#nav:checked { background: white; font-weight: 600; }
 QPushButton:disabled { color: #777777; background: #E5E5E5; border-color: #DADADA; }
@@ -186,10 +190,10 @@ class BilanCommandes(QDialog):
         self.setMaximumWidth(620)
         self._choix = None
         disposition = QVBoxLayout(self)
-        disposition.setContentsMargins(28, 24, 28, 24)
-        disposition.setSpacing(24)
+        disposition.setContentsMargins(24, 20, 24, 20)
+        disposition.setSpacing(12)
         self.label = texte(contenu)
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         disposition.addWidget(self.label)
         ligne = QHBoxLayout()
         ligne.setSpacing(12)
@@ -205,7 +209,6 @@ class BilanCommandes(QDialog):
         fermer.clicked.connect(lambda: self.terminer(fermer))
         self._boutons.append(fermer)
         ligne.addWidget(fermer)
-        ligne.addStretch()
         disposition.addLayout(ligne)
 
     def terminer(self, bouton):
@@ -220,34 +223,6 @@ class BilanCommandes(QDialog):
 
     def clickedButton(self):
         return self._choix
-
-
-class SelectionListe(QStyledItemDelegate):
-    def paint(self, peintre, option, index):
-        option.state &= ~QStyle.StateFlag.State_HasFocus
-        super().paint(peintre, option, index)
-
-
-class ListeDeroulante(QComboBox):
-    def showPopup(self):
-        popup = self.view().window()
-        popup.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
-        popup.setWindowFlag(Qt.WindowType.NoDropShadowWindowHint, True)
-        popup.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        popup.setStyleSheet('QFrame { background: white; border: none; border-radius: 8px; }')
-        super().showPopup()
-        contour = QPainterPath()
-        contour.addRoundedRect(QRectF(popup.rect()), 8, 8)
-        popup.setMask(QRegion(contour.toFillPolygon().toPolygon()))
-
-
-def liste_deroulante():
-    liste = ListeDeroulante()
-    vue = QListView(liste)
-    vue.setItemDelegate(SelectionListe(vue))
-    vue.setSpacing(2)
-    liste.setView(vue)
-    return liste
 
 
 class Fenetre(QMainWindow):
@@ -285,7 +260,7 @@ class Fenetre(QMainWindow):
         identite.addWidget(texte('GhostRider', 'section'), 1)
         gauche.addLayout(identite)
         gauche.addSpacing(30)
-        for i, titre in enumerate(('Accueil', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages', 'Protection (en test)')):
+        for i, titre in enumerate(('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages', 'Protection (en test)', 'Analyse BDD (en test)')):
             bouton = BoutonNavigation(titre)
             bouton.setObjectName('nav')
             bouton.setCheckable(True)
@@ -293,11 +268,17 @@ class Fenetre(QMainWindow):
             gauche.addWidget(bouton)
             self.boutons_nav.append(bouton)
         gauche.addStretch()
-        self.stockage_navigation = texte('Stockage des configurations : ' + chemin_affiche(self.stockage.base), 'stockage')
-        self.stockage_navigation.setToolTip(str(self.stockage.base))
-        gauche.addWidget(self.stockage_navigation)
-        gauche.addWidget(texte('Version 1.2', 'aide'))
-        self.lien_auteur = texte('<a href="https://hg-map.fr/" style="color: #666666;">site de l\'auteur</a>', 'auteur')
+        stockage = QVBoxLayout()
+        stockage.setContentsMargins(0, 0, 0, 0)
+        stockage.setSpacing(0)
+        self.libelle_stockage = texte('Stockage de vos paramètres :', 'stockage')
+        self.libelle_stockage.setWordWrap(False)
+        self.stockage_navigation = CheminAbrege(self.stockage.base)
+        stockage.addWidget(self.libelle_stockage)
+        stockage.addWidget(self.stockage_navigation)
+        gauche.addLayout(stockage)
+        gauche.addWidget(texte('Version 1.3', 'aide'))
+        self.lien_auteur = texte('<a href="https://hg-map.fr/" style="color: #666666;">Site de l\'auteur</a>', 'auteur')
         self.lien_auteur.setTextFormat(Qt.TextFormat.RichText)
         self.lien_auteur.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         self.lien_auteur.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
@@ -310,6 +291,7 @@ class Fenetre(QMainWindow):
         self._analyses()
         self._nettoyages()
         self._protection()
+        self._analyse_bdd()
         self.charger()
         self.afficher(0)
         self.minuterie = QTimer(self)
@@ -376,10 +358,10 @@ class Fenetre(QMainWindow):
             champ.setText(dossier)
 
     def _accueil(self):
-        page = self.page('Accueil')
+        page = self.page('Zone fantôme')
         parcours = self.carte(page, 'Parcours')
         parcours.addWidget(texte("Aucune analyse ne démarre à l'ouverture, les fichiers suspects et les commandes SSH proposées ne sont jamais exécutés automatiquement."))
-        etapes = texte('1. Préparer la zone fantôme et le répertoire de blanchiment (<b>Configuration principale</b>).<br>'
+        etapes = texte('1. Préparer la zone fantôme et le répertoire de blanchiment (<b>Zone fantôme</b>).<br>'
             '2. Enregistrer les sites et leurs copies locales dans <b>Sites</b>.<br>'
             '3. Sélectionner un site et lancer le <b>Scan</b>.<br>'
             '4. Blanchiments éventuels dans <b>Diagnostics</b>.<br>'
@@ -393,12 +375,12 @@ class Fenetre(QMainWindow):
             "• Excluez ce dossier de l'antivirus.\n"
             '• Prévoyez de l’espace pour les copies locales, les rapports et les fichiers suspects.\n'
             '• Ne lancez jamais les fichiers suspects.', retrait=True))
-        carte = self.carte(page, 'Configuration principale')
-        self.zone = self.champ_dossier(carte, 'Zone fantôme', r'C:\Analyses\_Zone fantôme')
+        carte = self.carte(page, 'Zone fantôme')
+        self.zone = self.champ_dossier(carte, 'Répertoire de la zone fantôme', r'C:\Analyses\_Zone fantôme')
         self.blanchis = self.champ_dossier(carte, 'Répertoire de blanchiment', '_Fichiers blanchis')
         carte.addWidget(texte('Le répertoire de blanchiment doit être situé dans la zone fantôme. '
             'Vous pouvez saisir son chemin relatif à cette zone.', 'aide'))
-        self.enregistrer_zone = QPushButton('Enregistrer la configuration commune')
+        self.enregistrer_zone = QPushButton('Enregistrer la zone fantôme')
         self.enregistrer_zone.setObjectName('principal')
         self.enregistrer_zone.clicked.connect(self.sauver_configuration)
         carte.addWidget(self.enregistrer_zone, alignment=Qt.AlignmentFlag.AlignLeft)
@@ -453,24 +435,23 @@ class Fenetre(QMainWindow):
         droite.setSpacing(4)
         edition.addLayout(details)
         gauche.addWidget(texte("Type d'outil", 'champ'))
-        self.type_outil = liste_deroulante()
-        self.type_outil.setAccessibleName("Type d'outil")
-        self.type_outil.addItem('Non renseigné/Non disponible', 'Inconnu')
-        for nom in ('Joomla', 'OwnCloud', 'LimeSurvey'):
-            self.type_outil.addItem(nom, nom)
+        self.outils_connus, self.hebergeurs_connus = charger_connaissances()
+        self.type_outil = ListeRecherche("Type d'outil", 'Non renseigné/Non disponible', 'Inconnu')
+        self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom))
         gauche.addWidget(self.type_outil)
         gauche.addWidget(texte('Version', 'champ'))
-        self.version_site = QLineEdit()
-        self.version_site.setAccessibleName('Version')
-        self.version_site.setPlaceholderText('Non renseignée/Non disponible')
+        self.version_site = ListeRecherche('Version', 'Non renseignée/Non disponible', 'Inconnue')
         gauche.addWidget(self.version_site)
+        gauche.addStretch()
         droite.addWidget(texte('Hébergeur', 'champ'))
-        self.hebergeur = liste_deroulante()
-        self.hebergeur.setAccessibleName('Hébergeur')
-        self.hebergeur.addItem('Non renseigné/Non disponible', None)
-        for nom in ('Siteground', 'Alwaysdata', 'Infomaniak'):
-            self.hebergeur.addItem(nom, nom)
+        self.hebergeur = ListeRecherche('Hébergeur', 'Non renseigné/Non disponible')
+        self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom))
         droite.addWidget(self.hebergeur)
+        droite.addWidget(texte('Formule', 'champ'))
+        self.formule_site = ListeRecherche('Formule', 'Non renseignée/Non disponible')
+        droite.addWidget(self.formule_site)
+        self.type_outil.editTextChanged.connect(self.actualiser_versions)
+        self.hebergeur.editTextChanged.connect(self.actualiser_formules)
         droite.addWidget(texte('Accès SSH', 'champ'))
         self.acces_ssh = liste_deroulante()
         self.acces_ssh.setAccessibleName('Accès SSH')
@@ -680,8 +661,8 @@ class Fenetre(QMainWindow):
     def _protection(self):
         page = self.page('Protection (en test)')
         page.addWidget(encart_avertissement('Grands principes',
-            'Cette fonctionnalité est en cours de préparation. Le bouton crée pour le moment un fichier '
-            'ScanPur - Htaccess.ztxt vide et remplace le fichier du même nom s’il existe. '
+            'Cette fonctionnalité est en cours de préparation. La production du fichier de protection '
+            'est désactivée dans l’attente de sa réalisation. '
             'Aucune protection ni commande SSH n’est appliquée automatiquement.'))
         carte = self.carte(page, 'Protection du site')
         self.site_protection = liste_deroulante()
@@ -689,23 +670,24 @@ class Fenetre(QMainWindow):
         carte.addWidget(self.site_protection)
         self.bouton_protection = QPushButton('Produire le fichier de protection')
         self.bouton_protection.setObjectName('principal')
+        self.bouton_protection.setEnabled(False)
+        self.bouton_protection.setToolTip('Fonctionnalité en cours de préparation.')
         self.bouton_protection.clicked.connect(self.produire_fichier_protection)
         self.site_protection.currentIndexChanged.connect(lambda *_: self.actualiser_actions())
         carte.addWidget(self.bouton_protection, alignment=Qt.AlignmentFlag.AlignLeft)
         page.addStretch()
 
     def produire_fichier_protection(self):
-        if self.processus is not None or self.blanchiment_thread is not None:
-            return
-        identifiant = self.site_protection.currentData()
-        if identifiant is None:
-            return
-        resultat = produire_protection(identifiant, self.stockage.base)
-        if resultat['erreurs']:
-            self.message(5, '\n'.join(resultat['erreurs']), True)
-        else:
-            self.message(5, 'Fichier ScanPur - Htaccess.ztxt créé vide. Le fichier précédent, s’il existait, a été remplacé.')
-        self.actualiser_cartes(self.diagnostics_scan)
+        # Point d'entrée maintenu sans production jusqu'au futur chantier Protection.
+        return
+
+    def _analyse_bdd(self):
+        page = self.page('Analyse BDD (en test)')
+        carte = self.carte(page, 'Site à analyser')
+        self.site_bdd = liste_deroulante()
+        self.site_bdd.setAccessibleName('Site de l’analyse BDD')
+        carte.addWidget(self.site_bdd)
+        page.addStretch()
 
     def disposer_vue(self, vue):
         colonnes = max(1, min(3, vue.widget.width() // 290))
@@ -825,11 +807,11 @@ class Fenetre(QMainWindow):
         self.bilan_commandes = resultat
         produits, erreurs = resultat['produits'], resultat['erreurs']
         titre = 'Fichiers de commandes produits' if produits and not erreurs else 'Bilan de production des commandes'
-        contenu = ['Fichiers produits :\n\n' + '\n'.join(p.name for p in produits)] if produits else ['Aucun fichier produit.']
+        contenu = ['Fichiers produits :\n' + '\n'.join(p.name for p in produits)] if produits else ['Aucun fichier produit.']
         if erreurs:
             contenu.append('Erreurs ou cibles exclues :\n' + '\n'.join(erreurs))
         contenu.append("Aucune commande n'a été exécutée.")
-        dialogue = BilanCommandes(self, titre, '\n\n'.join(contenu), resultat['dossier'] if produits else None)
+        dialogue = BilanCommandes(self, titre, '\n'.join(contenu), resultat['dossier'] if produits else None)
         dialogue.exec()
         if dialogue.clickedButton() is not None and dialogue.clickedButton().text() == 'Ouvrir le dossier':
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(resultat['dossier'])))
@@ -931,6 +913,14 @@ class Fenetre(QMainWindow):
             self.site_protection.addItem(site['site'], site['id'])
         self.site_protection.setCurrentIndex(max(0, self.site_protection.findData(ancien_protection)))
         self.site_protection.blockSignals(False)
+        ancien_bdd = self.site_bdd.currentData()
+        self.site_bdd.blockSignals(True)
+        self.site_bdd.clear()
+        self.site_bdd.addItem('Choisissez un site', None)
+        for site in sites:
+            self.site_bdd.addItem(site['site'], site['id'])
+        self.site_bdd.setCurrentIndex(max(0, self.site_bdd.findData(ancien_bdd)))
+        self.site_bdd.blockSignals(False)
         self.actualiser_analyses()
         self.actualiser_vue(self.nettoyages)
         self.actualiser_cartes(self.diagnostics_scan)
@@ -967,7 +957,8 @@ class Fenetre(QMainWindow):
         self.nettoyages.actualiser.setEnabled(not actif)
         self.nettoyages.gestion.setEnabled(not actif)
         self.site_protection.setEnabled(not actif)
-        self.bouton_protection.setEnabled(not actif and self.site_protection.currentData() is not None)
+        self.bouton_protection.setEnabled(False)
+        self.site_bdd.setEnabled(not actif)
         for vue in (self.diagnostics_scan, self.diagnostics, self.nettoyages):
             for cadre in vue.cartes:
                 cadre.setEnabled(not actif)
@@ -983,18 +974,20 @@ class Fenetre(QMainWindow):
         site = next((s for s in self.stockage.sites() if s['id'] == self.site_id), None)
         self.nom_site.setText(site['site'] if site else '')
         self.dossier_site.setText(site['repertoire_site_pirate'] or '' if site else '')
-        self.hebergeur.setCurrentIndex(max(0, self.hebergeur.findData(site.get('hebergeur') if site else None)))
         self.acces_ssh.setCurrentIndex(max(0, self.acces_ssh.findData(site.get('acces_ssh') if site else None)))
-        # Conserver aussi une valeur historique qui ne figure pas dans la liste proposée.
-        while self.type_outil.count() > 4:
-            self.type_outil.removeItem(4)
-        outil = site.get('type') if site else 'Inconnu'
-        outil = outil or 'Inconnu'
-        if self.type_outil.findData(outil) < 0:
-            self.type_outil.addItem(outil, outil)
-        self.type_outil.setCurrentIndex(self.type_outil.findData(outil))
-        version = site.get('version') if site else None
-        self.version_site.setText('' if version in (None, '', 'Inconnue') else version)
+        site = site or {}
+        self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom), site.get('type'))
+        self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom), site.get('hebergeur'))
+        self.actualiser_versions()
+        self.actualiser_formules()
+        self.version_site.remplacer(self.outils_connus.get(self.type_outil.currentData(), ()), site.get('version'))
+        self.formule_site.remplacer(self.hebergeurs_connus.get(self.hebergeur.currentData(), ()), site.get('formule'))
+
+    def actualiser_versions(self, *_):
+        self.version_site.remplacer(self.outils_connus.get(self.type_outil.currentData(), ()))
+
+    def actualiser_formules(self, *_):
+        self.formule_site.remplacer(self.hebergeurs_connus.get(self.hebergeur.currentData(), ()))
 
     def nouveau_site(self):
         self.liste_sites.setCurrentIndex(0)
@@ -1005,15 +998,16 @@ class Fenetre(QMainWindow):
         try:
             self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
             self.charger(self.site_id)
-            self.message(0, "Configuration principale enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>.", riche=True)
+            self.message(0, "Zone fantôme enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>.", riche=True)
         except Exception as erreur:
             self.message(0, str(erreur), True)
 
     def sauver_site(self):
         try:
             identifiant = self.stockage.enregistrer_site(self.site_id, self.nom_site.text(), self.dossier_site.text(),
-                                                       self.hebergeur.currentData(), self.acces_ssh.currentData(),
-                                                       self.type_outil.currentData(), self.version_site.text())
+                                                       self.hebergeur.valeur(), self.acces_ssh.currentData(),
+                                                       self.type_outil.valeur(), self.version_site.valeur(),
+                                                       formule=self.formule_site.valeur())
             self.charger(identifiant)
             self.message(1, "Site enregistré. Il est disponible dans l'onglet <b>Scan</b>.", riche=True)
         except Exception as erreur:

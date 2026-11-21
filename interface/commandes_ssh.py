@@ -78,25 +78,5 @@ def produire_commandes(identifiant, base, lignes):
 
 
 def produire_protection(identifiant, base):
-    """Point de départ de Protection : fichier vide, remplacé atomiquement."""
-    resultat = dict(produits=[], erreurs=[], dossier=None)
-    temporaire = None
-    try:
-        sortie = chemins_site(identifiant, base)[3]
-        verifier_chemin(sortie)
-        sortie.mkdir(parents=True, exist_ok=True)
-        resultat['dossier'] = sortie
-        destination = sortie / NOMS[1]
-        verifier_chemin(destination)
-        fd, chemin = tempfile.mkstemp(prefix='.ghostrider-protection-', suffix='.tmp', dir=sortie)
-        temporaire = Path(chemin)
-        os.close(fd)
-        verifier_chemin(destination)
-        os.replace(temporaire, destination)
-        resultat['produits'].append(destination)
-    except (OSError, ValueError) as exc:
-        resultat['erreurs'].append(NOMS[1] + ' : ' + str(exc))
-    finally:
-        if temporaire is not None and temporaire.exists():
-            temporaire.unlink()
-    return resultat
+    """Protection reste désactivée dans l'attente de sa réalisation."""
+    return dict(produits=[], erreurs=['La production du fichier de protection est en cours de préparation.'], dossier=None)

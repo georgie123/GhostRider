@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView, QHeaderView, QSizePolicy, QStyledItemDelegate, QStyle,
     QComboBox, QBoxLayout, QWidget,
 )
+from interface.composants import liste_deroulante
 
 LIGNES_PAR_PAGE = 10
 TAILLES_PAGE = (10, 25, 50, 100)
@@ -232,10 +233,10 @@ class TableauPagine(QFrame):
         controles.setContentsMargins(0, 0, 0, 0)
         controles.setSpacing(6)
         controles.addStretch()
-        self.taille_page = QComboBox()
+        self.taille_page = liste_deroulante()
         self.taille_page.setAccessibleName(titre + ' — lignes par page')
         self.taille_page.setToolTip('Nombre de lignes par page')
-        self.taille_page.setStyleSheet('font-size: 12px; padding: 6px; padding-right: 24px;')
+        self.taille_page.setStyleSheet('QComboBox { font-size: 12px; padding: 6px; padding-right: 24px; }')
         for taille in TAILLES_PAGE:
             self.taille_page.addItem(str(taille), taille)
         controles.addWidget(QLabel('Lignes :'))

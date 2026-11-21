@@ -5,6 +5,7 @@ import sqlite3
 import re
 
 from modules.sp_params import chemin_base, charger_configuration
+from interface.base_connaissance import charger as charger_connaissances
 
 
 SCHEMA = '''
@@ -19,9 +20,10 @@ CREATE TABLE sites (
     type TEXT NOT NULL DEFAULT 'Inconnu',
     version TEXT NOT NULL DEFAULT 'Inconnue',
     repertoire_site_pirate TEXT,
-    hebergeur TEXT CHECK (hebergeur IN ('Siteground', 'Alwaysdata', 'Infomaniak')),
+    hebergeur TEXT,
     acces_ssh INTEGER CHECK (acces_ssh IN (0, 1)),
-    configuration_id INTEGER REFERENCES configuration(id)
+    configuration_id INTEGER REFERENCES configuration(id),
+    formule TEXT
 );
 '''
 
@@ -77,33 +79,37 @@ class Stockage:
                                      ' ou champs requis absents. La base est conservée.')
             if c.execute('SELECT COUNT(*) FROM configuration').fetchone()[0] > 1:
                 raise ValueError('La base contient plusieurs configurations. Aucune ligne n’a été '
-                                 'fusionnée ou supprimée. Une seule configuration commune est attendue.')
+                                 'fusionnée ou supprimée. Une seule zone fantôme est attendue.')
             if c.execute('''SELECT COUNT(*) FROM sites s LEFT JOIN configuration c
                             ON c.id=s.configuration_id WHERE c.id IS NULL''').fetchone()[0]:
-                raise ValueError('Des sites ne sont pas rattachés à la configuration commune. '
+                raise ValueError('Des sites ne sont pas rattachés aux paramètres de la zone fantôme. '
                                  'Corrigez leur association dans la base ; les données sont conservées.')
             colonnes = {r['name'] for r in c.execute('PRAGMA table_info(sites)')}
             if 'hebergeur' not in colonnes:
-                c.execute("ALTER TABLE sites ADD COLUMN hebergeur TEXT CHECK (hebergeur IN ('Siteground', 'Alwaysdata', 'Infomaniak'))")
+                c.execute('ALTER TABLE sites ADD COLUMN hebergeur TEXT')
             if 'acces_ssh' not in colonnes:
                 c.execute('ALTER TABLE sites ADD COLUMN acces_ssh INTEGER CHECK (acces_ssh IN (0, 1))')
             for colonne, defaut in (('type', 'Inconnu'), ('version', 'Inconnue')):
                 if colonne not in colonnes:
                     c.execute(f"ALTER TABLE sites ADD COLUMN {colonne} TEXT NOT NULL DEFAULT '{defaut}'")
             self._etendre_hebergeurs(c)
+            if 'formule' not in colonnes:
+                c.execute('ALTER TABLE sites ADD COLUMN formule TEXT')
             c.execute('''CREATE TRIGGER IF NOT EXISTS sp_configuration_unique
                          BEFORE INSERT ON configuration
                          WHEN (SELECT COUNT(*) FROM configuration) >= 1
-                         BEGIN SELECT RAISE(ABORT, 'Une seule configuration commune est permise.'); END''')
+                         BEGIN SELECT RAISE(ABORT, 'Une seule zone fantôme est permise.'); END''')
 
     @staticmethod
     def _etendre_hebergeurs(c):
-        """Étendre l'ancienne contrainte sans perdre colonnes, index, triggers ou séquence."""
+        """Retirer la liste fermée historique sans perdre les objets SQLite."""
         sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='sites'").fetchone()[0]
-        ancien = r"CHECK\s*\(\s*hebergeur\s+IN\s*\(\s*'Siteground'\s*,\s*'Alwaysdata'\s*\)\s*\)"
-        nouveau, nombre = re.subn(ancien, "CHECK (hebergeur IN ('Siteground', 'Alwaysdata', 'Infomaniak'))", sql,
+        ancien = r"CHECK\s*\(\s*hebergeur\s+IN\s*\(\s*'Siteground'\s*,\s*'Alwaysdata'\s*(?:,\s*'Infomaniak'\s*)?\)\s*\)"
+        nouveau, nombre = re.subn(ancien, '', sql,
                                  flags=re.IGNORECASE)
         if not nombre:
+            if re.search(r'CHECK\s*\(\s*hebergeur\b', sql, re.IGNORECASE):
+                raise ValueError('Base SQLite incompatible : contrainte hébergeur personnalisée. La base est conservée.')
             return
         # Un schéma enrichi avec des références entrantes nécessite une migration dédiée.
         for table in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
@@ -178,17 +184,15 @@ class Stockage:
         return site
 
     def enregistrer_site(self, identifiant, nom, repertoire, hebergeur=None, acces_ssh=None,
-                         type_outil=..., version=...):
+                         type_outil=..., version=..., formule=...):
         if not nom.strip():
             raise ValueError('Renseignez le nom du site.')
-        if hebergeur not in (None, 'Siteground', 'Alwaysdata', 'Infomaniak'):
-            raise ValueError('Hébergeur non reconnu.')
         if acces_ssh is not None and (type(acces_ssh) not in (int, bool) or acces_ssh not in (0, 1)):
             raise ValueError('Accès SSH non reconnu.')
         with self.connexion() as c:
             config = c.execute('SELECT * FROM configuration').fetchone()
             if not config:
-                raise ValueError('Enregistrez d’abord la configuration commune dans Accueil.')
+                raise ValueError('Enregistrez d’abord les paramètres dans Zone fantôme.')
             travail = chemin_dossier(config['zone_fantome'], self.base.parent)
             blancs = chemin_dossier(config['repertoire_blanchis'], travail)
             site = self._verifier_dossiers(repertoire, travail, blancs)
@@ -207,7 +211,17 @@ class Stockage:
                                              'pas se chevaucher.')
                 if nom.strip().casefold() == autre['site'].casefold():
                     raise ValueError('Un site porte déjà ce nom.')
-            ancien = c.execute('SELECT type,version FROM sites WHERE id=?', (identifiant,)).fetchone()
+            ancien = c.execute('SELECT type,version,hebergeur,formule FROM sites WHERE id=?', (identifiant,)).fetchone()
+            hebergeurs = charger_connaissances()[1]
+            if (hebergeur is not None and hebergeur not in hebergeurs
+                    and hebergeur not in ('Siteground', 'Alwaysdata')
+                    and not (ancien and hebergeur == ancien['hebergeur'])):
+                raise ValueError('Hébergeur non reconnu.')
+            if formule is ...:
+                formule = ancien['formule'] if ancien and hebergeur == ancien['hebergeur'] else None
+            if (formule is not None and formule not in hebergeurs.get(hebergeur, ())
+                    and not (ancien and hebergeur == ancien['hebergeur'] and formule == ancien['formule'])):
+                raise ValueError('Formule non reconnue pour cet hébergeur.')
             if type_outil is ...:
                 type_outil = ancien['type'] if ancien else 'Inconnu'
             else:
@@ -217,11 +231,11 @@ class Stockage:
             else:
                 version = (version or '').strip() or 'Inconnue'
             valeurs = (nom.strip(), str(site.relative_to(travail)), config['id'], hebergeur, acces_ssh,
-                       type_outil, version)
+                       type_outil, version, formule)
             if identifiant is None:
-                return c.execute('INSERT INTO sites(site,repertoire_site_pirate,configuration_id,hebergeur,acces_ssh,type,version) '
-                                 'VALUES (?,?,?,?,?,?,?)', valeurs).lastrowid
-            if c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=?,type=?,version=? WHERE id=?',
+                return c.execute('INSERT INTO sites(site,repertoire_site_pirate,configuration_id,hebergeur,acces_ssh,type,version,formule) '
+                                 'VALUES (?,?,?,?,?,?,?,?)', valeurs).lastrowid
+            if c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=?,type=?,version=?,formule=? WHERE id=?',
                          (*valeurs, identifiant)).rowcount != 1:
                 raise ValueError('Le site à modifier n’existe plus.')
             return identifiant

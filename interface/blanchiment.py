@@ -57,7 +57,7 @@ def copier_selection(identifiant, base, lignes):
             if not destination.resolve().is_relative_to(blanchis):
                 raise ValueError('Destination hors du répertoire de blanchiment.')
             if not Path(affichee).is_absolute() or Path(affichee) != destination:
-                raise ValueError('Destination différente de la configuration commune ; actualisez les résultats.')
+                raise ValueError('Destination différente des paramètres de la zone fantôme ; actualisez les résultats.')
             if not depart.is_file():
                 raise ValueError('Fichier suspect absent ou non valide.')
             destination.parent.mkdir(parents=True, exist_ok=True)

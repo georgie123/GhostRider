@@ -24,7 +24,7 @@ Ce guide présente l'utilisation des quatre scans depuis les sources. Utiliser l
 
 ScanPur utilise la base `%LOCALAPPDATA%\GhostRider\GhostRider.db`, commune avec l'interface. Il n'utilise pas `configs/`.
 
-La base doit exister et contenir le site choisi, son dossier à analyser et son association à la configuration commune : zone fantôme et répertoire de blanchiment. L'[interface](../README.md) permet de les enregistrer et de créer la base si elle est absente. ScanPur autonome lit ces paramètres sans modifier la base.
+La base doit exister et contenir le site choisi, son dossier à analyser et son association aux paramètres de la zone fantôme et du répertoire de blanchiment. L'[interface](../README.md) permet de les enregistrer et de créer la base si elle est absente. ScanPur autonome lit ces paramètres sans modifier la base.
 
 La zone fantôme, le dossier du site et celui des fichiers blanchis doivent exister. Les deux derniers doivent être dans la zone, séparés et non imbriqués avec la sortie d'analyse. Aucune référence saine n'est nécessaire.
 
@@ -46,7 +46,9 @@ Les rapports sont produits dans `ZONE_FANTOME / (nom du dossier du site + " - Di
 
 Les sorties sont nommées **ScanPur** (sans espace), par exemple `ScanPur - Rapport Analyse.txt`. Les anciennes sorties « Scan Pur » du dossier courant sont conservées dans `_Archives sorties ScanPur` lors d’une nouvelle analyse. Les dossiers d’analyse renommés par l’utilisateur restent intacts.
 
-Le seul fichier de mise en quarantaine produit est `ScanPur - Nettoyage.ztxt`, généré en fin de scan lorsque des signaux forts ou doublons sont retenus. Ouvrir ce fichier et coller son bloc complet dans un terminal SSH Bash placé à la racine du site : vérifier la simulation, puis saisir exactement `CONFIRMER` pour déplacer les cibles en quarantaine sous `$HOME`. Aucun nettoyage n'est exécuté par ScanPur. L'ancien `ScanPur_NettoyageSuspects.sh` est retiré au renouvellement des résultats. Le script de correction `ScanPur_NettoyageHtaccess.sh` reste distinct et inchangé.
+ScanPur ne produit plus automatiquement `ScanPur - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh`, même en présence de signaux forts ou de `.htaccess` signalés. Les diagnostics, copies de suspects, rapports, classeurs et exports IOC restent disponibles. Les anciennes sorties connues sont renouvelées selon les règles habituelles du scan.
+
+Pour produire `ScanPur - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Son contenu reste inchangé : vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles en quarantaine sous `$HOME`. Le bouton de Protection est désactivé dans l'attente de sa réalisation. Aucun nettoyage ni commande SSH n'est exécuté par GhostRider. La page Analyse BDD (en test) propose seulement un choix du site ; les analyses BDD décrites ci-dessous restent autonomes.
 
 ## Joomla
 
@@ -168,7 +170,7 @@ nom du dossier du site - Diagnostics/
 └── OwnCloud/
 ```
 
-Chaque sous-répertoire contient les rapports, copies de fichiers suspects, scripts proposés et sorties IOC de son scan. Il est créé au lancement de ce scan. Les caches `Joo`, `Ls` et `Oc` désignent respectivement Joomla, LimeSurvey et OwnCloud ; leurs noms existants sont conservés pour réutiliser les index. Les caches des références saines ont aussi un fichier associé `.provenance.json` à la racine : le conserver avec l’index.
+Chaque sous-répertoire contient les rapports, copies de fichiers suspects et sorties IOC de son scan, ainsi que les scripts proposés lorsque ce moteur en produit. ScanPur ne produit plus de scripts en fin de scan ; son fichier de nettoyage est produit uniquement par le bouton de l’interface. Il est créé au lancement de ce scan. Les caches `Joo`, `Ls` et `Oc` désignent respectivement Joomla, LimeSurvey et OwnCloud ; leurs noms existants sont conservés pour réutiliser les index. Les caches des références saines ont aussi un fichier associé `.provenance.json` à la racine : le conserver avec l’index.
 
 Une relance renouvelle uniquement les sorties connues de son scan dans son sous-répertoire. Les autres scans et les anciens résultats à la racine restent en place ; aucune migration ni vidange globale n’est effectuée. Éviter les lancements simultanés d’un même scan sur une même copie. Les analyses BDD suivent aussi le suffixe commun ` - Diagnostics` ; leurs traitements et leur organisation interne restent conservés.
 
