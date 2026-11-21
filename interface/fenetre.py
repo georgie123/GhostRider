@@ -434,29 +434,27 @@ class Fenetre(QMainWindow):
         gauche.setSpacing(4)
         droite.setSpacing(4)
         edition.addLayout(details)
-        gauche.addWidget(texte("Type d'outil", 'champ'))
+        gauche.addWidget(texte('Outil', 'champ'))
         self.outils_connus, self.hebergeurs_connus = charger_connaissances()
-        self.type_outil = ListeRecherche("Type d'outil", 'Non renseigné/Non disponible', 'Inconnu')
+        self.type_outil = ListeRecherche('Outil', 'Non renseigné', 'Inconnu')
         self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom))
         gauche.addWidget(self.type_outil)
         gauche.addWidget(texte('Version', 'champ'))
-        self.version_site = ListeRecherche('Version', 'Non renseignée/Non disponible', 'Inconnue')
+        self.version_site = ListeRecherche('Version', 'Choisir un outil', 'Inconnue')
         gauche.addWidget(self.version_site)
         gauche.addStretch()
         droite.addWidget(texte('Hébergeur', 'champ'))
-        self.hebergeur = ListeRecherche('Hébergeur', 'Non renseigné/Non disponible')
+        self.hebergeur = ListeRecherche('Hébergeur', 'Non renseigné')
         self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom))
         droite.addWidget(self.hebergeur)
         droite.addWidget(texte('Formule', 'champ'))
-        self.formule_site = ListeRecherche('Formule', 'Non renseignée/Non disponible')
+        self.formule_site = ListeRecherche('Formule', 'Choisir un hébergeur')
         droite.addWidget(self.formule_site)
-        self.type_outil.editTextChanged.connect(self.actualiser_versions)
-        self.hebergeur.editTextChanged.connect(self.actualiser_formules)
+        self.type_outil.currentIndexChanged.connect(self.actualiser_versions)
+        self.hebergeur.currentIndexChanged.connect(self.actualiser_formules)
         droite.addWidget(texte('Accès SSH', 'champ'))
-        self.acces_ssh = liste_deroulante()
-        self.acces_ssh.setAccessibleName('Accès SSH')
-        for libelle, valeur in (('Non renseigné', None), ('Oui', 1), ('Non', 0)):
-            self.acces_ssh.addItem(libelle, valeur)
+        self.acces_ssh = ListeRecherche('Accès SSH', 'Non renseigné')
+        self.acces_ssh.remplacer({'Oui': 1, 'Non': 0})
         droite.addWidget(self.acces_ssh)
         droite.addStretch()
         self.enregistrer_site = QPushButton('Enregistrer la configuration')
@@ -529,12 +527,20 @@ class Fenetre(QMainWindow):
         zone = Path(config['zone_fantome'])
         blanchis = Path(config['repertoire_blanchis'])
         blanchis = blanchis if blanchis.is_absolute() else zone / blanchis
-        dossiers = [(s['id'], s['site'], Path(s['repertoire_site_pirate']) if s['repertoire_site_pirate'] else None)
-                    for s in sites]
-        dossiers = [(cle, nom, p if p is None or p.is_absolute() else zone / p) for cle, nom, p in dossiers]
-        for cle, nom, dossier in dossiers:
-            self.rappels_sites.append(ajouter(nom, 'Dossier du site :\n' + str(dossier)
-                                              if dossier is not None else 'Dossier non renseigné', cle))
+        for site in sites:
+            dossier = Path(site['repertoire_site_pirate']) if site['repertoire_site_pirate'] else None
+            if dossier is not None and not dossier.is_absolute():
+                dossier = zone / dossier
+            lignes = ['Dossier du site :\n' + str(dossier) if dossier is not None else 'Dossier non renseigné']
+            for cle, libelle, absence in (('type', 'Outil', 'Inconnu'), ('version', 'Version', 'Inconnue'),
+                                         ('hebergeur', 'Hébergeur', None), ('formule', 'Formule', None)):
+                valeur = site.get(cle)
+                if valeur is not None and str(valeur).strip() and valeur != absence:
+                    lignes.append(libelle + ' : ' + str(valeur))
+            ssh = site.get('acces_ssh')
+            if ssh in (0, 1):
+                lignes.append('Accès SSH : ' + ('Oui' if ssh == 1 else 'Non'))
+            self.rappels_sites.append(ajouter(site['site'], '\n'.join(lignes), site['id']))
         if not sites:
             ajouter('Sites', 'Aucun site enregistré.')
         self.disposer_rappels()
@@ -883,12 +889,17 @@ class Fenetre(QMainWindow):
         self.defilements[index].verticalScrollBar().setValue(0)
         QTimer.singleShot(0, self, lambda: self.defilements[index].verticalScrollBar().setValue(0))
 
-    def charger(self, selection=None):
+    def charger(self, selection=...):
+        # Sans sélection explicite : défaut au premier chargement, puis
+        # conservation du formulaire courant, y compris une nouvelle saisie.
+        conserver_formulaire = selection is ... and self.liste_sites.count() > 0
         config = self.stockage.configuration()
         if config:
             self.zone.setText(config['zone_fantome'])
             self.blanchis.setText(config['repertoire_blanchis'])
         sites = self.stockage.sites()
+        if selection is ...:
+            selection = self.site_id if conserver_formulaire else max((s['id'] for s in sites), default=None)
         ancien_analyse = self.site_analyses.currentData()
         self.site_analyses.blockSignals(True)
         self.site_analyses.clear()
@@ -937,7 +948,8 @@ class Fenetre(QMainWindow):
         self.liste_sites.blockSignals(False)
         if ancien is not None:
             self.site_execution.setCurrentIndex(max(0, self.site_execution.findData(ancien)))
-        self.selection_site()
+        if not conserver_formulaire or self.liste_sites.currentData() != self.site_id:
+            self.selection_site()
         self.actualiser_rappels(config, sites)
         self.actualiser_actions()
 
@@ -974,7 +986,8 @@ class Fenetre(QMainWindow):
         site = next((s for s in self.stockage.sites() if s['id'] == self.site_id), None)
         self.nom_site.setText(site['site'] if site else '')
         self.dossier_site.setText(site['repertoire_site_pirate'] or '' if site else '')
-        self.acces_ssh.setCurrentIndex(max(0, self.acces_ssh.findData(site.get('acces_ssh') if site else None)))
+        ssh = site.get('acces_ssh') if site else None
+        self.acces_ssh.remplacer({'Oui': 1, 'Non': 0}, ssh)
         site = site or {}
         self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom), site.get('type'))
         self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom), site.get('hebergeur'))
@@ -984,9 +997,13 @@ class Fenetre(QMainWindow):
         self.formule_site.remplacer(self.hebergeurs_connus.get(self.hebergeur.currentData(), ()), site.get('formule'))
 
     def actualiser_versions(self, *_):
+        self.version_site.lineEdit().setPlaceholderText(
+            'Non renseignée' if self.type_outil.currentIndex() >= 0 else 'Choisir un outil')
         self.version_site.remplacer(self.outils_connus.get(self.type_outil.currentData(), ()))
 
     def actualiser_formules(self, *_):
+        self.formule_site.lineEdit().setPlaceholderText(
+            'Non renseignée' if self.hebergeur.currentIndex() >= 0 else 'Choisir un hébergeur')
         self.formule_site.remplacer(self.hebergeurs_connus.get(self.hebergeur.currentData(), ()))
 
     def nouveau_site(self):
@@ -997,7 +1014,7 @@ class Fenetre(QMainWindow):
     def sauver_configuration(self):
         try:
             self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
-            self.charger(self.site_id)
+            self.charger()
             self.message(0, "Zone fantôme enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>.", riche=True)
         except Exception as erreur:
             self.message(0, str(erreur), True)
@@ -1005,7 +1022,7 @@ class Fenetre(QMainWindow):
     def sauver_site(self):
         try:
             identifiant = self.stockage.enregistrer_site(self.site_id, self.nom_site.text(), self.dossier_site.text(),
-                                                       self.hebergeur.valeur(), self.acces_ssh.currentData(),
+                                                       self.hebergeur.valeur(), self.acces_ssh.valeur(),
                                                        self.type_outil.valeur(), self.version_site.valeur(),
                                                        formule=self.formule_site.valeur())
             self.charger(identifiant)
