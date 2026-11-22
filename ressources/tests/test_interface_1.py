@@ -28,6 +28,11 @@ REPERTOIRE_LOCAL = Path(r"C:\Users\georg\_Zone fantôme")
 REPERTOIRE_DISTANT = "/sites"
 REPERTOIRE_A_SELECTIONNER = "_Site de test"
 REPERTOIRE_DIAGNOSTICS = "_Site de test - Diagnostics"
+FICHIERS_A_BLANCHIR = (
+    "language/fr-FR/common_helper.php",
+    "templates/system/SurveyIndex.php",
+    "tmp/_statistics_view_scripts.php",
+)
 DELAI_SUPPRESSION = 5 * 60
 INTERVALLE_SUPPRESSION = 5
 DELAI_TRANSFERT = 12 * 60 * 60
@@ -51,6 +56,160 @@ def ghostrider_est_ouvert():
     )
     return any(ligne and ligne[0].casefold() == "ghostrider.exe"
                for ligne in csv.reader(resultat.stdout.splitlines()))
+
+
+def nom_executable_processus(identifiant):
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    ouvrir = kernel32.OpenProcess
+    ouvrir.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    ouvrir.restype = wintypes.HANDLE
+    lire = kernel32.QueryFullProcessImageNameW
+    lire.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                     ctypes.POINTER(wintypes.DWORD)]
+    lire.restype = wintypes.BOOL
+    fermer = kernel32.CloseHandle
+    fermer.argtypes = [wintypes.HANDLE]
+    fermer.restype = wintypes.BOOL
+    handle = ouvrir(0x1000, False, identifiant)
+    if not handle:
+        return ""
+    try:
+        chemin = ctypes.create_unicode_buffer(32768)
+        longueur = wintypes.DWORD(len(chemin))
+        if lire(handle, 0, chemin, ctypes.byref(longueur)):
+            return Path(chemin.value).name.casefold()
+        return ""
+    finally:
+        fermer(handle)
+
+
+def cliquer_controle_interface(fenetre, libelle):
+    correspondances = [
+        controle for controle in fenetre.descendants()
+        if controle.window_text().strip() == libelle and controle.is_visible()
+    ]
+    boutons = [controle for controle in correspondances
+               if controle.element_info.control_type == "Button"]
+    candidats = boutons or correspondances
+    if not candidats:
+        raise RuntimeError(f"Contrôle GhostRider introuvable : {libelle}")
+    candidats[0].click_input()
+
+
+def surveiller_fin_scan(fenetre):
+    afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
+    debut = time.monotonic()
+    prochaine_information = debut + 30
+    demarre = False
+    while True:
+        if not fenetre.exists(timeout=0):
+            raise RuntimeError("GhostRider a été fermé avant la confirmation de fin du scan.")
+        textes = {controle.window_text().strip() for controle in fenetre.descendants()
+                  if controle.is_visible()}
+        erreurs = [texte for texte in textes if texte.startswith((
+            "Scan interrompu ou en erreur", "Impossible de démarrer le scan",
+            "Le scan n’a pas terminé correctement",
+        ))]
+        if erreurs:
+            raise RuntimeError("GhostRider signale un échec du scan. " + " ".join(sorted(erreurs)))
+        if ("Le scan est terminé. Consultez les messages et les rapports générés." in textes
+                and "Scan terminé." in textes):
+            afficher("Le scan est terminé. Fin confirmée dans GhostRider.", "green")
+            return
+        demarre = demarre or any(texte.startswith("Scan en cours :") for texte in textes)
+        maintenant = time.monotonic()
+        if not demarre and maintenant - debut >= 60:
+            raise RuntimeError("Le démarrage du scan n’a pas été confirmé après une minute. "
+                               "Consultez le message affiché dans la page Scan.")
+        if maintenant >= prochaine_information:
+            afficher(f"Attente de la fin du scan : {int(maintenant - debut)} secondes écoulées…")
+            prochaine_information = maintenant + 30
+        time.sleep(2)
+
+
+def afficher_fichiers_suspects_visibles(fenetre):
+    nom_tableau = "Gestion des fichiers suspects — sélection pour blanchiment"
+    limite = time.monotonic() + 30
+    while time.monotonic() < limite:
+        tableaux = [controle for controle in fenetre.descendants()
+                    if controle.window_text().strip() == nom_tableau and controle.is_visible()]
+        if tableaux:
+            tableau = tableaux[0]
+            try:
+                fichiers = []
+                for ligne in range(tableau.item_count()):
+                    cellule = tableau.cell(ligne, 1)
+                    nom = cellule.window_text().strip()
+                    if not nom:
+                        nom = " ".join(texte.window_text().strip()
+                                       for texte in cellule.descendants() if texte.window_text().strip())
+                    fichiers.append(nom)
+            except (AttributeError, IndexError, ValueError) as erreur:
+                raise RuntimeError("Lecture du tableau Gestion des fichiers suspects impossible.") from erreur
+            afficher(f"Gestion des fichiers suspects — {len(fichiers)} fichier(s) sur la page affichée :")
+            for nom in fichiers:
+                print(nom, flush=True)
+            racine_site = (REPERTOIRE_LOCAL / REPERTOIRE_A_SELECTIONNER).as_posix().rstrip("/") + "/"
+            chemins = []
+            for nom in fichiers:
+                chemin = nom.strip().replace("\\", "/")
+                if chemin.casefold().startswith(racine_site.casefold()):
+                    chemin = chemin[len(racine_site):]
+                chemins.append(chemin.removeprefix("./"))
+            temoins = {
+                "66dbb0975findex.php",
+                "media/plg_editors_tinymce/js/btEFq.php",
+                "language/fr-FR/common_helper.php",
+                "templates/system/SurveyIndex.php",
+                "tmp/_statistics_view_scripts.php",
+            }
+            if len(chemins) == len(temoins) and set(chemins) == temoins:
+                afficher("Les cinq fichiers témoins sont présents, et eux seuls.", "green")
+                return tableau, {chemin: ligne for ligne, chemin in enumerate(chemins)}
+            else:
+                manquants = sorted(temoins - set(chemins))
+                autres = sorted(set(chemins) - temoins)
+                afficher(f"Fichiers témoins non conformes. Manquants : {manquants or 'aucun'} ; "
+                         f"autres lignes : {autres or 'aucune'}.", "red")
+                raise SystemExit(1)
+        time.sleep(0.5)
+    raise RuntimeError("Le tableau Gestion des fichiers suspects est introuvable dans Diagnostics.")
+
+
+def verifier_selection_blanchiment(tableau, lignes_fichiers):
+    coches = set()
+    for chemin, ligne in lignes_fichiers.items():
+        etat = tableau.cell(ligne, 0).iface_toggle.CurrentToggleState
+        if etat == 1:
+            coches.add(chemin)
+        elif etat != 0:
+            raise RuntimeError(f"État de la case Blanchir indéterminé pour {chemin}.")
+    if coches != set(FICHIERS_A_BLANCHIR):
+        raise RuntimeError("Les cases cochées ne correspondent pas aux trois fichiers témoins à blanchir.")
+
+
+def attendre_fin_blanchiment(fenetre):
+    afficher("Attente de la fin de la copie au blanchiment…")
+    limite = time.monotonic() + 300
+    while time.monotonic() < limite:
+        if not fenetre.exists(timeout=0):
+            raise RuntimeError("GhostRider a été fermé pendant le blanchiment.")
+        for controle in fenetre.descendants():
+            texte = controle.window_text().strip()
+            if controle.is_visible() and re.match(r"^\d+ fichier\(s\) copié\(s\) au blanchiment\.", texte):
+                if texte != "3 fichier(s) copié(s) au blanchiment.":
+                    raise RuntimeError("Blanchiment incomplet ou en erreur. " + texte)
+                return
+        time.sleep(0.5)
+    raise RuntimeError("La fin du blanchiment n’a pas été confirmée après cinq minutes.")
+
+
+def verifier_fichiers_blanchis(dossier):
+    manquants = [chemin for chemin in FICHIERS_A_BLANCHIR if not (dossier / chemin).is_file()]
+    if manquants:
+        afficher("Blanchiment non conforme. Fichiers absents : " + ", ".join(manquants), "red")
+        raise SystemExit(1)
+    afficher("Les trois fichiers témoins sont présents dans _Fichiers blanchis.", "green")
 
 
 def fermer_ghostrider():
@@ -112,6 +271,40 @@ def centrer_explorateur(fenetre, ecran):
                           win32con.SWP_NOZORDER | win32con.SWP_NOACTIVATE)
 
 
+def mettre_fichiers_blanchis_a_la_corbeille():
+    import pythoncom
+    from win32com.shell import shell, shellcon
+
+    zone = REPERTOIRE_LOCAL.resolve(strict=True)
+    cible = REPERTOIRE_LOCAL / "_Fichiers blanchis"
+    if cible.resolve(strict=True) != zone / "_Fichiers blanchis":
+        raise ValueError("Mise à la corbeille refusée : le dossier de blanchiment pointe ailleurs.")
+    chemins = list(cible.iterdir())
+    if not chemins:
+        afficher("Le dossier _Fichiers blanchis est déjà vide.", "green")
+        return
+    afficher(f"Mise à la corbeille de {len(chemins)} élément(s) de {cible}…", "yellow")
+    pythoncom.CoInitialize()
+    try:
+        operation = pythoncom.CoCreateInstance(
+            shell.CLSID_FileOperation, None, pythoncom.CLSCTX_INPROC_SERVER,
+            shell.IID_IFileOperation,
+        )
+        # FOFX_RECYCLEONDELETE demande explicitement la corbeille (Windows 8 et suivants).
+        operation.SetOperationFlags(shellcon.FOF_NO_UI | shellcon.FOFX_EARLYFAILURE | 0x00080000)
+        for chemin in chemins:
+            element = shell.SHCreateItemFromParsingName(str(chemin.absolute()), None, shell.IID_IShellItem)
+            operation.DeleteItem(element, None)
+        operation.PerformOperations()
+        if operation.GetAnyOperationsAborted():
+            raise RuntimeError("Mise à la corbeille interrompue. Vérifiez les éléments restants.")
+    finally:
+        pythoncom.CoUninitialize()
+    if any(cible.iterdir()):
+        raise RuntimeError("Des éléments restent dans _Fichiers blanchis après la mise à la corbeille.")
+    afficher("Contenu mis à la corbeille. Le dossier _Fichiers blanchis est vide.", "green")
+
+
 def ouvrir_zone_dans_explorateur(ecran):
     from win32com.client import Dispatch
 
@@ -129,7 +322,7 @@ def ouvrir_zone_dans_explorateur(ecran):
     fenetre = attendre_vue_explorateur(shell.Windows, REPERTOIRE_LOCAL, selection=selection)
     centrer_explorateur(fenetre, ecran)
     if selection is None:
-        return
+        return fenetre
     pause()
     afficher(f"Ouverture de {cible.name}…")
     fenetre.Navigate2(str(cible))
@@ -144,24 +337,10 @@ def ouvrir_zone_dans_explorateur(ecran):
     if vue.SelectedItems().Count != elements.Count:
         raise RuntimeError(f"La sélection du contenu de {cible} est incomplète.")
     afficher(f"{cible.name} : {elements.Count} élément(s) sélectionné(s).", "green")
-    if elements.Count:
-        afficher("Envoi de la demande de suppression du contenu sélectionné…", "yellow")
-        import win32gui
-        win32gui.SetForegroundWindow(fenetre.HWND)
-        fenetre.Document.SelectItem(vue.SelectedItems().Item(0), 0x10)
-        from pywinauto.keyboard import send_keys
-        send_keys("{DELETE}")
-        afficher("Confirmez la mise à la corbeille dans l’Explorateur Windows.", "yellow")
-        limite = time.monotonic() + 300
-        while time.monotonic() < limite:
-            try:
-                if not fenetre.Document.SelectedItems().Count and not fenetre.Busy:
-                    break
-            except AttributeError:
-                pass
-            time.sleep(0.5)
-        else:
-            raise RuntimeError("La suppression des fichiers blanchis n’a pas été confirmée.")
+    pause()
+    mettre_fichiers_blanchis_a_la_corbeille()
+    fenetre.Refresh()
+    return fenetre
 
 
 def dimensions_physiques(user32, nom_ecran):
@@ -349,6 +528,23 @@ def maximiser_filezilla_sur_ecran(fenetre, ecran):
     fenetre.maximize()
     if not deja_maximisee_sur_ecran():
         raise RuntimeError("FileZilla n’a pas pu être maximisé sur l’écran choisi.")
+
+
+def maximiser_ghostrider_sur_ecran(fenetre, ecran):
+    gauche, haut, droite, bas = ecran["rectangle"]
+    rect = fenetre.rectangle()
+    centre_x = (rect.left + rect.right) // 2
+    centre_y = (rect.top + rect.bottom) // 2
+    if fenetre.is_maximized() and gauche <= centre_x < droite and haut <= centre_y < bas:
+        return
+    placer_fenetre_sur_ecran(fenetre, ecran)
+    afficher(f"Maximisation de GhostRider sur l’écran {ecran['nom']}…")
+    fenetre.maximize()
+    rect = fenetre.rectangle()
+    centre_x = (rect.left + rect.right) // 2
+    centre_y = (rect.top + rect.bottom) // 2
+    if not fenetre.is_maximized() or not (gauche <= centre_x < droite and haut <= centre_y < bas):
+        raise RuntimeError("GhostRider n’a pas pu être maximisé sur l’écran choisi.")
 
 
 def assurer_ecran_automatisation():
@@ -613,11 +809,7 @@ def proposer_suppression(fenetre, champ_distant, liste_distante):
     verifier_cible_suppression(fenetre, champ_distant, liste_distante)
     afficher("Envoi de la demande de suppression de /sites/_Site de test…", "yellow")
     liste_distante.type_keys("{DELETE}")
-    afficher(
-        "Demande envoyée à FileZilla. Si FileZilla affiche sa propre confirmation, "
-        "validez-la ou annulez-la manuellement.",
-        "yellow",
-    )
+    afficher("Validez ou annulez manuellement la confirmation de suppression FileZilla.", "yellow")
 
 
 def attendre_suppression_distante(fenetre, champ_distant):
@@ -890,36 +1082,122 @@ def main():
         ) from None
 
     APPLICATION_AUTOMATISATION = None
-    ouvrir_zone_dans_explorateur(ECRAN_AUTOMATISATION)
+    explorateur = ouvrir_zone_dans_explorateur(ECRAN_AUTOMATISATION)
     pause()
     if not EXECUTABLE_GHOSTRIDER.is_file():
         raise FileNotFoundError(f"Exécutable GhostRider introuvable : {EXECUTABLE_GHOSTRIDER}")
     afficher(f"Ouverture de {EXECUTABLE_GHOSTRIDER}…")
-    processus_ghostrider = subprocess.Popen([str(EXECUTABLE_GHOSTRIDER)])
+    subprocess.Popen([str(EXECUTABLE_GHOSTRIDER)])
     from pywinauto import Application
     afficher("Attente de l’ouverture de GhostRider…")
-    application_ghostrider = Application(backend="uia").connect(
-        process=processus_ghostrider.pid, timeout=60,
+    from pywinauto import Desktop
+    limite = time.monotonic() + 60
+    fenetres_ghostrider = []
+    while time.monotonic() < limite:
+        fenetres_ghostrider = [
+            fenetre for fenetre in Desktop(backend="uia").windows()
+            if fenetre.window_text() == "GhostRider" and fenetre.is_visible()
+            and fenetre.is_enabled()
+            and nom_executable_processus(fenetre.process_id()) == "ghostrider.exe"
+        ]
+        if fenetres_ghostrider:
+            break
+        time.sleep(0.5)
+    if not fenetres_ghostrider:
+        raise TimeoutError("La fenêtre principale GhostRider n’est pas apparue.")
+    fenetres_ghostrider.sort(
+        key=lambda fenetre: fenetre.rectangle().width() * fenetre.rectangle().height(),
+        reverse=True,
     )
-    fenetre_ghostrider = application_ghostrider.window(title_re=r".*GhostRider.*")
-    fenetre_ghostrider.wait("visible enabled", timeout=60)
-    fenetre_ghostrider.wait("ready", timeout=30)
+    fenetre_ghostrider = fenetres_ghostrider[0]
+    application_ghostrider = Application(backend="uia").connect(
+        handle=fenetre_ghostrider.handle,
+    )
+    fenetre_ghostrider = application_ghostrider.window(handle=fenetre_ghostrider.handle)
+    # Le déplacement est fourni par le contrôle Win32 de cette même fenêtre.
+    application_placement = Application(backend="win32").connect(handle=fenetre_ghostrider.handle)
+    fenetre_placement = application_placement.window(handle=fenetre_ghostrider.handle)
+    maximiser_ghostrider_sur_ecran(fenetre_placement, ECRAN_AUTOMATISATION)
     pause()
-    fenetre_ghostrider.child_window(title="Zone fantôme", control_type="Button").click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Zone fantôme")
     pause()
-    fenetre_ghostrider.child_window(
-        title="Enregistrer la zone fantôme", control_type="Button",
-    ).click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Enregistrer la zone fantôme")
     pause()
-    fenetre_ghostrider.child_window(title="Sites", control_type="Button").click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Sites")
     pause()
-    fenetre_ghostrider.child_window(
-        title="Enregistrer la configuration", control_type="Button",
-    ).click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Enregistrer la configuration")
     pause()
-    fenetre_ghostrider.child_window(title="Scan", control_type="Button").click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Scan")
     pause()
-    fenetre_ghostrider.child_window(title="Lancer le scan", control_type="Button").click_input()
+    cliquer_controle_interface(fenetre_ghostrider, "Lancer le scan")
+    surveiller_fin_scan(fenetre_ghostrider)
+    pause()
+    afficher("Retour au premier plan de l’Explorateur Windows…")
+    application_explorateur = Application(backend="win32").connect(handle=explorateur.HWND)
+    fenetre_explorateur = application_explorateur.window(handle=explorateur.HWND)
+    centrer_explorateur(explorateur, ECRAN_AUTOMATISATION)
+    fenetre_explorateur.set_focus()
+    pause()
+    afficher(f"Retour dans {REPERTOIRE_LOCAL}…")
+    explorateur.Navigate2(str(REPERTOIRE_LOCAL))
+    attendre_vue_explorateur(lambda: [explorateur], REPERTOIRE_LOCAL)
+    pause()
+    dossier_diagnostics = REPERTOIRE_LOCAL / REPERTOIRE_DIAGNOSTICS
+    if not dossier_diagnostics.is_dir():
+        raise FileNotFoundError(f"Le dossier Diagnostics est introuvable : {dossier_diagnostics}")
+    afficher(f"Ouverture de {dossier_diagnostics} dans l’Explorateur…")
+    explorateur.Navigate2(str(dossier_diagnostics))
+    attendre_vue_explorateur(lambda: [explorateur], dossier_diagnostics)
+    pause()
+    dossier_scanpur = dossier_diagnostics / "ScanPur"
+    if not dossier_scanpur.is_dir():
+        raise FileNotFoundError(f"Le dossier ScanPur est introuvable : {dossier_scanpur}")
+    afficher(f"Ouverture de {dossier_scanpur} dans l’Explorateur…")
+    explorateur.Navigate2(str(dossier_scanpur))
+    attendre_vue_explorateur(lambda: [explorateur], dossier_scanpur)
+    pause()
+    fenetre_ghostrider.set_focus()
+    cliquer_controle_interface(fenetre_ghostrider, "Diagnostics")
+    pause()
+    tableau, lignes_fichiers = afficher_fichiers_suspects_visibles(fenetre_ghostrider)
+    pause()
+    for nombre, chemin in enumerate(FICHIERS_A_BLANCHIR, start=1):
+        afficher(f"Cocher Blanchir pour {chemin}…")
+        tableau.cell(lignes_fichiers[chemin], 0).click_input()
+        attendu = f"5 ligne(s) - {nombre} sélectionnée(s) pour blanchiment."
+        limite = time.monotonic() + 10
+        while time.monotonic() < limite:
+            if any(controle.window_text().strip() == attendu
+                   for controle in fenetre_ghostrider.descendants() if controle.is_visible()):
+                break
+            time.sleep(0.2)
+        else:
+            raise RuntimeError(f"La case Blanchir de {chemin} n’a pas été confirmée.")
+        pause()
+    if not any(controle.window_text().strip() == "5 ligne(s) - 3 sélectionnée(s) pour blanchiment."
+               for controle in fenetre_ghostrider.descendants() if controle.is_visible()):
+        raise RuntimeError("La sélection des trois fichiers à blanchir a changé.")
+    verifier_selection_blanchiment(tableau, lignes_fichiers)
+    afficher("Envoi des trois fichiers témoins au blanchiment…")
+    cliquer_controle_interface(fenetre_ghostrider, "Envoyer au blanchiment")
+    confirmation = application_ghostrider.window(title="Envoyer au blanchiment", visible_only=True)
+    confirmation.wait("visible enabled", timeout=30)
+    pause()
+    verifier_selection_blanchiment(tableau, lignes_fichiers)
+    cliquer_controle_interface(confirmation, "Envoyer au blanchiment")
+    attendre_fin_blanchiment(fenetre_ghostrider)
+    pause()
+    afficher("Retour à _Fichiers blanchis dans l’Explorateur Windows…")
+    centrer_explorateur(explorateur, ECRAN_AUTOMATISATION)
+    fenetre_explorateur.set_focus()
+    pause()
+    dossier_blanchis = REPERTOIRE_LOCAL / "_Fichiers blanchis"
+    explorateur.Navigate2(str(dossier_blanchis))
+    attendre_vue_explorateur(lambda: [explorateur], dossier_blanchis)
+    verifier_fichiers_blanchis(dossier_blanchis)
+    pause()
+    fenetre_ghostrider.set_focus()
+    pause()
     afficher("Fin des manipulations automatisées.", "green")
 
 
