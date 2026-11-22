@@ -158,13 +158,28 @@ class ModelePagine(QAbstractTableModel):
         return list(dict.fromkeys(tuple(ligne) for ligne in self.originales if tuple(ligne) in self.coches))
 
     def cocher_page_visible(self):
+        self._modifier_page_visible(decocher=False)
+
+    def _cles_page_visible(self):
+        debut = self.page * self.taille_page
+        return {tuple(ligne) for ligne in self.lignes[debut:debut + self.rowCount()]}
+
+    def page_visible_cochee(self):
+        return bool(self.rowCount()) and self._cles_page_visible() <= self.coches
+
+    def basculer_page_visible(self):
+        self._modifier_page_visible(decocher=self.page_visible_cochee())
+
+    def _modifier_page_visible(self, decocher):
         if not self.cochable or not self.rowCount():
             return
-        # Figer la page avant de retrier : le tri sur les cases peut déplacer les lignes.
-        debut = self.page * self.taille_page
-        visibles = self.lignes[debut:debut + self.rowCount()]
+        # Le tri sur les cases peut déplacer ces lignes après la modification.
+        visibles = self._cles_page_visible()
         self.beginResetModel()
-        self.coches.update(tuple(ligne) for ligne in visibles)
+        if decocher:
+            self.coches.difference_update(visibles)
+        else:
+            self.coches.update(visibles)
         if self.colonne_tri == 0:
             self._ordonner()
         self.endResetModel()
@@ -195,10 +210,9 @@ class TableauPagine(QFrame):
         self.modele = ModelePagine(colonnes, self, cochable)
         if cochable:
             selection = QHBoxLayout()
-            self.tout_cocher = QPushButton('Cocher toutes les cases visibles')
-            self.tout_cocher.setToolTip('Cocher uniquement les lignes de la page affichée de ce tableau.')
-            self.tout_cocher.setAccessibleName(titre + ' — cocher la page affichée')
-            self.tout_cocher.clicked.connect(self.modele.cocher_page_visible)
+            self.titre_selection = titre
+            self.tout_cocher = QPushButton()
+            self.tout_cocher.clicked.connect(self.modele.basculer_page_visible)
             selection.addWidget(self.tout_cocher)
             selection.addStretch()
             disposition.addLayout(selection)
@@ -283,6 +297,10 @@ class TableauPagine(QFrame):
     def actualiser(self):
         modele = self.modele
         if modele.cochable:
+            action = 'Décocher' if modele.page_visible_cochee() else 'Cocher'
+            self.tout_cocher.setText(action + ' toutes les cases visibles')
+            self.tout_cocher.setToolTip(action + ' uniquement les lignes de la page affichée de ce tableau.')
+            self.tout_cocher.setAccessibleName(self.titre_selection + ' — ' + action.lower() + ' la page affichée')
             self.tout_cocher.setEnabled(bool(modele.rowCount()))
             if modele.lignes and self.etat.objectName() != 'erreur':
                 self.etat.setText(f'{len(modele.lignes)} ligne(s) - {len(modele.selection())} sélectionnée(s) pour {self.contexte_selection}.')

@@ -277,7 +277,7 @@ class Fenetre(QMainWindow):
         stockage.addWidget(self.libelle_stockage)
         stockage.addWidget(self.stockage_navigation)
         gauche.addLayout(stockage)
-        gauche.addWidget(texte('Version 1.3', 'aide'))
+        gauche.addWidget(texte('Version 1.4', 'aide'))
         self.lien_auteur = texte('<a href="https://hg-map.fr/" style="color: #666666;">Site de l\'auteur</a>', 'auteur')
         self.lien_auteur.setTextFormat(Qt.TextFormat.RichText)
         self.lien_auteur.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
@@ -589,7 +589,7 @@ class Fenetre(QMainWindow):
         page = self.page('Nettoyages' if nettoyage else 'Diagnostics')
         if nettoyage:
             page.addWidget(encart_avertissement('Grands principes',
-                "Actuellement aucun nettoyage automatique ni en production ni en zone fantôme n'est prévu. "
+                "Aucun nettoyage automatique ni en production ni en zone fantôme n'aura lieu. "
                 "Un script SSH de nettoyage sera produit mais un utilisateur humain devra l'exécuter manuellement."))
         selection = self.carte(page, 'Résultats')
         ligne = QHBoxLayout()
@@ -609,6 +609,7 @@ class Fenetre(QMainWindow):
         if nettoyage:
             vue.gestion.contexte_selection = 'production du script de nettoyage'
             vue.gestion.modele.colonnes = ('Nettoyer',) + tuple(COLONNES)
+            vue.gestion.vue.hideColumn(vue.gestion.modele.colonnes.index('Chemin destination blanchiment'))
             vue.gestion.vue.setAccessibleName('Gestion des fichiers infectieux — sélection pour nettoyage')
         vue.action = QPushButton('Produire le script de nettoyage' if nettoyage else 'Envoyer au blanchiment')
         vue.action.setObjectName('nettoyer' if nettoyage else 'principal')
@@ -862,10 +863,13 @@ class Fenetre(QMainWindow):
         self.actualiser_analyses()
         self.actualiser_vue(self.nettoyages)
         self.actualiser_actions()
-        bilan = str(resultat['copies']) + ' fichier(s) copié(s) au blanchiment.'
-        if resultat['erreurs']:
-            bilan += '\n' + str(len(resultat['erreurs'])) + ' échec(s) :\n' + '\n'.join(resultat['erreurs'])
-        self.message(3, bilan, bool(resultat['erreurs']))
+        bilan = (f"{resultat['copies']} fichier(s) envoyé(s) au blanchiment. "
+                 "Vous pouvez générer un script de nettoyage ciblé dans l'onglet <b>Nettoyages</b>.")
+        erreurs = resultat['erreurs']
+        if erreurs:
+            bilan += f'<br>{len(erreurs)} échec(s) :<br>'
+            bilan += '<br>'.join(escape(erreur).replace('\n', '<br>') for erreur in erreurs)
+        self.message(3, bilan, bool(erreurs), riche=True)
 
     def afficher(self, index):
         self.pages.setCurrentIndex(index)
@@ -1109,8 +1113,9 @@ class Fenetre(QMainWindow):
             processus.deleteLater()
         reussi = code == 0 and statut == QProcess.ExitStatus.NormalExit
         self.etat.setText('Scan terminé.' if reussi else 'Scan interrompu ou en erreur (code ' + str(code) + ').')
-        self.message(2, 'Le scan est terminé. Consultez les messages et les rapports générés.' if reussi
-                     else 'Le scan n’a pas terminé correctement. Consultez les messages et le journal.', not reussi)
+        self.message(2, "Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>." if reussi
+                     else 'Le scan n’a pas terminé correctement. Consultez les messages et le journal.',
+                     not reussi, riche=reussi)
         self.actualiser_actions()
 
         self.actualiser_analyses()

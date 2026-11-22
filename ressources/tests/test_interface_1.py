@@ -98,13 +98,14 @@ def cliquer_controle_interface(fenetre, libelle):
 
 def surveiller_fin_scan(fenetre):
     afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
+    confirmation = "Le scan est terminé. Gérez les fichiers suspects dans l'onglet Diagnostics."
     debut = time.monotonic()
     prochaine_information = debut + 30
     demarre = False
     while True:
         if not fenetre.exists(timeout=0):
             raise RuntimeError("GhostRider a été fermé avant la confirmation de fin du scan.")
-        textes = {controle.window_text().strip() for controle in fenetre.descendants()
+        textes = {" ".join(controle.window_text().split()) for controle in fenetre.descendants()
                   if controle.is_visible()}
         erreurs = [texte for texte in textes if texte.startswith((
             "Scan interrompu ou en erreur", "Impossible de démarrer le scan",
@@ -112,8 +113,7 @@ def surveiller_fin_scan(fenetre):
         ))]
         if erreurs:
             raise RuntimeError("GhostRider signale un échec du scan. " + " ".join(sorted(erreurs)))
-        if ("Le scan est terminé. Consultez les messages et les rapports générés." in textes
-                and "Scan terminé." in textes):
+        if confirmation in textes and "Scan terminé." in textes:
             afficher("Le scan est terminé. Fin confirmée dans GhostRider.", "green")
             return
         demarre = demarre or any(texte.startswith("Scan en cours :") for texte in textes)
@@ -190,14 +190,18 @@ def verifier_selection_blanchiment(tableau, lignes_fichiers):
 
 def attendre_fin_blanchiment(fenetre):
     afficher("Attente de la fin de la copie au blanchiment…")
+    confirmation = (
+        f"{len(FICHIERS_A_BLANCHIR)} fichier(s) envoyé(s) au blanchiment. "
+        "Vous pouvez générer un script de nettoyage ciblé dans l'onglet Nettoyages."
+    )
     limite = time.monotonic() + 300
     while time.monotonic() < limite:
         if not fenetre.exists(timeout=0):
             raise RuntimeError("GhostRider a été fermé pendant le blanchiment.")
         for controle in fenetre.descendants():
-            texte = controle.window_text().strip()
-            if controle.is_visible() and re.match(r"^\d+ fichier\(s\) copié\(s\) au blanchiment\.", texte):
-                if texte != "3 fichier(s) copié(s) au blanchiment.":
+            texte = " ".join(controle.window_text().split())
+            if controle.is_visible() and re.match(r"^\d+ fichier\(s\) envoyé\(s\) au blanchiment\.", texte):
+                if texte != confirmation:
                     raise RuntimeError("Blanchiment incomplet ou en erreur. " + texte)
                 return
         time.sleep(0.5)
