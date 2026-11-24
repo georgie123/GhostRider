@@ -2,6 +2,8 @@
 
 Cette documentation présente l’organisation technique du projet et les principaux traitements des quatre moteurs. Elle est enrichie au fil des évolutions. Les procédures utilisateur se trouvent dans le [guide de l'interface](../README.md) et le [guide autonome](MODE_AUTONOME.md).
 
+Les idées et développements futurs validés par l’utilisateur sont suivis dans la section [Développements prévus](../README.md#développements-prévus). Les entrées y sont retirées dès leur réalisation. Pour éviter les doublons, renvoyer à cette section depuis la documentation technique.
+
 ## Sommaire
 
 - [ScanPur](#scanpur)
@@ -24,21 +26,21 @@ Cette documentation présente l’organisation technique du projet et les princi
   - [Outils web](#outils-web)
   - [Hébergeurs](#hébergeurs)
   - [Alimentation](#alimentation)
-- [Annexe : organisation des sorties des scans](#annexe--organisation-des-sorties-des-scans)
-- [Annexe : qualification des alertes et copies](#annexe--qualification-des-alertes-et-copies)
+- [Annexes](#annexes)
+  - [Organisation des sorties des scans](#organisation-des-sorties-des-scans)
   - [Qualification des alertes et copies](#qualification-des-alertes-et-copies)
-- [Annexe : chaîne comparative des scans CMS](#annexe--chaîne-comparative-des-scans-cms)
-- [Annexe : caches et blanchiment du moteur](#annexe--caches-et-blanchiment-du-moteur)
-  - [Cache des empreintes du site analysé](#cache-des-empreintes-du-site-analysé)
-  - [Index de la référence saine](#index-de-la-référence-saine)
-  - [Blanchiment par contenu](#blanchiment-par-contenu)
-- [Annexe : sorties et scripts générés](#annexe--sorties-et-scripts-générés)
-  - [Contrats des sorties](#contrats-des-sorties)
-  - [Analyses complémentaires des CMS](#analyses-complémentaires-des-cms)
-  - [Scripts SSH et décisions de nettoyage](#scripts-ssh-et-décisions-de-nettoyage)
-- [Annexe : erreurs, interruptions et limites](#annexe--erreurs-interruptions-et-limites)
-- [Annexe : modifications en attente de fabrication](#annexe--modifications-en-attente-de-fabrication)
-- [Annexe : fonctionnalités prévues](#annexe--fonctionnalités-prévues)
+  - [Chaîne comparative des scans CMS](#chaîne-comparative-des-scans-cms)
+  - [Caches et blanchiment du moteur](#caches-et-blanchiment-du-moteur)
+    - [Cache des empreintes du site analysé](#cache-des-empreintes-du-site-analysé)
+    - [Index de la référence saine](#index-de-la-référence-saine)
+    - [Blanchiment par contenu](#blanchiment-par-contenu)
+  - [Sorties et scripts générés](#sorties-et-scripts-générés)
+    - [Contrats des sorties](#contrats-des-sorties)
+    - [Analyses complémentaires des CMS](#analyses-complémentaires-des-cms)
+    - [Scripts SSH et décisions de nettoyage](#scripts-ssh-et-décisions-de-nettoyage)
+  - [Erreurs, interruptions et limites](#erreurs-interruptions-et-limites)
+  - [Modifications en attente de fabrication](#modifications-en-attente-de-fabrication)
+  - [Historique des recettes livrées](#historique-des-recettes-livrées)
 
 ## ScanPur
 
@@ -65,7 +67,7 @@ Les appels de génération des deux fichiers de nettoyage en fin de `modules/sp_
 
 Le lanceur transmet aussi l'origine d'exécution au moteur : `autonome` par défaut, `interface` via l'option `--origine` ajoutée par le processus enfant de l'interface. Le rapport `Scan Pur - Rapport Analyse.txt` contient la ligne `Origine de l'exécution : mode autonome` ou `Origine de l'exécution : interface`. Cette indication est une métadonnée de lancement ; elle ne change ni la lecture SQLite ni les règles d'analyse. Elle est intégrée dans l'exécutable fabriqué le 27 octobre 2026.
 
-Le moteur ScanPur n'a plus de sélection de profil `SYSTEME_CIBLE`. Son seuil de ligne longue est fixé à 800 caractères, comme auparavant pour le profil générique. La console et le rapport utilisent le nom du site chargé depuis SQLite. Ces changements sont intégrés dans l'exécutable du 27 octobre 2026. Les éventuelles évolutions ultérieures non fabriquées sont suivies dans l'[annexe des modifications en attente](#annexe--modifications-en-attente-de-fabrication).
+Le moteur ScanPur n'a plus de sélection de profil `SYSTEME_CIBLE`. Son seuil de ligne longue est fixé à 800 caractères, comme auparavant pour le profil générique. La console et le rapport utilisent le nom du site chargé depuis SQLite. Ces changements sont intégrés dans l'exécutable du 27 octobre 2026. Les éventuelles évolutions ultérieures non fabriquées sont suivies dans l'[annexe des modifications en attente](#modifications-en-attente-de-fabrication).
 
 ### Chaîne de traitement ScanPur
 
@@ -73,7 +75,7 @@ Le traitement est porté par `modules/sp_scan.py`, fonction `analyser()`. Il ne 
 
 1. `configurer()` résout les chemins à partir de la configuration SQLite, construit les destinations et fixe le nom du site et l'origine d'exécution. `validerRepertoires()` vérifie l'existence des entrées, leur appartenance à la zone fantôme et leur absence de chevauchement avec le dossier commun d'analyse. La destination est contrôlée avant nettoyage.
 2. `nettoyerSortiesPrecedentes()` archive les anciens noms connus « Scan Pur » du dossier courant, supprime les sorties courantes connues et réinitialise l'état mémoire des copies et des statistiques. Le cache d'empreintes reste sur disque.
-3. Le moteur charge le cache du site et calcule les SHA256 des fichiers du blanchiment commun. Les règles de ces deux mécanismes sont décrites dans l'[annexe dédiée](#annexe--caches-et-blanchiment-du-moteur).
+3. Le moteur charge le cache du site et calcule les SHA256 des fichiers du blanchiment commun. Les règles de ces deux mécanismes sont décrites dans l'[annexe dédiée](#caches-et-blanchiment-du-moteur).
 4. Un parcours `os.walk` analyse le site. `REPERTOIRES_EXCLUS` est vide par défaut ; les exclusions éventuelles portent sur les noms de sous-dossiers. Le moteur construit les alertes de contenu et de nom, puis retire les fichiers dont l'empreinte correspond au blanchiment.
 5. Chaque nouveau suspect alimente les données du rapport et un point de contrôle avec copie progressive. Un point de contrôle est aussi demandé tous les 2 000 fichiers rencontrés. Ces publications intermédiaires ne contiennent pas encore tous les résultats finaux.
 6. Une seconde passe recherche les contenus identiques aux suspects à signal fort. Elle complète les alertes et copies ; le cache final est publié avec les seules entrées du nouveau dictionnaire.
@@ -285,7 +287,7 @@ Le scan de fichiers est `scans/ScanJoomla.py`. Il conserve son traitement propre
 
 ### Comparaison des fichiers Joomla
 
-`scans/ScanJoomla.py` suit la [chaîne comparative commune](#annexe--chaîne-comparative-des-scans-cms), avec les particularités suivantes :
+`scans/ScanJoomla.py` suit la [chaîne comparative commune](#chaîne-comparative-des-scans-cms), avec les particularités suivantes :
 
 - Les répertoires `images`, `cache`, `logs`, `tmp` de la racine et `cache`, `logs`, `tmp` sous `administrator` sortent de la comparaison. Cette exclusion n'est pas appliquée indistinctement à tous les dossiers homonymes du site.
 - Les zones exclues sont examinées pour leur contenu suspect, sauf les zones `tmp` prévues pour vidage dans le script SSH. `cache` et `logs` ne sont pas vidés en bloc ; leurs fichiers signalés sont traités individuellement.
@@ -293,7 +295,7 @@ Le scan de fichiers est `scans/ScanJoomla.py`. Il conserve son traitement propre
 - Les fichiers de traduction bénéficient d'exceptions de motifs issues de `MOTIFS_EXCLUS_FICHIERS_LANGUE`. Les bibliothèques et les fichiers `.js`, `.html`, `.htm` sont exemptés du simple signal de longueur, sans désactiver toute détection.
 - Les fichiers modifiés de la référence alimentent une liste de restauration. Les fichiers ajoutés avec alerte autre que longueur seule, les doublons retenus et les signaux forts hors comparaison alimentent les propositions de nettoyage individuelles. Un dossier absent de la référence reste une information à vérifier, sans quarantaine en bloc.
 
-La standardisation des `.htaccess`, les permissions et les analyses complémentaires sont décrites dans l'[annexe des sorties](#annexe--sorties-et-scripts-générés). Les paragraphes suivants concernent l'analyse BDD, distincte de ce moteur de fichiers.
+La standardisation des `.htaccess`, les permissions et les analyses complémentaires sont décrites dans l'[annexe des sorties](#sorties-et-scripts-générés). Les paragraphes suivants concernent l'analyse BDD, distincte de ce moteur de fichiers.
 
 ### Socle technique BDD partagé
 
@@ -346,7 +348,7 @@ Les droits de lecture et de visibilité des objets SQL conditionnent la couvertu
 
 ## LimeSurvey
 
-Le moteur de fichiers `scans/ScanLimeSurvey.py` suit la [chaîne comparative commune](#annexe--chaîne-comparative-des-scans-cms). Le dossier `tmp` à la racine est exclu de la comparaison à la référence, puis parcouru par `scannerRepertoireExclu()` pour rechercher des alertes de contenu. `application/config/config.php` appartient aux fichiers protégés de la proposition de quarantaine.
+Le moteur de fichiers `scans/ScanLimeSurvey.py` suit la [chaîne comparative commune](#chaîne-comparative-des-scans-cms). Le dossier `tmp` à la racine est exclu de la comparaison à la référence, puis parcouru par `scannerRepertoireExclu()` pour rechercher des alertes de contenu. `application/config/config.php` appartient aux fichiers protégés de la proposition de quarantaine.
 
 `estCacheTwigCompileLimeSurvey()` reconnaît les fichiers PHP comportant ensemble `use Twig\Environment;`, `class __TwigTemplate_`, `function getSourceContext()` et `function checkSecurity()`. Cette reconnaissance neutralise seulement la règle de longueur : les recherches de motifs restent actives. Les `.htaccess` sont analysés avec `motifsHtaccess(domainSource)`, dont les règles ciblent l'exécution ou le détournement Apache, plutôt qu'avec les seuls motifs PHP génériques.
 
@@ -360,7 +362,7 @@ Les recherches ciblent les colonnes sensibles des utilisateurs, permissions et g
 
 ## OwnCloud
 
-Le moteur de fichiers `scans/ScanOwnCloud.py` suit la [chaîne comparative commune](#annexe--chaîne-comparative-des-scans-cms). Il exclut le dossier racine `data` de la comparaison à la distribution saine, puis le parcourt avec `scannerRepertoireExclu()` : absence de référence pour les données utilisateur ne signifie donc pas absence de recherche de contenu suspect.
+Le moteur de fichiers `scans/ScanOwnCloud.py` suit la [chaîne comparative commune](#chaîne-comparative-des-scans-cms). Il exclut le dossier racine `data` de la comparaison à la distribution saine, puis le parcourt avec `scannerRepertoireExclu()` : absence de référence pour les données utilisateur ne signifie donc pas absence de recherche de contenu suspect.
 
 Dans cette passe, un fichier portant BACKDOOR et non protégé peut être retenu individuellement pour nettoyage ; les indices plus faibles restent consultables. Un sous-dossier utilisateur inconnu n'entraîne pas la quarantaine de son contenu entier. Les `.htaccess` avec une alerte autre que longueur seule rejoignent le traitement dédié. `config/config.php` reste protégé dans la sélection de quarantaine.
 
@@ -406,9 +408,11 @@ Les choix sont enregistrés comme textes dans `sites.hebergeur` et la nouvelle c
 
 Le JSON contient les identifiants et relations, les noms, les versions, leurs branches et dates, ainsi que les métadonnées de provenance (nom et SHA-256 de la source, date UTC d'extraction et dates de relevé). Les descriptions générales des outils et hébergeurs sont conservées ; les détails tarifaires des formules et les liens de téléchargement des versions ne sont pas extraits. Les identifiants dupliqués, les relations orphelines, les valeurs dépendantes vides et les doublons par parent arrêtent l'extraction avant remplacement. Le lecteur Python vérifie également les noms, les identifiants et les relations au chargement.
 
-Pour actualiser : fournir une nouvelle source Access, relancer l'extraction, comparer les effectifs et les valeurs, exécuter les validations puis fabriquer et valider un nouvel exécutable. Aucun rafraîchissement automatique ni lien dynamique n'existe entre les deux bases. Une actualisation des sources seule ne change pas les listes du `.exe` déjà distribué ; les modifications non intégrées sont consignées dans l'[annexe dédiée](#annexe--modifications-en-attente-de-fabrication).
+Pour actualiser : fournir une nouvelle source Access, relancer l'extraction, comparer les effectifs et les valeurs, exécuter les validations puis fabriquer et valider un nouvel exécutable. Aucun rafraîchissement automatique ni lien dynamique n'existe entre les deux bases. Une actualisation des sources seule ne change pas les listes du `.exe` déjà distribué ; les modifications non intégrées sont consignées dans l'[annexe dédiée](#modifications-en-attente-de-fabrication).
 
-## Annexe : organisation des sorties des scans
+## Annexes
+
+### Organisation des sorties des scans
 
 Archive locale : [organisation des analyses](../_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md). Les chemins sont adaptés dans les sources et dans l’exécutable du 30 octobre ; la cohabitation et les reprises ont été validées sur données synthétiques.
 
@@ -417,8 +421,6 @@ Les quatre scans de fichiers utilisent un dossier commun `ZONE_FANTOME / (nom du
 Toutes les sorties, y compris `_Pour IOC` et la liste des fichiers à restaurer, dépendent du sous-répertoire du moteur. Les caches gardent leurs noms et emplacements existants à la racine commune, avec les marqueurs de provenance des références saines. Leurs règles de validité et de recalcul restent inchangées. L’arborescence et la correspondance des noms sont présentées dans le [guide autonome](MODE_AUTONOME.md#organisation-des-résultats-et-des-caches).
 
 `modules/chemins_analyses.py` vérifie le dossier commun et le sous-répertoire avant toute création ou nettoyage : parent attendu, absence de redirection par lien ou jonction et absence de fichier à la place d’un dossier. Les contrôles de non-chevauchement des entrées portent sur le dossier commun entier. Les anciens résultats à la racine ne sont ni déplacés ni nettoyés. L’archivage historique « Scan Pur » s’applique désormais au seul sous-répertoire ScanPur. Les analyses BDD suivent également ce renommage du dossier commun via `modules/connexion_bdd.py` ; leurs traitements SQL sont conservés.
-
-## Annexe : qualification des alertes et copies
 
 ### Qualification des alertes et copies
 
@@ -432,7 +434,7 @@ Les noms courants de ScanPur sont uniformisés sans espace. Avant la préparatio
 
 Les usages sont décrits dans la [lecture des résultats autonomes](MODE_AUTONOME.md#interpréter-les-alertes-et-copies-de-fichiers) et le [guide de l’interface](../README.md#retrouver-les-rapports-et-les-paramètres).
 
-## Annexe : chaîne comparative des scans CMS
+### Chaîne comparative des scans CMS
 
 Cette annexe décrit les scans de fichiers Joomla, LimeSurvey et OwnCloud, indépendamment de leurs analyses SQL. Les moteurs sont propres à chaque CMS ; les utilitaires communs ne forment pas un moteur unique interchangeable.
 
@@ -446,9 +448,9 @@ Cette annexe décrit les scans de fichiers Joomla, LimeSurvey et OwnCloud, indé
 
 Les rapports complets distinguent les ajouts/modifications sans alerte et les manquants. Un taux de fichiers manquants supérieur au seuil de 5 % déclenche un avertissement sur l'adéquation de la référence ; il n'identifie pas à lui seul la bonne version du CMS. La « fenêtre de compromission » est calculée à partir des dates de modification des fichiers retenus par le moteur : c'est une restitution chronologique des métadonnées locales, pas une datation certaine de l'intrusion.
 
-## Annexe : caches et blanchiment du moteur
+### Caches et blanchiment du moteur
 
-### Cache des empreintes du site analysé
+#### Cache des empreintes du site analysé
 
 Un cache mémorise des SHA256, pas des verdicts d'analyse. Les clés sont les chemins relatifs ; chaque moteur conserve son propre fichier à la racine commune d'analyse. Une alerte ne disparaît donc pas du seul fait qu'une empreinte est reprise du cache.
 
@@ -463,7 +465,7 @@ L'état du fichier est vérifié autour du calcul. L'utilitaire CMS refuse une e
 
 Les caches pirates sont enregistrés via `EcrireJsonAtomique()` : écriture d'un temporaire dans le même dossier, puis remplacement de la destination. Des sauvegardes intermédiaires ont lieu tous les 5 000 appels comptabilisés ; elles peuvent fusionner ancien et nouveau dictionnaires. La publication finale utilise le nouveau seul, retirant les entrées non retenues pendant cette exécution. Une interruption avant cette publication peut donc laisser des entrées anciennes, qui restent soumises aux contrôles de validité lors de la relance. Les compteurs de reprise, recalcul et refus expliquent l'utilisation du cache, sans constituer une mesure de couverture des règles de détection.
 
-### Index de la référence saine
+#### Index de la référence saine
 
 `PreparerCacheSain()` associe à l'index un fichier `.provenance.json` contenant une version, la racine résolue et un inventaire léger : nombre de fichiers, total d'octets et `mtime_ns` maximal. Cet inventaire refuse les liens et jonctions détectés. Un marqueur absent, invalide ou différent invalide l'index précédent.
 
@@ -471,7 +473,7 @@ Avant reconstruction, le marqueur est retiré ; `PublierCacheSain()` ne le repub
 
 `FORCER_REINDEXATION_SAINE = True`, dans chacun des moteurs CMS, ignore les empreintes de l'index existant. L'index sain n'utilise pas partout la publication atomique des caches pirates ; l'absence de marqueur valide conduit à sa reconstruction lors de la relance.
 
-### Blanchiment par contenu
+#### Blanchiment par contenu
 
 Les quatre moteurs calculent un ensemble de SHA256 à partir du contenu des fichiers présents dans le répertoire de blanchiment configuré. Le nom et le chemin relatif du fichier blanchi ne sont pas les critères de reconnaissance. Deux sites ou moteurs utilisant ce même répertoire bénéficient donc de la même reconnaissance pour des contenus strictement identiques ; des répertoires configurés différemment ne partagent pas cet ensemble automatiquement.
 
@@ -479,11 +481,11 @@ Dans ScanPur, la correspondance est vérifiée après construction des alertes d
 
 Le scan ne remplit pas ce répertoire par décision automatique. La copie depuis l'interface est un traitement distinct, décrit dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment). Les commandes exportées dans les classeurs viennent de `commandeBlanchimentFichier()` et ne sont pas exécutées par le moteur ; leur gestion des collisions peut renuméroter la destination, alors que la copie confirmée de l'interface autorise le remplacement.
 
-## Annexe : sorties et scripts générés
+### Sorties et scripts générés
 
-### Contrats des sorties
+#### Contrats des sorties
 
-Les destinations sont décrites dans l'[organisation des sorties](#annexe--organisation-des-sorties-des-scans). Les noms CMS emploient les suffixes `Joo`, `Ls`, `Oc`. Chaque relance renouvelle les sorties connues de son moteur ; l'existence d'un fichier résiduel après erreur ne suffit pas à l'attribuer à une exécution terminée.
+Les destinations sont décrites dans l'[organisation des sorties](#organisation-des-sorties-des-scans). Les noms CMS emploient les suffixes `Joo`, `Ls`, `Oc`. Chaque relance renouvelle les sorties connues de son moteur ; l'existence d'un fichier résiduel après erreur ne suffit pas à l'attribuer à une exécution terminée.
 
 | Sortie | Contenu et condition de production |
 |---|---|
@@ -500,7 +502,7 @@ Les destinations sont décrites dans l'[organisation des sorties](#annexe--organ
 
 `exporterExcelMisEnForme()` centralise les exports : noms d'onglets nettoyés, limités à 31 caractères et rendus uniques, en-tête figée, filtres et largeur plafonnée. Les textes commençant par `=`, `+`, `-`, `@` sont préfixés pour éviter leur interprétation comme formules. Cette présentation concerne les fichiers Excel ; la pagination de l'interface est gérée séparément par `interface/tableaux.py`.
 
-### Analyses complémentaires des CMS
+#### Analyses complémentaires des CMS
 
 Les trois moteurs CMS appellent en fin de traitement `AnalyserComplements()` de `modules/analyses_complementaires.py`, activé par `ANALYSES_COMPLEMENTAIRES = True` dans les sources. ScanPur possède ses propres contrôles d'entropie, de dates et d'archives ; il n'appelle pas cette passe commune.
 
@@ -510,7 +512,7 @@ Un fichier est exporté s'il porte un de ces indices ou appartient à la liste d
 
 Cette passe ne modifie pas les listes de quarantaine déjà constituées. Une origine « complément sans décision de nettoyage » désigne précisément un indice additionnel, pas une nouvelle décision du moteur principal.
 
-### Scripts SSH et décisions de nettoyage
+#### Scripts SSH et décisions de nettoyage
 
 Les scripts Bash sont écrits localement. Le mode de simulation est celui par défaut ; l'application réelle des opérations nécessite `--executer` et la confirmation demandée par le script. Le scan Python ne lance pas ces scripts. Les opérations de quarantaine déplacent les cibles dans un dossier horodaté sous le répertoire personnel distant et journalisent leur traitement.
 
@@ -526,7 +528,7 @@ La standardisation CMS ne remplace pas systématiquement la configuration de l'�
 
 Les listes officielles et motifs de verrouillage sont définis dans les moteurs, pas découverts par une connexion au serveur. Les rappels de version PHP ou de structure présents dans les sources ne constituent pas une certification de compatibilité de toutes les versions des CMS.
 
-## Annexe : erreurs, interruptions et limites
+### Erreurs, interruptions et limites
 
 Les contrôles de chemins empêchent le nettoyage des entrées par chevauchement avec les sorties et refusent les redirections détectées aux destinations d'analyse. L'inventaire sain, les copies de blanchiment et les parcours ordinaires n'appliquent toutefois pas tous exactement les mêmes contrôles : la protection des destinations ne vaut pas garantie générale d'absence de tout lien suivi lors de chaque lecture.
 
@@ -542,44 +544,40 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 **15 novembre 2026 — fabrication et validation livrées.** `interface/dist/GhostRider.exe` intègre la sortie unique de mise en quarantaine `ScanPur - Nettoyage.ztxt` dans les deux modes, l'enveloppe Bash commune à `modules/sp_scan.py` et `interface/commandes_ssh.py`, ainsi que le retrait de l'ancien `.sh` au renouvellement des résultats. La correction des `.htaccess` reste inchangée. Validation des sources : 106 tests, 104 réussis et 2 ignorés pour les privilèges de liens symboliques, puis 3 contrôles ciblés réussis. Le binaire déplacé seul, sans Python dans le PATH, valide le scan du site choisi, le `.ztxt` et sa confirmation interactive, le retrait d'une ancienne sortie synthétique `.sh`, les exports Excel, la préservation des sources et de la base existante, le blanchiment isolé suivi d'un second scan, l'erreur sur site inconnu, le démarrage Qt hors écran, la création d'une base absente et l'évolution additive d'un ancien schéma. Aucune commande de nettoyage SSH n'a été exécutée. Les interactions de la fenêtre native du binaire ne sont pas automatisées. Journal de fabrication : `_ia/_codex/fabrication_nettoyage_20261115.log` ; journal de validation : `_ia/_codex/validation_binaire_nettoyage_20261115.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_nettoyage_20261115/validation.json`.
 
-## Annexe : modifications en attente de fabrication
-
-**15 novembre 2026 — renommage du fichier de fabrication validé.** `interface/fabriquer.ps1` utilise désormais `interface/GhostRider.spec`. La fabrication a réussi et le nouvel `interface/dist/GhostRider.exe` a passé la validation du binaire déplacé seul : scan ciblé, exports Excel, sortie unique de quarantaine `.ztxt`, retrait de l'ancien `.sh`, préservation des sources et des données existantes, blanchiment isolé suivi d'un second scan, démarrage Qt hors écran et création ou évolution additive des bases de test. Les interactions de la fenêtre native ne sont pas automatisées. Journaux : `_ia/_codex/fabrication_spec_ghostrider_20261115.log` et `_ia/_codex/validation_spec_ghostrider_20261115.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_spec_ghostrider_20261115/validation.json`.
+### Modifications en attente de fabrication
 
 Aucune modification en attente de fabrication.
 
-**21 novembre 2026 — listes du bloc Détails intégrées et validées.** `interface/dist/GhostRider.exe` (version 1.3) embarque les modifications de `interface/listes_recherche.py` et `interface/fenetre.py` décrites dans [Base de connaissance](#base-de-connaissance). Sources : 140 tests, 138 réussis et 2 ignorés pour les privilèges de liens symboliques. Binaire seul : démarrage, scan intégré, exports et préservation des données validés ; 9 tests d’interaction sur les modules compilés et 4 captures vérifiées. Le contrôle interactif Windows a expiré ; les interactions sont simulées par QTest. Journaux : `_ia/_codex/validation_recette_20261121.log`, `_ia/_codex/fabrication_20261121.log` et `_ia/_codex/validation_binaire_20261121.log`. Preuve et empreinte : `_ia/_codex/recette_executable_20261121/validation.json`. Le seul exécutable conservé est celui de `interface/dist/`. Voir le [chantier clôturé](../_ia/_codex/archives/CHANTIER_RECETTE_20261121.md#bilan-de-réalisation).
-
-
-Une modification des analyses ne déclenche pas automatiquement la fabrication de l'interface. Cette annexe recense les changements des sources qui ne sont pas encore intégrés au `.exe` existant. La lire avant toute fabrication. Après fabrication réussie et validation du nouvel exécutable, retirer uniquement les entrées réellement intégrées ; conserver l'annexe même si aucune entrée ne reste en attente.
-
-
-La recette du 12 novembre est intégrée et validée dans `interface/dist/GhostRider.exe` : `interface/fenetre.py`, `interface/stockage.py`, `interface/analyses.py`, `interface/commandes_ssh.py` et le retour optionnel de contenu des générateurs dans `modules/sp_scan.py`. Voir [Validation](#validation).
-
-Les trois entrées du 30 octobre (organisation des sorties, chemins et message de fin du scan, page Analyses) sont intégrées dans `interface/dist/Zone fantôme.exe`, fabriqué puis validé le 30 octobre 2026. Les évolutions Joomla, LimeSurvey et OwnCloud restent disponibles uniquement dans les sources autonomes, ces moteurs n’étant pas embarqués.
-
-Les évolutions de la recette du 6 novembre et leurs corrections de sélection, de tri et de copie sont intégrées dans `interface/dist/GhostRider.exe`, fabriqué et validé le 9 novembre 2026 ; voir [Validation](#validation) pour les contrôles et leurs limites.
-
-Les évolutions embarquées du chantier du 11 novembre sont intégrées et validées dans `interface/dist/GhostRider.exe`. Les moteurs CMS et le résolveur BDD utilisent le nouveau suffixe dans les sources autonomes ; ils ne sont pas embarqués dans l’interface ScanPur.
-
-La correction complémentaire des rappels SSH est intégrée dans `interface/dist/GhostRider.exe` et validée. Les deux tests des modes interface et autonome passent ; le binaire déplacé seul confirme l’absence des consignes SSH dans le journal interface. Journaux : `_ia/_codex/validation_rappels_ssh.log`, `_ia/_codex/fabrication_rappels_ssh.log` et `_ia/_codex/validation_binaire_rappels_ssh.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_rappels_ssh/validation.json`. Les consignes autonomes, les scripts générés et les alertes restent conservés.
-
-## Annexe : fonctionnalités prévues
+### Historique des recettes livrées
 
 La page **Analyses** de la recette du 30 octobre est livrée et validée ; voir le [chantier archivé localement](../_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md#nouvelle-page-analyses).
+
+Les trois entrées du 30 octobre (organisation des sorties, chemins et message de fin du scan, page Analyses) sont intégrées dans `interface/dist/Zone fantôme.exe`, fabriqué puis validé le 30 octobre 2026. Les évolutions Joomla, LimeSurvey et OwnCloud restent disponibles uniquement dans les sources autonomes, ces moteurs n’étant pas embarqués.
 
 La [recette du 31 octobre, archivée localement](../_ia/_codex/archives/CHANTIER_RECETTE_20261031.md) est livrée et validée. Cette livraison ne comporte ni historique d’exécutions ni action de blanchiment.
 
 La [recette du 6 novembre 2026](../_recettes/2026-11-06/recette.ztxt) est réalisée et livrée le 9 novembre. Le [chantier](../_ia/_codex/archives/CHANTIER_RECETTE_20261106.md) consigne l’état final et les limites de validation. Aucun autre chantier n’est ajouté à cette occasion.
 
+Les évolutions de la recette du 6 novembre et leurs corrections de sélection, de tri et de copie sont intégrées dans `interface/dist/GhostRider.exe`, fabriqué et validé le 9 novembre 2026 ; voir [Validation](#validation) pour les contrôles et leurs limites.
+
 La [recette du 11 novembre 2026](../_recettes/2026-11-11/recette.ztxt) est réalisée et livrée ; le [chantier](../_ia/_codex/archives/CHANTIER_RECETTE_20261111.md) consigne les travaux et les validations. Le bouton Nettoyer était alors désactivé.
+
+Les évolutions embarquées du chantier du 11 novembre sont intégrées et validées dans `interface/dist/GhostRider.exe`. Les moteurs CMS et le résolveur BDD utilisent le nouveau suffixe dans les sources autonomes ; ils ne sont pas embarqués dans l’interface ScanPur.
 
 La [recette du 12 novembre 2026](../_recettes/2026-11-12/recette.ztxt) et le [chantier configurations et nettoyages archivé](../_ia/_codex/archives/CHANTIER_INTERFACE_CONFIGURATIONS_NETTOYAGES.md) sont réalisés et livrés. Le bouton produit les deux fichiers de commandes depuis la sélection de Nettoyages, sans nettoyage automatique ni exécution SSH.
 
+La recette du 12 novembre est intégrée et validée dans `interface/dist/GhostRider.exe` : `interface/fenetre.py`, `interface/stockage.py`, `interface/analyses.py`, `interface/commandes_ssh.py` et le retour optionnel de contenu des générateurs dans `modules/sp_scan.py`. Voir [Validation](#validation).
+
 La [recette du 13 novembre 2026](../_recettes/2026-11-13/recette.ztxt) et son [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261113.md) sont réalisés et livrés le 14 novembre 2026. Aucune modification ne reste en attente de fabrication pour cette recette.
+
+**15 novembre 2026 — renommage du fichier de fabrication validé.** `interface/fabriquer.ps1` utilise désormais `interface/GhostRider.spec`. La fabrication a réussi et le nouvel `interface/dist/GhostRider.exe` a passé la validation du binaire déplacé seul : scan ciblé, exports Excel, sortie unique de quarantaine `.ztxt`, retrait de l'ancien `.sh`, préservation des sources et des données existantes, blanchiment isolé suivi d'un second scan, démarrage Qt hors écran et création ou évolution additive des bases de test. Les interactions de la fenêtre native ne sont pas automatisées. Journaux : `_ia/_codex/fabrication_spec_ghostrider_20261115.log` et `_ia/_codex/validation_spec_ghostrider_20261115.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_spec_ghostrider_20261115/validation.json`.
 
 La [recette du 16 novembre 2026](../_recettes/2026-11-16/recette.ztxt) est réalisée et livrée en version 1.1 ; voir le [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261116.md).
 
 La [recette du 17 novembre 2026](../_recettes/2026-11-17/recette.ztxt) est réalisée et livrée en version 1.2 ; voir le [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261117.md). Aucune modification ne reste en attente de fabrication pour cette recette.
 
 La [recette du 18 novembre 2026](../_recettes/2026-11-18/recette.ztxt) est réalisée et livrée en version 1.3 ; voir le [chantier archivé](../_ia/_codex/archives/CHANTIER_RECETTE_20261118.md). Aucune modification de cette recette ne reste en attente de fabrication.
+
+**21 novembre 2026 — listes du bloc Détails intégrées et validées.** `interface/dist/GhostRider.exe` (version 1.3) embarque les modifications de `interface/listes_recherche.py` et `interface/fenetre.py` décrites dans [Base de connaissance](#base-de-connaissance). Sources : 140 tests, 138 réussis et 2 ignorés pour les privilèges de liens symboliques. Binaire seul : démarrage, scan intégré, exports et préservation des données validés ; 9 tests d’interaction sur les modules compilés et 4 captures vérifiées. Le contrôle interactif Windows a expiré ; les interactions sont simulées par QTest. Journaux : `_ia/_codex/validation_recette_20261121.log`, `_ia/_codex/fabrication_20261121.log` et `_ia/_codex/validation_binaire_20261121.log`. Preuve et empreinte : `_ia/_codex/recette_executable_20261121/validation.json`. Le seul exécutable conservé est celui de `interface/dist/`. Voir le [chantier clôturé](../_ia/_codex/archives/CHANTIER_RECETTE_20261121.md#bilan-de-réalisation).
+
+La correction complémentaire des rappels SSH est intégrée dans `interface/dist/GhostRider.exe` et validée. Les deux tests des modes interface et autonome passent ; le binaire déplacé seul confirme l’absence des consignes SSH dans le journal interface. Journaux : `_ia/_codex/validation_rappels_ssh.log`, `_ia/_codex/fabrication_rappels_ssh.log` et `_ia/_codex/validation_binaire_rappels_ssh.log` ; preuve et SHA-256 : `_ia/_codex/recette_executable_rappels_ssh/validation.json`. Les consignes autonomes, les scripts générés et les alertes restent conservés.
