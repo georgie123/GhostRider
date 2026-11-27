@@ -36,12 +36,12 @@ def main():
     from modules.sp_params import chemin_base
     from interface.stockage import Stockage
     from interface.fenetre import Fenetre
-    from interface import __file__ as fichier_interface
+    from interface import NOM_APPLICATION, __file__ as fichier_interface
     if sys.platform == 'win32':
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('GestionPiratageV2.ScanPur')
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(NOM_APPLICATION)
     application = QApplication(sys.argv[:1])
-    application.setApplicationName('GhostRider')
+    application.setApplicationName(NOM_APPLICATION)
     application.setStyle('Fusion')
     palette = QPalette()
     for role, couleur in ((QPalette.ColorRole.Window, '#F3F3F3'),

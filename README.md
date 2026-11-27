@@ -99,6 +99,7 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 ## Développements prévus
 
 - Produire un script SSH de mise en quarantaine/nettoyage des fichiers infectés.
-- Sécuriser le script SSH de nettoyage sur la base de fichiers témoins sains à vérifier.
+- Clarifier les diagnostics en séparant les rapports des blanchiments (en 2 pages : "Diagnostics" pour le rapport et "Blanchiment" pour le blanchiment), et en regroupant/explicitant les soucis des fichiers suspects (détails déjà disponibles dans le rapport fichier, à interfacer proprement).
+- Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
 - Produire un script SSH de protection des répertoires et fichiers.
 - Produire un script d'analyse BDD selon le type d'outil analysé.

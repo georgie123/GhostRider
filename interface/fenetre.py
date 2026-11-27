@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog,
 )
 
+from interface import NOM_APPLICATION
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.cartes import CarteSelection
 from interface.tableaux import TableauPagine
@@ -229,7 +230,7 @@ class Fenetre(QMainWindow):
     def __init__(self, stockage):
         super().__init__()
         self.stockage = stockage
-        self.setWindowTitle('GhostRider')
+        self.setWindowTitle(NOM_APPLICATION)
         self.resize(1180, 820)
         self.setMinimumSize(820, 600)
         self.setStyleSheet(STYLE)
@@ -257,7 +258,7 @@ class Fenetre(QMainWindow):
         identite = QHBoxLayout()
         identite.setSpacing(12)
         identite.addWidget(fantome)
-        identite.addWidget(texte('GhostRider', 'section'), 1)
+        identite.addWidget(texte(NOM_APPLICATION, 'section'), 1)
         gauche.addLayout(identite)
         gauche.addSpacing(30)
         for i, titre in enumerate(('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages', 'Protection (en test)', 'Analyse BDD (en test)')):
