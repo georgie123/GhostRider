@@ -188,6 +188,28 @@ def verifier_selection_blanchiment(tableau, lignes_fichiers):
         raise RuntimeError("Les cases cochées ne correspondent pas aux trois fichiers témoins à blanchir.")
 
 
+def ouvrir_confirmation_blanchiment(fenetre, application_win32):
+    from pywinauto.timings import TimeoutError as DelaiDepasse
+
+    libelle = "Envoyer au blanchiment"
+    boutons = [
+        controle for controle in fenetre.descendants(control_type="Button")
+        if controle.window_text().strip() == libelle and controle.is_enabled()
+    ]
+    if len(boutons) != 1:
+        raise RuntimeError(f"Bouton « {libelle} » de Diagnostics introuvable ou ambigu.")
+
+    # Un bouton en dehors de la zone défilée peut répondre à UI Automation.
+    boutons[0].invoke()
+    afficher("Attente du dialogue de confirmation du blanchiment…")
+    confirmation = application_win32.window(title=libelle)
+    try:
+        return confirmation.wait("visible enabled", timeout=30).handle
+    except DelaiDepasse as erreur:
+        raise RuntimeError("Le dialogue GhostRider « Envoyer au blanchiment » n’a pas été détecté "
+                           "dans les 30 secondes après l’activation du bouton de Diagnostics.") from erreur
+
+
 def attendre_fin_blanchiment(fenetre):
     afficher("Attente de la fin de la copie au blanchiment…")
     confirmation = (
@@ -450,9 +472,10 @@ def reperer_ecrans_et_pycharm():
         if not user32.GetWindowRect(fenetre, ctypes.byref(rect)):
             erreurs.append("Impossible de localiser une fenêtre PyCharm.")
             return False
-        pycharm.append(dict(rectangle=rectangle(rect),
+        minimise = bool(user32.IsIconic(fenetre))
+        pycharm.append(dict(handle=fenetre, rectangle=rectangle(rect), minimise=minimise,
                             ecran_minimise=user32.MonitorFromWindow(fenetre, 2)
-                            if user32.IsIconic(fenetre) or user32.IsZoomed(fenetre) else None))
+                            if minimise or user32.IsZoomed(fenetre) else None))
         return True
 
     if not user32.EnumDisplayMonitors(None, None, ajouter_ecran, 0) or not ecrans:
@@ -463,7 +486,10 @@ def reperer_ecrans_et_pycharm():
 
 
 def choisir_ecran_automatisation(ecrans, pycharm, precedent=None):
-    """Écarte tous les écrans occupés, y compris par un PyCharm à cheval."""
+    """Utilise l’écran unique ou choisit un écran libre parmi plusieurs."""
+    if len(ecrans) == 1:
+        return ecrans[0]
+
     disponibles = []
     for ecran in ecrans:
         gauche, haut, droite, bas = ecran["rectangle"]
@@ -490,6 +516,37 @@ def choisir_ecran_automatisation(ecrans, pycharm, precedent=None):
         return largeur_cm * hauteur_cm, surface, deja_choisi, ecran["principal"], -gauche, -haut
 
     return max(disponibles, key=priorite)
+
+
+def reduire_pycharm(pycharm):
+    a_reduire = [fenetre["handle"] for fenetre in pycharm if not fenetre["minimise"]]
+    if not a_reduire:
+        return
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindowAsync.restype = wintypes.BOOL
+    for fonction in (user32.IsWindowVisible, user32.IsIconic):
+        fonction.argtypes = [wintypes.HWND]
+        fonction.restype = wintypes.BOOL
+
+    for handle in a_reduire:
+        if not user32.IsWindowVisible(handle) or user32.IsIconic(handle):
+            continue
+        afficher(f"Réduction de la fenêtre PyCharm (handle {handle:#x})…")
+        user32.ShowWindowAsync(handle, 6)  # SW_MINIMIZE
+        limite = time.monotonic() + 2
+        while user32.IsWindowVisible(handle) and not user32.IsIconic(handle):
+            if time.monotonic() >= limite:
+                raise RuntimeError(f"Impossible de réduire la fenêtre PyCharm (handle {handle:#x}).")
+            time.sleep(0.05)
+
+
+def preparer_ecran_automatisation(ecrans, pycharm, precedent=None):
+    ecran = choisir_ecran_automatisation(ecrans, pycharm, precedent)
+    if len(ecrans) == 1:
+        reduire_pycharm(pycharm)
+    return ecran
 
 
 def placer_fenetre_sur_ecran(fenetre, ecran):
@@ -553,10 +610,14 @@ def maximiser_ghostrider_sur_ecran(fenetre, ecran):
 
 def assurer_ecran_automatisation():
     global ECRAN_AUTOMATISATION
-    if ECRAN_AUTOMATISATION is None or APPLICATION_AUTOMATISATION is None:
+    if ECRAN_AUTOMATISATION is None:
         return
     ecrans, pycharm = reperer_ecrans_et_pycharm()
-    ECRAN_AUTOMATISATION = choisir_ecran_automatisation(ecrans, pycharm, ECRAN_AUTOMATISATION)
+    if APPLICATION_AUTOMATISATION is None and len(ecrans) != 1:
+        return
+    ECRAN_AUTOMATISATION = preparer_ecran_automatisation(ecrans, pycharm, ECRAN_AUTOMATISATION)
+    if APPLICATION_AUTOMATISATION is None:
+        return
     for fenetre in APPLICATION_AUTOMATISATION.windows():
         if fenetre.is_visible():
             if fenetre.handle == HANDLE_PRINCIPAL_FILEZILLA:
@@ -1001,7 +1062,7 @@ def main():
         taille = ecran["taille_cm"]
         mesure = f"{taille[0]} × {taille[1]} cm" if taille else "dimensions physiques inconnues"
         afficher(f"Écran {ecran['nom']} : {mesure}")
-    ECRAN_AUTOMATISATION = choisir_ecran_automatisation(ecrans, pycharm)
+    ECRAN_AUTOMATISATION = preparer_ecran_automatisation(ecrans, pycharm)
     afficher(f"Écran réservé aux manipulations FileZilla : {ECRAN_AUTOMATISATION['nom']}", "green")
     if not REPERTOIRE_LOCAL.is_dir():
         raise SystemExit(colored(f"Le répertoire local est introuvable : {REPERTOIRE_LOCAL}", "red"))
@@ -1086,6 +1147,7 @@ def main():
         ) from None
 
     APPLICATION_AUTOMATISATION = None
+    assurer_ecran_automatisation()
     explorateur = ouvrir_zone_dans_explorateur(ECRAN_AUTOMATISATION)
     pause()
     if not EXECUTABLE_GHOSTRIDER.is_file():
@@ -1183,11 +1245,11 @@ def main():
         raise RuntimeError("La sélection des trois fichiers à blanchir a changé.")
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     afficher("Envoi des trois fichiers témoins au blanchiment…")
-    cliquer_controle_interface(fenetre_ghostrider, "Envoyer au blanchiment")
-    confirmation = application_ghostrider.window(title="Envoyer au blanchiment", visible_only=True)
-    confirmation.wait("visible enabled", timeout=30)
+    handle_confirmation = ouvrir_confirmation_blanchiment(fenetre_ghostrider, application_placement)
+    confirmation = application_ghostrider.window(handle=handle_confirmation)
     pause()
     verifier_selection_blanchiment(tableau, lignes_fichiers)
+    afficher("Confirmation de l’envoi des trois fichiers…")
     cliquer_controle_interface(confirmation, "Envoyer au blanchiment")
     attendre_fin_blanchiment(fenetre_ghostrider)
     pause()
