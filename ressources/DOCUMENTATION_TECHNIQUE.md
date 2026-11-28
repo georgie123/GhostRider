@@ -552,6 +552,8 @@ Aucune modification en attente de fabrication.
 
 ### Historique des recettes livrées
 
+**28 novembre 2026 — branches principale et développement livrées localement.** `master` et `dev` partent de `1b2826d`. Les exécutables version 1.4 sont disponibles dans `interface/dist/`. La recette Windows a vérifié les titres, noms affichés, métadonnées et identifiants Windows, les cinq entrées de la version principale et les sept entrées de la version de développement. Les deux exécutables lisent le même site, le même résultat ScanPur et les mêmes chemins depuis les données de test isolées. Le verrou commun a été vérifié dans les deux sens. Pour chaque branche, 261 tests réussissent et deux sont ignorés faute de privilège Windows pour créer des liens symboliques. Les empreintes SHA-256 figurent dans `_ia/_codex/validation_branches_ghostrider.json`. Le binaire précédent est conservé dans `interface/build/archives/GhostRider-avant-branches-20261128.exe`.
+
 La page **Analyses** de la recette du 30 octobre est livrée et validée ; voir le [chantier archivé localement](../_ia/_codex/archives/CHANTIER_ORGANISATION_ANALYSES.md#nouvelle-page-analyses).
 
 Les trois entrées du 30 octobre (organisation des sorties, chemins et message de fin du scan, page Analyses) sont intégrées dans `interface/dist/Zone fantôme.exe`, fabriqué puis validé le 30 octobre 2026. Les évolutions Joomla, LimeSurvey et OwnCloud restent disponibles uniquement dans les sources autonomes, ces moteurs n’étant pas embarqués.
