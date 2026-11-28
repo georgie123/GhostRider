@@ -4,11 +4,11 @@ VSVersionInfo(
     mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0,
     date=(0, 0)),
   kids=[StringFileInfo([StringTable('040c04b0', [
-    StringStruct('FileDescription', 'GhostRider'),
+    StringStruct('FileDescription', 'GhostRider-Dev'),
     StringStruct('FileVersion', '1.4.0.0'),
-    StringStruct('InternalName', 'GhostRider'),
-    StringStruct('OriginalFilename', 'GhostRider.exe'),
-    StringStruct('ProductName', 'GhostRider'),
+    StringStruct('InternalName', 'GhostRider-Dev'),
+    StringStruct('OriginalFilename', 'GhostRider-Dev.exe'),
+    StringStruct('ProductName', 'GhostRider-Dev'),
     StringStruct('ProductVersion', '1.4')
   ])]), VarFileInfo([VarStruct('Translation', [1036, 1200])])]
 )
