@@ -127,7 +127,9 @@ Pour fabriquer le fichier unique :
 ./interface/fabriquer.ps1 -Python "$PWD/interface/.buildenv/Scripts/python.exe"
 ```
 
-PyInstaller utilise `interface/GhostRider.spec` et produit `interface/dist/GhostRider.exe`. Le code ScanPur, Python, les dépendances et les ressources sont embarqués ; leur extraction temporaire au démarrage ne nécessite aucun dossier compagnon à distribuer. Les sources et ressources restent versionnables ; l'environnement, `build/` et `dist/` sont ignorés dans `interface/.gitignore`.
+PyInstaller utilise `interface/GhostRider.spec`. Depuis `master`, la fabrication produit `interface/dist/GhostRider.exe` avec les cinq entrées du menu principal. Depuis `dev`, elle produit `interface/dist/GhostRider-Dev.exe` avec les deux entrées supplémentaires « Protection (en test) » et « Analyse BDD (en test) ». Chaque branche définit le nom affiché et l’identifiant Windows de son interface. Le code ScanPur, Python, les dépendances et les ressources sont embarqués dans chaque exécutable. L’environnement de fabrication, les fichiers de travail de `build/` et les deux exécutables sont ignorés par Git.
+
+Les deux versions peuvent être conservées dans le même dossier et s’utilisent à tour de rôle. Elles partagent la base indiquée ci-dessus, la zone fantôme, les diagnostics et le répertoire de blanchiment. Le verrou `interface.lock`, situé à côté de la base, empêche l’ouverture simultanée des deux interfaces.
 
 Le style Qt et les illustrations fantômes reprennent les références et recettes du projet voisin `Gestion_Piratage`. Celui-ci n'est pas une dépendance d'exécution.
 
