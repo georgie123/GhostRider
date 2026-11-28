@@ -261,7 +261,7 @@ class Fenetre(QMainWindow):
         identite.addWidget(texte(NOM_APPLICATION, 'section'), 1)
         gauche.addLayout(identite)
         gauche.addSpacing(30)
-        for i, titre in enumerate(('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages', 'Protection (en test)', 'Analyse BDD (en test)')):
+        for i, titre in enumerate(('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages')):
             bouton = BoutonNavigation(titre)
             bouton.setObjectName('nav')
             bouton.setCheckable(True)
