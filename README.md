@@ -18,7 +18,7 @@ GhostRider est totalement gratuit, open-source et sans licence actuellement. Auc
 - [Nettoyages](#nettoyages)
 - [Retrouver les rapports et les paramètres](#retrouver-les-rapports-et-les-paramètres)
 - [Code source et précautions](#Code-source-et-précautions)
-- [Développements prévus](#Développements-prévus)
+- [Road map](#Road-map)
 
 ## Démarrer
 
@@ -96,7 +96,7 @@ Le [mode autonome](ressources/MODE_AUTONOME.md) est à manier avec précaution, 
 Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en test (notamment la production de commandes SQL de nettoyage et de blocage de tables sensibles). Mais ce sera indiqué dans l'interface et tout comme le reste des fonctionnalités, aucune de ces commandes n'est automatiquement exécutée.
 
 
-## Développements prévus
+## Road map
 
 - Produire un script SSH de mise en quarantaine/nettoyage des fichiers infectés.
 - Clarifier les diagnostics en séparant les rapports des blanchiments (en 2 pages : "Diagnostics" pour le rapport et "Blanchiment" pour le blanchiment), et en regroupant/explicitant les soucis des fichiers suspects (détails déjà disponibles dans le rapport fichier, à interfacer proprement).
