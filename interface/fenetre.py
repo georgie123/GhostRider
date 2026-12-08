@@ -591,7 +591,8 @@ class Fenetre(QMainWindow):
         if nettoyage:
             page.addWidget(encart_avertissement('Grands principes',
                 "Aucun nettoyage automatique ni en production ni en zone fantôme n'aura lieu. "
-                "Un script SSH de nettoyage sera produit mais un utilisateur humain devra l'exécuter manuellement."))
+                "Un script SSH de mise en quarantaine puis nettoyage sera produit, "
+                "mais un utilisateur humain devra l'exécuter et le confirmer manuellement."))
         selection = self.carte(page, 'Résultats')
         ligne = QHBoxLayout()
         vue.sites = liste_deroulante()

@@ -1532,7 +1532,7 @@ def genererScriptSSH(
 set -uo pipefail
 
 CHEMIN_SITE="$PWD"
-DOSSIER_QUARANTAINE="$HOME/Quarantaine ScanPur $(date +%Y%m%d_%H%M%S)"
+DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
 JOURNAL="$DOSSIER_QUARANTAINE/Journal Quarantaine ScanPur.txt"
 
 ELEMENTS=(
