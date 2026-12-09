@@ -48,7 +48,7 @@ Les sorties sont nommées **ScanPur** (sans espace), par exemple `ScanPur - Rapp
 
 ScanPur ne produit plus automatiquement `ScanPur - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh`, même en présence de signaux forts ou de `.htaccess` signalés. Les diagnostics, copies de suspects, rapports, classeurs et exports IOC restent disponibles. Les anciennes sorties connues sont renouvelées selon les règles habituelles du scan.
 
-Pour produire `ScanPur - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Son contenu reste inchangé : vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles en quarantaine sous `$HOME`. Le bouton de Protection est désactivé dans l'attente de sa réalisation. Aucun nettoyage ni commande SSH n'est exécuté par GhostRider. La page Analyse BDD (en test) propose seulement un choix du site ; les analyses BDD décrites ci-dessous restent autonomes.
+Pour produire `ScanPur - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles dans `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS`. GhostRider produit le fichier de commandes pour l'utilisateur. Dans GhostRider-Dev, le bouton de Protection est désactivé et la page Analyse BDD (en test) permet seulement de choisir un site. Les analyses BDD décrites ci-dessous se lancent en mode autonome.
 
 ## Joomla
 
