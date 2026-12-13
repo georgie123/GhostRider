@@ -89,11 +89,15 @@ Choisir un site, cocher les fichiers voulus et cliquer sur **Produire le script 
   <a href="ressources/images/nettoyages.png"><img src="ressources/images/nettoyages.png" alt="Page Nettoyages avec un fichier coché pour la production du script de nettoyage" width="800"></a>
 </p>
 
-Deux fichiers texte `.ztxt` sont écrits dans le dossier des résultats du scan : `ScanPur - Nettoyage.ztxt` (quarantaine des fichiers suspects) et `ScanPur - Htaccess.ztxt` (sauvegarde puis correction hors racine). Ils remplacent les fichiers de même nom. Les fichiers protégés, les chemins non valides et le `.htaccess` racine sont exclus et signalés. Un bloc sans cible l'indique sans proposer d'opération ; si aucune cible n'est admissible, aucun fichier n'est produit.
+Le bouton produit `ScanPur - Nettoyage.ztxt` dans le dossier des résultats. Les chemins non valides et les fichiers protégés, dont les `.htaccess`, sont exclus.
 
-L'utilisateur humain ouvre le fichier `.ztxt` voulu et colle son bloc complet dans un terminal SSH **Bash**, après s'être placé à la racine du site. Le serveur doit disposer des commandes usuelles et des droits nécessaires au déplacement des fichiers et à l'écriture dans le répertoire personnel. Aucun script auxiliaire ni installation de GhostRider ou Python sur le serveur n'est nécessaire. Le bloc présente la simulation, puis attend la saisie exacte **CONFIRMER** avant toute modification. Une réponse différente annule. Le nettoyage déplace les fichiers en quarantaine sous `$HOME`, avec un journal, sans suppression définitive ; la correction des `.htaccess` conserve une sauvegarde préalable.
+Ouvrir le fichier et exécuter son bloc dans un terminal SSH Bash à la racine du site distant. Le bloc présente une simulation et demande de saisir **CONFIRMER** avant de déplacer les fichiers dans la quarantaine distante. GhostRider conserve le lot associé au site.
 
-GhostRider ne reçoit pas le résultat de l'exécution distante. Pour constater les changements, actualiser manuellement la copie locale du site puis lancer un nouveau scan.
+De retour dans **Nettoyages**, choisir **Confirmer le nettoyage SSH** après avoir exécuté le bloc. GhostRider reprend la sélection d’origine et met en quarantaine les fichiers correspondants de la copie locale. Le dialogue précise le site, la copie locale et les fichiers concernés.
+
+Pour exécuter le bloc plus tard, laisser le lot en attente. Il reste accessible après fermeture de GhostRider. Pour renoncer sans avoir exécuté le bloc, choisir **Annuler le lot**. Le nouveau script et le scan du même site redeviennent disponibles une fois le lot clos.
+
+La liste **Quarantaine locale** donne accès aux fichiers déplacés. Sélectionner une ligne et choisir **Restaurer le fichier** pour le remettre à son emplacement d’origine. Si un fichier est déjà présent, GhostRider conserve les deux. Lancer ScanPur à la demande pour obtenir un nouveau diagnostic.
 
 ## Retrouver les rapports et les paramètres
 

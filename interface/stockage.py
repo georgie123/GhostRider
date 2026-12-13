@@ -99,6 +99,16 @@ class Stockage:
                          BEFORE INSERT ON configuration
                          WHEN (SELECT COUNT(*) FROM configuration) >= 1
                          BEGIN SELECT RAISE(ABORT, 'Une seule zone fantôme est permise.'); END''')
+            c.execute('''CREATE TABLE IF NOT EXISTS lots_nettoyage (
+                         id INTEGER PRIMARY KEY AUTOINCREMENT,
+                         site_id INTEGER NOT NULL REFERENCES sites(id),
+                         zone TEXT NOT NULL,
+                         copie TEXT NOT NULL,
+                         fichiers TEXT NOT NULL,
+                         script TEXT NOT NULL,
+                         etat TEXT NOT NULL CHECK (etat IN ('attente','application','confirme','annule')))''')
+            c.execute('''CREATE UNIQUE INDEX IF NOT EXISTS lot_nettoyage_unique
+                         ON lots_nettoyage(site_id) WHERE etat IN ('attente','application')''')
 
     @staticmethod
     def _etendre_hebergeurs(c):
