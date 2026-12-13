@@ -550,9 +550,14 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**13 décembre 2026 — Confirmation du nettoyage SSH.** Les sources de l’interface des deux branches enregistrent un lot par site dans SQLite, permettent de le confirmer ou de l’annuler et gèrent la quarantaine locale et la restauration. Les exécutables existants correspondent à la fabrication précédente. Validation des sources sur dossiers isolés, sans exécution SSH.
+Aucune modification en attente de fabrication.
 
 ### Historique des recettes livrées
+
+**13 décembre 2026 — Confirmation du nettoyage SSH, livrée sur master et dev.** Les exécutables GhostRider et GhostRider-Dev 1.4 intègrent le lot en attente par site, la quarantaine locale et la restauration. Les contrôles ont vérifié ces parcours sur des fichiers témoins avec les modules embarqués, ainsi que le démarrage hors écran, le scan et les exports du binaire autonome dans un dossier isolé. Aucune commande SSH n’a été exécutée.
+
+- SHA-256 de GhostRider.exe · 0ccc48e20f4942e0e78e6b460607a32f34cac469d1a0ee5c8c7e1f51cadda9a7.
+- SHA-256 de GhostRider-Dev.exe · a6d93451ca8423621f1b5e1c0595c0fc27f66d7c1bf73d15618f9b1cbc6aee1c.
 
 **9 décembre 2026 — harmonisation de Nettoyages livrée sur les deux interfaces.** `GhostRider.exe` version 1.4 est fabriqué depuis `master`. La recette Windows compare les deux exécutables ouverts à tour de rôle sur la même base de test. L’encart « Grands principes » affiche le texte de la recette avec retour à la ligne. Les deux interfaces produisent le même `ScanPur - Nettoyage.ztxt` pour la même sélection, aux valeurs générées près. Le contrôle vérifie la simulation, la confirmation `CONFIRMER`, les protections de chemins, le répertoire `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS` et la syntaxe Bash. Les deux identités Windows et les menus de cinq et sept pages sont validés. Le binaire principal déplacé seul passe également le scan d’un site isolé et les trois exports Excel. L’ancien `GhostRider.exe` est archivé dans `interface/build/archives/GhostRider-avant-harmonisation-nettoyages-20261209.exe`. [Recette commune](../_ia/_codex/harmonisation_nettoyages/validation.json) · [Recette du binaire portable](../_ia/_codex/harmonisation_nettoyages/portable_master/validation.json) · [Validation des sources de master](../_ia/_codex/harmonisation_nettoyages/validation_master_finale.log) · [Contrôles ciblés de dev](../_ia/_codex/harmonisation_nettoyages/validation_sources_dev.log).
 

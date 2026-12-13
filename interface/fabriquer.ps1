@@ -9,7 +9,7 @@ try {
     & $Python -B -m PyInstaller --noconfirm --clean --distpath "$dossierInterface/dist" --workpath "$dossierInterface/build" "$dossierInterface/GhostRider.spec"
     $codeFabrication = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
-    if ($codeFabrication -ne 0) { throw 'La fabrication de l’exécutable a échoué.' }
+    if ($codeFabrication -ne 0) { throw "La fabrication de l’exécutable a échoué." }
 } finally {
     Pop-Location
 }
