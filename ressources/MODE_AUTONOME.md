@@ -112,10 +112,10 @@ Les rapports TXT, exports Excel, audits de comptes et propositions SQL rejoignen
 Avec `configs/ScanJoomla_Config.py` renseigné :
 
 ```powershell
-python -B analyses_bdd/AnalyseBddJoomla.py
+python -B scans/BDD/AnalyseBddJoomla.py
 ```
 
-Le lancement par module fonctionne aussi, par exemple `python -B -m analyses_bdd.AnalyseBddJoomla`. Le lancement direct par chemin absolu fonctionne depuis un autre répertoire.
+Le lancement par module fonctionne aussi, par exemple `python -B -m scans.BDD.AnalyseBddJoomla`. Le lancement direct par chemin absolu fonctionne depuis un autre répertoire.
 
 Adapter `DOMAINES_SCRIPTS_AUTORISES` aux scripts externes légitimes et `BDD_GROUPES_ADMIN` aux groupes privilégiés du site. Les tables extra `fb_message`, `fb_articles` et `fb_productions` sont des choix propres à certains sites, à relire avant usage.
 
@@ -130,7 +130,7 @@ python -B scans/ScanLimeSurvey.py
 Pour analyser la base, compléter les [paramètres BDD communs](#préparer-les-analyses-bdd) dans ce même fichier, puis lancer :
 
 ```powershell
-python -B analyses_bdd/AnalyseBddLimeSurvey.py
+python -B scans/BDD/AnalyseBddLimeSurvey.py
 ```
 
 Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités de version sont indiquées dans la [documentation LimeSurvey](DOCUMENTATION_TECHNIQUE.md#limesurvey).
@@ -146,7 +146,7 @@ python -B scans/ScanOwnCloud.py
 Pour analyser la base, compléter les [paramètres BDD communs](#préparer-les-analyses-bdd) dans ce même fichier et adapter `BDD_GROUPE_ADMIN`, puis lancer :
 
 ```powershell
-python -B analyses_bdd/AnalyseBddOwnCloud.py
+python -B scans/BDD/AnalyseBddOwnCloud.py
 ```
 
 Le [périmètre et les précautions de lecture des résultats BDD](#périmètre-et-résultats-bdd) sont communs. Les particularités des comptes et des jetons sont indiquées dans la [documentation OwnCloud](DOCUMENTATION_TECHNIQUE.md#owncloud).

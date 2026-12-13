@@ -49,7 +49,7 @@ Les idées et développements futurs validés par l’utilisateur sont suivis da
 | Élément | Rôle |
 |---|---|
 | `scans/` | Points d'entrée des quatre scans de fichiers |
-| `analyses_bdd/` | Analyseurs MySQL/MariaDB Joomla, LimeSurvey et OwnCloud |
+| `scans/BDD/` | Analyseurs MySQL/MariaDB Joomla, LimeSurvey et OwnCloud |
 | `modules/` | Traitements partagés et modules ScanPur préfixés par `sp_` |
 | `configs/` | Modèles anonymisés `*_Config_Modele.py` suivis par Git ; configurations actives `*_Config.py` locales et ignorées |
 | `interface/` | Interface ScanPur, ressources, dépendances et fabrication du `.exe` unique |
@@ -285,7 +285,7 @@ Limite : les interactions de la fenêtre native du nouveau binaire ne sont pas c
 
 ## Joomla
 
-Le scan de fichiers est `scans/ScanJoomla.py`. Il conserve son traitement propre et utilise `configs/ScanJoomla_Config.py`, partagé avec `analyses_bdd/AnalyseBddJoomla.py`. Il n'utilise pas le moteur `sp_scan.py`.
+Le scan de fichiers est `scans/ScanJoomla.py`. Il conserve son traitement propre et utilise `configs/ScanJoomla_Config.py`, partagé avec `scans/BDD/AnalyseBddJoomla.py`. Il n'utilise pas le moteur `sp_scan.py`.
 
 ### Comparaison des fichiers Joomla
 
@@ -356,7 +356,7 @@ Le moteur de fichiers `scans/ScanLimeSurvey.py` suit la [chaîne comparative com
 
 Les propositions individuelles de quarantaine regroupent les ajouts suspects, les signaux forts hors comparaison et les doublons, après exclusion de la longueur seule, du fichier protégé et des `.htaccess`. Les modifications par rapport à la référence alimentent la liste de restauration. Les scripts de standardisation et de permissions restent distincts de cette sélection : pour les `.htaccess`, la liste `REPERTOIRES_SANS_VERROU_HTACCESS` vaut `admin`, `assets`, `themes` ; les autres dossiers relèvent du gabarit de verrouillage selon les règles du générateur.
 
-`scans/ScanLimeSurvey.py` et `analyses_bdd/AnalyseBddLimeSurvey.py` utilisent `configs/ScanLimeSurvey_Config.py`. Le scan de fichiers conserve son moteur propre. L'analyse BDD réutilise le [socle partagé](#socle-technique-bdd-partagé), les [règles configurables](#règles-bdd-configurables) et les [limites SQL communes](#limites-et-validation-sql).
+`scans/ScanLimeSurvey.py` et `scans/BDD/AnalyseBddLimeSurvey.py` utilisent `configs/ScanLimeSurvey_Config.py`. Le scan de fichiers conserve son moteur propre. L'analyse BDD réutilise le [socle partagé](#socle-technique-bdd-partagé), les [règles configurables](#règles-bdd-configurables) et les [limites SQL communes](#limites-et-validation-sql).
 
 Les recherches ciblent les colonnes sensibles des utilisateurs, permissions et groupes. Les exceptions protègent notamment `attributes`, `permissions` et `settings`. Les audits couvrent l'activité, les modifications de fiche, les permissions superadmin, les groupes et les échecs de connexion. La désactivation proposée repose sur l'expiration du compte.
 
@@ -370,7 +370,7 @@ Dans cette passe, un fichier portant BACKDOOR et non protégé peut être retenu
 
 La logique d'ajouts suspects, de restauration des fichiers modifiés et de propagation SHA256 est celle décrite pour les scans comparatifs. Le moteur reconnaît notamment les segments `vendor` et `3rdparty` dans ses exceptions de bibliothèques. Pour la standardisation des `.htaccess`, `REPERTOIRES_SANS_VERROU_HTACCESS` reprend les répertoires officiels déclarés dans le moteur (`apps`, `core`, `ocs`, `ocs-provider`, `resources`, `themes`, `updater`, `settings`) ; `lib` et `3rdparty` ne figurent pas dans cette liste.
 
-`scans/ScanOwnCloud.py` et `analyses_bdd/AnalyseBddOwnCloud.py` utilisent `configs/ScanOwnCloud_Config.py`. Le scan de fichiers conserve son moteur propre. L'analyse BDD réutilise le [socle partagé](#socle-technique-bdd-partagé), les [règles configurables](#règles-bdd-configurables) et les [limites SQL communes](#limites-et-validation-sql).
+`scans/ScanOwnCloud.py` et `scans/BDD/AnalyseBddOwnCloud.py` utilisent `configs/ScanOwnCloud_Config.py`. Le scan de fichiers conserve son moteur propre. L'analyse BDD réutilise le [socle partagé](#socle-technique-bdd-partagé), les [règles configurables](#règles-bdd-configurables) et les [limites SQL communes](#limites-et-validation-sql).
 
 Les recherches ciblent les préférences, noms affichés et comptes, selon les colonnes présentes. Les exceptions concernent notamment `configvalue`, `value`, `options` et `data`. Les audits couvrent l'activité web et les jetons, `authtoken`, le groupe `BDD_GROUPE_ADMIN`, les préférences de désactivation, les détails des administrateurs et les tentatives de force brute.
 
