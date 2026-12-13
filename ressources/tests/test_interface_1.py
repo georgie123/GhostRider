@@ -3,7 +3,13 @@
 Dépendances : python -m pip install pywinauto pywin32 termcolor
 """
 
+from contextlib import closing
 from pathlib import Path
+import hashlib
+import json
+import os
+import shlex
+import sqlite3
 import csv
 import ctypes
 from ctypes import wintypes
@@ -33,12 +39,19 @@ FICHIERS_A_BLANCHIR = (
     "templates/system/SurveyIndex.php",
     "tmp/_statistics_view_scripts.php",
 )
+FICHIERS_A_NETTOYER = ("66dbb0975findex.php", "media/plg_editors_tinymce/js/btEFq.php")
+DELAI_FIN_SCAN = 30 * 60
 DELAI_SUPPRESSION = 5 * 60
 INTERVALLE_SUPPRESSION = 5
 DELAI_TRANSFERT = 12 * 60 * 60
 INTERVALLE_TRANSFERT = 2
 ECHECS_TRANSFERT_TOLERES = 5
-EXECUTABLE_GHOSTRIDER = Path(__file__).resolve().parents[2] / "interface" / "dist" / "GhostRider.exe"
+DOSSIER_BINAIRES = Path(__file__).resolve().parents[2] / "interface" / "dist"
+NOMS_EXECUTABLES = ("GhostRider.exe", "GhostRider-Dev.exe")
+EXECUTABLE_GHOSTRIDER = next(
+    (DOSSIER_BINAIRES / nom for nom in NOMS_EXECUTABLES if (DOSSIER_BINAIRES / nom).is_file()),
+    DOSSIER_BINAIRES / NOMS_EXECUTABLES[0],
+)
 ECRAN_AUTOMATISATION = None
 APPLICATION_AUTOMATISATION = None
 HANDLE_PRINCIPAL_FILEZILLA = None
@@ -51,11 +64,11 @@ def afficher(message, couleur="cyan"):
 
 def ghostrider_est_ouvert():
     resultat = subprocess.run(
-        ["tasklist", "/FI", "IMAGENAME eq GhostRider.exe", "/FO", "CSV", "/NH"],
+        ["tasklist", "/FO", "CSV", "/NH"],
         capture_output=True, text=True, encoding="oem", errors="replace", check=True,
     )
-    return any(ligne and ligne[0].casefold() == "ghostrider.exe"
-               for ligne in csv.reader(resultat.stdout.splitlines()))
+    actifs = {ligne[0].casefold() for ligne in csv.reader(resultat.stdout.splitlines()) if ligne}
+    return tuple(nom for nom in NOMS_EXECUTABLES if nom.casefold() in actifs)
 
 
 def nom_executable_processus(identifiant):
@@ -102,6 +115,7 @@ def surveiller_fin_scan(fenetre):
     debut = time.monotonic()
     prochaine_information = debut + 30
     demarre = False
+    debut_scan = None
     while True:
         if not fenetre.exists(timeout=0):
             raise RuntimeError("GhostRider a été fermé avant la confirmation de fin du scan.")
@@ -116,8 +130,14 @@ def surveiller_fin_scan(fenetre):
         if confirmation in textes and "Scan terminé." in textes:
             afficher("Le scan est terminé. Fin confirmée dans GhostRider.", "green")
             return
-        demarre = demarre or any(texte.startswith("Scan en cours :") for texte in textes)
         maintenant = time.monotonic()
+        etat_scan = sorted(texte for texte in textes if texte.startswith("Scan en cours :"))
+        if etat_scan and not demarre:
+            demarre, debut_scan = True, maintenant
+        if debut_scan is not None and maintenant - debut_scan >= DELAI_FIN_SCAN:
+            journal = next((texte for texte in textes if texte.startswith("Journal complet :")), "")
+            raise TimeoutError(f"Fin du scan non confirmée après {DELAI_FIN_SCAN // 60} minutes. "
+                               f"{' '.join(etat_scan)} {journal}".strip())
         if not demarre and maintenant - debut >= 60:
             raise RuntimeError("Le démarrage du scan n’a pas été confirmé après une minute. "
                                "Consultez le message affiché dans la page Scan.")
@@ -156,13 +176,7 @@ def afficher_fichiers_suspects_visibles(fenetre):
                 if chemin.casefold().startswith(racine_site.casefold()):
                     chemin = chemin[len(racine_site):]
                 chemins.append(chemin.removeprefix("./"))
-            temoins = {
-                "66dbb0975findex.php",
-                "media/plg_editors_tinymce/js/btEFq.php",
-                "language/fr-FR/common_helper.php",
-                "templates/system/SurveyIndex.php",
-                "tmp/_statistics_view_scripts.php",
-            }
+            temoins = set(FICHIERS_A_BLANCHIR + FICHIERS_A_NETTOYER)
             if len(chemins) == len(temoins) and set(chemins) == temoins:
                 afficher("Les cinq fichiers témoins sont présents, et eux seuls.", "green")
                 return tableau, {chemin: ligne for ligne, chemin in enumerate(chemins)}
@@ -217,16 +231,18 @@ def verifier_fichiers_blanchis(dossier):
 
 
 def fermer_ghostrider():
-    afficher("Vérification de GhostRider.exe…")
-    if not ghostrider_est_ouvert():
+    afficher("Vérification des instances de GhostRider…")
+    ouverts = ghostrider_est_ouvert()
+    if not ouverts:
         return
     afficher("GhostRider est ouvert. Demande de fermeture…", "yellow")
     # Sans /F, Windows demande une fermeture normale à l'application.
-    subprocess.run(["taskkill", "/IM", "GhostRider.exe"], capture_output=True, timeout=30)
+    for nom in ouverts:
+        subprocess.run(["taskkill", "/IM", nom], capture_output=True, timeout=30)
     limite = time.monotonic() + 30
     while ghostrider_est_ouvert():
         if time.monotonic() >= limite:
-            raise RuntimeError("GhostRider.exe est toujours ouvert. Préparation FileZilla interrompue.")
+            raise RuntimeError("Une instance de GhostRider est toujours ouverte. Préparation FileZilla interrompue.")
         time.sleep(0.5)
     afficher("GhostRider est fermé.", "green")
 
@@ -565,19 +581,6 @@ def assurer_ecran_automatisation():
                 placer_fenetre_sur_ecran(fenetre, ECRAN_AUTOMATISATION)
 
 
-def demander_confirmation_suppression(message):
-    afficher(message, "yellow")
-    try:
-        reponse = input(colored("Tapez CONFIRMER pour continuer : ", "red"))
-        print(flush=True)
-    except (EOFError, KeyboardInterrupt):
-        afficher("Suppression annulée. Arrêt du script.", "yellow")
-        raise SystemExit(0) from None
-    if reponse != "CONFIRMER":
-        afficher("Suppression annulée. Arrêt du script.", "yellow")
-        raise SystemExit(0)
-
-
 def normaliser_libelle(texte):
     texte = texte.replace("&", "").replace("’", "'")
     return " ".join(
@@ -801,12 +804,6 @@ def verifier_cible_suppression(fenetre, champ_distant, liste_distante):
 
 def proposer_suppression(fenetre, champ_distant, liste_distante):
     verifier_cible_suppression(fenetre, champ_distant, liste_distante)
-    demander_confirmation_suppression(
-        "Suppression proposée sur Master Géomatique : /sites/_Site de test\n"
-        "Le dossier et tout son contenu seront concernés.\n"
-        "Aucune sauvegarde supplémentaire ne sera créée."
-    )
-
     pause()
     afficher("Nouvelle vérification de la cible avant suppression…")
     liste_distante.set_focus()
@@ -929,10 +926,6 @@ def supprimer_diagnostics_locaux(fenetre, champ_local):
     if liste is None:
         raise RuntimeError("Le dossier Diagnostics existe mais n'est pas visible dans FileZilla. Arrêt du script.")
     verifier_cible_suppression_locale(champ_local, liste)
-    demander_confirmation_suppression(
-        f"Suppression LOCALE proposée : {cible}\n"
-        "Le dossier Diagnostics et tout son contenu seront concernés."
-    )
     pause()
     liste.set_focus()
     verifier_cible_suppression_locale(champ_local, liste)
@@ -990,8 +983,210 @@ def envoyer_repertoire_local(fenetre, champ_local, champ_distant, liste_locale):
     )
 
 
+def attendre_etat(description, lire, delai=30):
+    limite = time.monotonic() + delai
+    while time.monotonic() < limite:
+        resultat = lire()
+        if resultat:
+            return resultat
+        time.sleep(0.25)
+    raise TimeoutError(f"{description} non confirmé après {delai} secondes.")
+
+
+def ouvrir_base_test(base):
+    return closing(sqlite3.connect(base.as_uri() + "?mode=ro", uri=True, timeout=5))
+
+
+def verifier_preparation():
+    if not EXECUTABLE_GHOSTRIDER.is_file():
+        raise FileNotFoundError(f"Exécutable GhostRider introuvable : {EXECUTABLE_GHOSTRIDER}")
+    if not FILEZILLA.is_file():
+        raise FileNotFoundError(f"FileZilla est introuvable : {FILEZILLA}")
+    copie = (REPERTOIRE_LOCAL / REPERTOIRE_A_SELECTIONNER).resolve()
+    empreintes = {}
+    for relatif in (*FICHIERS_A_BLANCHIR, *FICHIERS_A_NETTOYER):
+        fichier = copie / relatif
+        if not fichier.is_file() or fichier.resolve() != fichier:
+            raise RuntimeError(f"Témoin absent ou non valide : {fichier}. Restaurez le jeu de test avant de relancer.")
+        empreintes[relatif] = hashlib.sha256(fichier.read_bytes()).digest()
+    base = (Path(os.environ["LOCALAPPDATA"]) / "GhostRider/GhostRider.db").resolve()
+    with ouvrir_base_test(base) as connexion:
+        configurations = connexion.execute("SELECT id, zone_fantome, repertoire_blanchis FROM configuration").fetchall()
+        if len(configurations) != 1:
+            raise RuntimeError("La zone fantôme du test n’est pas identifiée de manière unique.")
+        config, zone, blanchis = configurations[0]
+        if Path(zone).resolve() != copie.parent or (copie.parent / blanchis).resolve() != copie.parent / "_Fichiers blanchis":
+            raise RuntimeError("GhostRider ne pointe pas vers les dossiers réservés au scénario de test.")
+        sites = connexion.execute("SELECT id, site, repertoire_site_pirate FROM sites WHERE configuration_id=?",
+                                   (config,)).fetchall()
+        trouves = [(cle, nom) for cle, nom, chemin in sites if chemin and (copie.parent / chemin).resolve() == copie]
+        if len(trouves) != 1 or sum(nom.casefold() == trouves[0][1].casefold() for _, nom, _ in sites) != 1:
+            raise RuntimeError("Le site de test n’est pas identifié de manière unique dans GhostRider.")
+        identifiant, nom_site = trouves[0]
+        table = connexion.execute("SELECT 1 FROM sqlite_master WHERE name='lots_nettoyage'").fetchone()
+        if table and connexion.execute(
+            "SELECT 1 FROM lots_nettoyage WHERE site_id=? AND etat IN ('attente','application')", (identifiant,),
+        ).fetchone():
+            raise RuntimeError("Un lot attend déjà dans Nettoyages. Terminez-le ou annulez-le avant de relancer le test.")
+    return base, identifiant, nom_site, copie, empreintes
+
+
+def choisir_site_interface(fenetre, libelle, site):
+    champ = fenetre.child_window(title=libelle, control_type="ComboBox")
+    liste = champ.wait("visible enabled", timeout=30).wrapper_object()
+    if liste.selected_text() != site:
+        liste.select(site)
+    if liste.selected_text() != site:
+        raise RuntimeError(f"{libelle} : le site de test « {site} » n’a pas été sélectionné.")
+
+
+def activer_bouton(fenetre, libelle):
+    def trouver():
+        boutons = [bouton for bouton in fenetre.descendants(control_type="Button")
+                   if bouton.window_text().strip() == libelle and bouton.is_enabled()]
+        if len(boutons) > 1:
+            raise RuntimeError(f"Plusieurs boutons portent le libellé « {libelle} ».")
+        return boutons[0] if boutons else None
+    attendre_etat(f"Bouton « {libelle} »", trouver).invoke()
+
+
+def lire_cellule(tableau, ligne, colonne):
+    cellule = tableau.cell(ligne, colonne)
+    return (cellule.window_text().strip() or
+            " ".join(enfant.window_text().strip() for enfant in cellule.descendants()
+                     if enfant.window_text().strip()))
+
+
+def lire_tableau(fenetre, libelle, colonnes):
+    tableaux = [controle for controle in fenetre.descendants()
+                if controle.window_text().strip() == libelle and controle.is_visible()]
+    if len(tableaux) > 1:
+        raise RuntimeError(f"Plusieurs tableaux portent le libellé « {libelle} ».")
+    if not tableaux:
+        return None
+    tableau = tableaux[0]
+    lignes = [tuple(lire_cellule(tableau, ligne, col) for col in colonnes)
+              for ligne in range(tableau.item_count())]
+    return (tableau, lignes) if lignes and all(all(ligne) for ligne in lignes) else None
+
+
+def attente_ssh(script):
+    afficher("=== TEST EN PAUSE — NETTOYAGE SSH MANUEL ===\n"
+             f"Script à ouvrir : {script}\n"
+             "Exécutez le bloc sur le site distant de test dans votre terminal SSH.\n"
+             "Vérifiez la simulation, confirmez dans le terminal, puis lisez le bilan.\n"
+             "Après un bilan réussi, revenez dans cette console et appuyez sur Entrée.\n"
+             "Ctrl+C arrête le test.", "yellow")
+    try:
+        reponse = input("Entrée pour reprendre après le nettoyage SSH : ")
+    except (EOFError, KeyboardInterrupt):
+        afficher("Recette arrêtée pendant la pause SSH. Le lot reste en attente.", "yellow")
+        raise SystemExit(130) from None
+    if reponse.strip():
+        raise RuntimeError("Saisie inattendue. Arrêt de la recette, le lot reste en attente.")
+    afficher("Reprise du test — vérification du nettoyage.", "green")
+
+
+def ouvrir_dialogue_nettoyage(fenetre, application_win32, application_uia, libelle, titre=None):
+    from pywinauto.timings import TimeoutError as DelaiDepasse
+
+    activer_bouton(fenetre, libelle)
+    titre = titre or libelle
+    dialogue = application_win32.window(title=titre)
+    try:
+        handle = dialogue.wait("visible enabled", timeout=30).handle
+    except DelaiDepasse as erreur:
+        raise RuntimeError(f"Le dialogue « {titre} » n’est pas apparu.") from erreur
+    return application_uia.window(handle=handle)
+
+
+def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
+    base, identifiant, site, copie, empreintes = preparation
+    cliquer_controle_interface(fenetre, "Nettoyages")
+    choisir_site_interface(fenetre, "Site des nettoyages", site)
+    tableau, lignes = attendre_etat(
+        "Tableau des fichiers infectieux",
+        lambda: lire_tableau(fenetre, "Gestion des fichiers infectieux — sélection pour nettoyage", (1,)),
+    )
+    if sorted(chemin for chemin, in lignes) != sorted(FICHIERS_A_NETTOYER):
+        raise RuntimeError(f"La liste à nettoyer ne correspond pas aux deux témoins attendus : {lignes}.")
+    for ligne in range(len(lignes)):
+        case = tableau.cell(ligne, 0)
+        if case.iface_toggle.CurrentToggleState == 0:
+            case.click_input()
+        attendre_etat("Sélection pour le nettoyage", lambda: case.iface_toggle.CurrentToggleState == 1, 10)
+
+    script = dossier_scan / "ScanPur - Nettoyage.ztxt"
+    precedent = script.read_bytes() if script.is_file() else None
+    dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, "Produire le script de nettoyage",
+                                        titre="Fichiers de commandes produits")
+    cliquer_controle_interface(dialogue, "Fermer")
+    if not script.is_file() or script.read_bytes() == precedent:
+        raise RuntimeError("Le test n’a pas obtenu un nouveau script de nettoyage.")
+    listes = re.findall(r"^ELEMENTS=\(\n(.*?)^\)", script.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    if len(listes) != 1 or sorted(shlex.split(listes[0])) != sorted(FICHIERS_A_NETTOYER):
+        raise RuntimeError("Le script SSH ne correspond pas exactement aux témoins attendus.")
+    with ouvrir_base_test(base) as connexion:
+        lot = connexion.execute(
+            "SELECT id, copie, fichiers FROM lots_nettoyage WHERE site_id=? AND etat='attente'", (identifiant,),
+        ).fetchone()
+    if not lot or Path(lot[1]) != copie or set(json.loads(lot[2])) != set(FICHIERS_A_NETTOYER):
+        raise RuntimeError("Le lot SSH ne correspond pas à la copie réservée et aux témoins attendus.")
+    numero = lot[0]
+
+    attente_ssh(script)
+    fenetre.set_focus()
+    libelle = "Confirmer le nettoyage SSH"
+    dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, libelle)
+    cliquer_controle_interface(dialogue, libelle)
+
+    def confirmation_terminee():
+        with ouvrir_base_test(base) as connexion:
+            etat = connexion.execute("SELECT etat FROM lots_nettoyage WHERE id=? AND site_id=?",
+                                      (numero, identifiant)).fetchone()
+        return etat is not None and etat[0] == "confirme"
+
+    attendre_etat("Déplacement des fichiers vers la quarantaine locale", confirmation_terminee, 120)
+    racine_quarantaine = REPERTOIRE_LOCAL / "_Quarantaine GhostRider" / f"Site {identifiant}" / str(numero)
+    for relatif in FICHIERS_A_NETTOYER:
+        fichier = racine_quarantaine / relatif
+        if (copie / relatif).exists() or not fichier.is_file() or hashlib.sha256(fichier.read_bytes()).digest() != empreintes[relatif]:
+            raise RuntimeError(f"Quarantaine locale non conforme pour {relatif}.")
+    for relatif in FICHIERS_A_BLANCHIR:
+        if hashlib.sha256((copie / relatif).read_bytes()).digest() != empreintes[relatif]:
+            raise RuntimeError(f"Le nettoyage a modifié un fichier blanchi : {relatif}.")
+    afficher("Les deux témoins sont en quarantaine locale et les trois fichiers blanchis sont intacts.", "green")
+
+    def lire_lot_en_quarantaine(relatif):
+        releve = lire_tableau(fenetre, "Quarantaine locale — lecture seule", (0, 1))
+        return releve if releve and (relatif, str(numero)) in releve[1] else None
+
+    for relatif in FICHIERS_A_NETTOYER:
+        tableau, lignes = attendre_etat(f"Fichier {relatif} dans la quarantaine",
+                                        lambda: lire_lot_en_quarantaine(relatif))
+        position = lignes.index((relatif, str(numero)))
+        tableau.cell(position, 0).click_input()
+        dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, "Restaurer le fichier")
+        cliquer_controle_interface(dialogue, "Restaurer le fichier")
+        attendre_etat(f"Restauration de {relatif}", lambda: (copie / relatif).is_file()
+                     and not (racine_quarantaine / relatif).exists())
+        if hashlib.sha256((copie / relatif).read_bytes()).digest() != empreintes[relatif]:
+            raise RuntimeError(f"Contenu restauré non conforme pour {relatif}.")
+    afficher("Les deux témoins ont été restaurés dans la copie locale pour le prochain test.", "green")
+
+
 def main():
     global ECRAN_AUTOMATISATION, APPLICATION_AUTOMATISATION, HANDLE_PRINCIPAL_FILEZILLA
+    afficher("Chargement de pywinauto…")
+    try:
+        from pywinauto import Application
+        from pywinauto.timings import TimeoutError as DelaiDepasse
+    except ImportError:
+        raise SystemExit(
+            colored("Installez la dépendance avec : python -m pip install pywinauto", "red")
+        ) from None
+    preparation = verifier_preparation()
+    afficher(f"Exécutable testé : {EXECUTABLE_GHOSTRIDER}")
     fermer_ghostrider()
     APPLICATION_AUTOMATISATION = None
     afficher("Repérage des écrans et des fenêtres PyCharm…")
@@ -1003,19 +1198,6 @@ def main():
         afficher(f"Écran {ecran['nom']} : {mesure}")
     ECRAN_AUTOMATISATION = choisir_ecran_automatisation(ecrans, pycharm)
     afficher(f"Écran réservé aux manipulations FileZilla : {ECRAN_AUTOMATISATION['nom']}", "green")
-    if not REPERTOIRE_LOCAL.is_dir():
-        raise SystemExit(colored(f"Le répertoire local est introuvable : {REPERTOIRE_LOCAL}", "red"))
-    afficher("Vérification de FileZilla…")
-    if not FILEZILLA.is_file():
-        raise SystemExit(colored(f"FileZilla est introuvable : {FILEZILLA}", "red"))
-    afficher("Chargement de pywinauto…")
-    try:
-        from pywinauto import Application
-        from pywinauto.timings import TimeoutError as DelaiDepasse
-    except ImportError:
-        raise SystemExit(
-            colored("Installez la dépendance avec : python -m pip install pywinauto", "red")
-        ) from None
 
     afficher("Lancement de FileZilla avec la connexion Master Géomatique…")
     processus = subprocess.Popen([
@@ -1023,6 +1205,8 @@ def main():
     ])
     pause()
 
+    debut_filezilla = time.monotonic()
+    etape_filezilla = "Recherche de la fenêtre FileZilla"
     try:
         afficher("Recherche de la fenêtre FileZilla…")
         application = Application(backend="win32").connect(
@@ -1034,6 +1218,7 @@ def main():
         HANDLE_PRINCIPAL_FILEZILLA = fenetre.handle
         APPLICATION_AUTOMATISATION = application
         assurer_ecran_automatisation()
+        etape_filezilla = "Préparation de la fenêtre FileZilla"
         fenetre.wait("visible ready", timeout=30)
         afficher("Fenêtre FileZilla prête.", "green")
 
@@ -1041,6 +1226,7 @@ def main():
         # Le nom associe le libellé français au champ de saisie voisin.
         champ_distant = fenetre.child_window(best_match="Site distantEdit")
         afficher("Attente de la disponibilité du champ distant…")
+        etape_filezilla = "Connexion et champ du site distant"
         champ_distant.wait("visible enabled", timeout=60)
         afficher(f"Ouverture du répertoire distant : {REPERTOIRE_DISTANT}")
         champ_distant.set_edit_text(REPERTOIRE_DISTANT)
@@ -1051,6 +1237,7 @@ def main():
         pause()
         afficher("Recherche du champ du répertoire local…")
         champ_local = fenetre.child_window(best_match="Site localEdit")
+        etape_filezilla = "Champ du site local"
         champ_local.wait("visible enabled", timeout=30)
         afficher(f"Ouverture du répertoire local : {REPERTOIRE_LOCAL}")
         champ_local.set_edit_text(str(REPERTOIRE_LOCAL))
@@ -1064,6 +1251,7 @@ def main():
             proposer_suppression(fenetre, champ_distant, liste_distante)
             attendre_suppression_distante(fenetre, champ_distant)
 
+        etape_filezilla = "Réactivation de FileZilla après la suppression"
         fenetre.wait("visible enabled", timeout=300)
         supprimer_diagnostics_locaux(fenetre, champ_local)
         pause()
@@ -1075,15 +1263,12 @@ def main():
             nombre_fichiers = sum(1 for chemin in (REPERTOIRE_LOCAL / REPERTOIRE_A_SELECTIONNER).rglob("*")
                                   if chemin.is_file())
             envoyer_repertoire_local(fenetre, champ_local, champ_distant, liste_locale)
+            etape_filezilla = "Transfert et fermeture de FileZilla"
             surveiller_transfert(application, fenetre, initial, nombre_fichiers)
-    except DelaiDepasse:
-        raise SystemExit(
-            colored(
-                "FileZilla ou l'un des champs de répertoire n'est pas prêt. "
-                "Vérifiez la connexion Master Géomatique et les éventuels dialogues.",
-                "red",
-            )
-        ) from None
+    except DelaiDepasse as erreur:
+        ecoule = int(time.monotonic() - debut_filezilla)
+        raise TimeoutError(f"{etape_filezilla} en échec après {ecoule} secondes depuis l’ouverture de FileZilla. "
+                           "Vérifiez les éventuels dialogues de cette fenêtre.") from erreur
 
     APPLICATION_AUTOMATISATION = None
     explorateur = ouvrir_zone_dans_explorateur(ECRAN_AUTOMATISATION)
@@ -1100,9 +1285,9 @@ def main():
     while time.monotonic() < limite:
         fenetres_ghostrider = [
             fenetre for fenetre in Desktop(backend="uia").windows()
-            if fenetre.window_text() == "GhostRider" and fenetre.is_visible()
+            if fenetre.window_text() == EXECUTABLE_GHOSTRIDER.stem and fenetre.is_visible()
             and fenetre.is_enabled()
-            and nom_executable_processus(fenetre.process_id()) == "ghostrider.exe"
+            and nom_executable_processus(fenetre.process_id()) == EXECUTABLE_GHOSTRIDER.name.casefold()
         ]
         if fenetres_ghostrider:
             break
@@ -1129,10 +1314,12 @@ def main():
     pause()
     cliquer_controle_interface(fenetre_ghostrider, "Sites")
     pause()
+    choisir_site_interface(fenetre_ghostrider, "Site à modifier", preparation[2])
     cliquer_controle_interface(fenetre_ghostrider, "Enregistrer la configuration")
     pause()
     cliquer_controle_interface(fenetre_ghostrider, "Scan")
     pause()
+    choisir_site_interface(fenetre_ghostrider, "Site à analyser", preparation[2])
     cliquer_controle_interface(fenetre_ghostrider, "Lancer le scan")
     surveiller_fin_scan(fenetre_ghostrider)
     pause()
@@ -1163,6 +1350,7 @@ def main():
     fenetre_ghostrider.set_focus()
     cliquer_controle_interface(fenetre_ghostrider, "Diagnostics")
     pause()
+    choisir_site_interface(fenetre_ghostrider, "Site des diagnostics", preparation[2])
     tableau, lignes_fichiers = afficher_fichiers_suspects_visibles(fenetre_ghostrider)
     pause()
     for nombre, chemin in enumerate(FICHIERS_A_BLANCHIR, start=1):
@@ -1183,9 +1371,8 @@ def main():
         raise RuntimeError("La sélection des trois fichiers à blanchir a changé.")
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     afficher("Envoi des trois fichiers témoins au blanchiment…")
-    cliquer_controle_interface(fenetre_ghostrider, "Envoyer au blanchiment")
-    confirmation = application_ghostrider.window(title="Envoyer au blanchiment", visible_only=True)
-    confirmation.wait("visible enabled", timeout=30)
+    confirmation = ouvrir_dialogue_nettoyage(fenetre_ghostrider, application_placement,
+                                               application_ghostrider, "Envoyer au blanchiment")
     pause()
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     cliquer_controle_interface(confirmation, "Envoyer au blanchiment")
@@ -1202,6 +1389,8 @@ def main():
     pause()
     fenetre_ghostrider.set_focus()
     pause()
+    tester_nettoyage(fenetre_ghostrider, application_placement, application_ghostrider,
+                      preparation, dossier_scanpur)
     afficher("Fin des manipulations automatisées.", "green")
 
 
