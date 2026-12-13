@@ -28,25 +28,33 @@ Seul ce fichier est nécessaire, à l'ouverture il crééra une base SQLite loca
 
 Lancez l'exécutable, votre anti-virus va probablement bloquer le GhostRider, insistez un peu.
 
+Les captures de ce guide montrent la version principale de GhostRider avec un site de démonstration inspiré du dossier `_Site de test`.
+
 ## Accueil
 
 Choisir une *zone fantôme* : un dossier de travail dédié qui contiendra les copies des sites à analyser, hors synchronisation cloud et exclu de l'anti-virus.
 
 Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichiers blanchis`. Il est commun à tous les sites et n'est jamais vidé par l'interface. Les dossiers sélectionnés doivent déjà exister.
 
+<a href="ressources/images/zone-fantome.png"><img src="ressources/images/zone-fantome.png" alt="Page Zone fantôme avec les dossiers de travail et de blanchiment" width="480"></a>
+
 ## Configurations
 
-Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Mon site piraté`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
+Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Site de test`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
 
 Sous **Détails**, renseigner si nécessaire **Type d'outil** (Joomla, OwnCloud ou LimeSurvey) et **Version** à gauche, puis **Hébergeur** (Siteground, Alwaysdata ou Infomaniak) et **Accès SSH** (Oui ou Non) à droite. Le type d'outil et l'hébergeur proposent **Non renseigné/Non disponible** par défaut ; la version indique **Non renseignée/Non disponible** lorsqu'elle est vide. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
 
 Chaque site utilise les dossiers communs de la *zone fantôme*.
+
+<a href="ressources/images/sites.png"><img src="ressources/images/sites.png" alt="Page Sites avec le dossier et les détails du site de test" width="480"></a>
 
 ## Scan
 
 Sélectionner un site enregistré puis lancer le scan. Un seul scan est exécuté à la fois, attendre sa fin avant d'en lancer un autre ou de fermer la fenêtre.
 
 Le début du scan vide la sélection **Blanchir** ; les résultats sont rechargés à sa fin. Scan et copie au blanchiment sont mutuellement exclusifs : attendre la fin de l'un avant de lancer l'autre.
+
+<a href="ressources/images/scan.png"><img src="ressources/images/scan.png" alt="Page Scan après l’analyse du site de test, avec le journal d’exécution" width="480"></a>
 
 ## Diagnostics
 
@@ -63,9 +71,13 @@ Cliquer sur **Actualiser** pour relire les résultats, notamment après un scan 
 
 Cocher **Blanchir**, puis **Envoyer au blanchiment**, sous Gestion à gauche. Les cases restent associées aux fichiers entre pages et tris ; l'envoi traite toute la sélection, y compris les pages non affichées. Actualiser ou changer de site efface la sélection. Sans sélection exploitable, l'envoi est désactivé. Les contrôles de pagination sont regroupés à droite sous chaque tableau.
 
+<a href="ressources/images/diagnostics.png"><img src="ressources/images/diagnostics.png" alt="Page Diagnostics avec un fichier coché pour le blanchiment et le rapport ScanPur" width="480"></a>
+
 ## Nettoyages
 
 Choisir un site, cocher les fichiers voulus et cliquer sur **Produire le script de nettoyage**. Toutes les cases cochées sont prises en compte, y compris celles des autres pages après tri. Sans sélection, le bouton est désactivé. Actualiser, changer de site ou commencer un scan efface la sélection. La production est indisponible pendant un scan ou une copie au blanchiment.
+
+<a href="ressources/images/nettoyages.png"><img src="ressources/images/nettoyages.png" alt="Page Nettoyages avec un fichier coché pour la production du script de nettoyage" width="480"></a>
 
 Deux fichiers texte `.ztxt` sont écrits dans le dossier des résultats du scan : `ScanPur - Nettoyage.ztxt` (quarantaine des fichiers suspects) et `ScanPur - Htaccess.ztxt` (sauvegarde puis correction hors racine). Ils remplacent les fichiers de même nom. Les fichiers protégés, les chemins non valides et le `.htaccess` racine sont exclus et signalés. Un bloc sans cible l'indique sans proposer d'opération ; si aucune cible n'est admissible, aucun fichier n'est produit.
 
