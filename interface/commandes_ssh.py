@@ -1,13 +1,12 @@
 """Production locale des blocs à coller ; aucune connexion ni exécution SSH."""
-import os
-from pathlib import Path, PureWindowsPath
-import tempfile
+from pathlib import PureWindowsPath
+import sqlite3
 
-from interface.analyses import chemins_site, lire_analyses
-from interface.blanchiment import verifier_chemin
+from interface.analyses import lire_analyses
+from interface.quarantaine import NOM_SCRIPT, enregistrer_lot, publier_script
 from modules import sp_scan
 
-NOMS = ('ScanPur - Nettoyage.ztxt', 'ScanPur - Htaccess.ztxt')
+NOMS = (NOM_SCRIPT, 'ScanPur - Htaccess.ztxt')
 
 
 def cible_relative(texte):
@@ -50,29 +49,15 @@ def produire_commandes(identifiant, base, lignes):
                 resultat['erreurs'].append(str(exc))
         if not cibles:
             raise ValueError('Aucune cible sélectionnée admissible. Aucun fichier produit.')
-        sortie = chemins_site(identifiant, base)[3]
-        verifier_chemin(sortie)
-        sortie.mkdir(parents=True, exist_ok=True)
-        resultat['dossier'] = sortie
-        for nom, elements, htaccess in ((NOMS[0], cibles, False),):
-            temporaire = None
-            try:
-                destination = sortie / nom
-                verifier_chemin(destination)
-                contenu = bloc_a_coller(sorted(set(elements)), htaccess)
-                fd, chemin = tempfile.mkstemp(prefix='.ghostrider-commandes-', suffix='.tmp', dir=sortie)
-                temporaire = Path(chemin)
-                with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as fichier:
-                    fichier.write(contenu)
-                verifier_chemin(destination)
-                os.replace(temporaire, destination)
-                resultat['produits'].append(destination)
-            except (OSError, ValueError) as exc:
-                resultat['erreurs'].append(nom + ' : ' + str(exc))
-            finally:
-                if temporaire is not None and temporaire.exists():
-                    temporaire.unlink()
-    except (OSError, ValueError) as exc:
+        elements = sorted(set(cibles))
+        numero = enregistrer_lot(identifiant, base, elements, bloc_a_coller(elements))
+        try:
+            destination = publier_script(identifiant, base, numero)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise ValueError('Lot conservé. Utilisez « Ouvrir le dossier du script » pour réessayer. ' + str(exc)) from exc
+        resultat['dossier'] = destination.parent
+        resultat['produits'].append(destination)
+    except (OSError, ValueError, sqlite3.Error) as exc:
         resultat['erreurs'].append(str(exc))
     return resultat
 

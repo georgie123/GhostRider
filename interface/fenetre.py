@@ -3,6 +3,7 @@ import codecs
 from html import escape
 from datetime import datetime
 from pathlib import Path
+import sqlite3
 import sys
 from types import SimpleNamespace
 
@@ -12,7 +13,7 @@ from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QComboBox,
     QVBoxLayout, QHBoxLayout, QScrollArea, QStackedWidget, QFileDialog,
-    QPlainTextEdit, QMessageBox, QBoxLayout, QSizePolicy, QGridLayout,
+    QPlainTextEdit, QMessageBox, QBoxLayout, QSizePolicy, QGridLayout, QAbstractItemView,
     QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog,
 )
 
@@ -22,6 +23,10 @@ from interface.cartes import CarteSelection
 from interface.tableaux import TableauPagine
 from interface.blanchiment import copier_selection
 from interface.commandes_ssh import produire_commandes, produire_protection
+from interface.quarantaine import (
+    annuler_lot, cibles_lot, confirmer_lot, fichiers_en_quarantaine, fichiers_retires,
+    lot_en_attente, publier_script, restaurer_fichier,
+)
 from interface.composants import liste_deroulante, ListeDeroulante, SelectionListe, CheminAbrege
 from interface.base_connaissance import charger as charger_connaissances, cle_nom
 from interface.listes_recherche import ListeRecherche
@@ -184,18 +189,26 @@ def encart_avertissement(titre, contenu, retrait=False):
 
 class BilanCommandes(QDialog):
     """Disposition explicite pour éviter les décalages du dialogue natif."""
-    def __init__(self, parent, titre, contenu, dossier=None):
+    def __init__(self, parent, titre, contenu, dossier=None, *, action=None, tableau=None):
         super().__init__(parent)
         self.setWindowTitle(titre)
         self.setMinimumWidth(480)
         self.setMaximumWidth(620)
         self._choix = None
+        self._validation = None
         disposition = QVBoxLayout(self)
         disposition.setContentsMargins(24, 20, 24, 20)
         disposition.setSpacing(12)
         self.label = texte(contenu)
         self.label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         disposition.addWidget(self.label)
+        if tableau is not None:
+            defilement = QScrollArea()
+            defilement.setWidgetResizable(True)
+            defilement.setWidget(tableau)
+            defilement.setMinimumHeight(300)
+            defilement.setMaximumHeight(480)
+            disposition.addWidget(defilement)
         ligne = QHBoxLayout()
         ligne.setSpacing(12)
         ligne.addStretch()
@@ -205,11 +218,17 @@ class BilanCommandes(QDialog):
             ouvrir.clicked.connect(lambda: self.terminer(ouvrir))
             self._boutons.append(ouvrir)
             ligne.addWidget(ouvrir)
-        fermer = QPushButton('Fermer')
+        fermer = QPushButton('Annuler' if action else 'Fermer')
         fermer.setDefault(True)
         fermer.clicked.connect(lambda: self.terminer(fermer))
         self._boutons.append(fermer)
         ligne.addWidget(fermer)
+        if action:
+            accepter = QPushButton(action)
+            self._validation = accepter
+            accepter.clicked.connect(lambda: self.terminer(accepter))
+            self._boutons.append(accepter)
+            ligne.addWidget(accepter)
         disposition.addLayout(ligne)
 
     def terminer(self, bouton):
@@ -224,6 +243,9 @@ class BilanCommandes(QDialog):
 
     def clickedButton(self):
         return self._choix
+
+    def valide(self):
+        return self._validation is not None and self._choix is self._validation
 
 
 class Fenetre(QMainWindow):
@@ -557,6 +579,7 @@ class Fenetre(QMainWindow):
         carte = self.carte(page, 'Lancer un scan')
         self.site_execution = liste_deroulante()
         self.site_execution.setAccessibleName('Site à analyser')
+        self.site_execution.currentIndexChanged.connect(self.actualiser_action_scan)
         carte.addWidget(self.site_execution)
         self.lancer = QPushButton('Lancer le scan')
         self.lancer.setObjectName('principal')
@@ -627,6 +650,7 @@ class Fenetre(QMainWindow):
             vue.action.setToolTip('Produire les commandes des fichiers cochés, sans les exécuter.')
             vue.action.clicked.connect(self.produire_scripts)
             vue.gestion.modele.change.connect(self.actualiser_commandes)
+            self.ajouter_quarantaine(page, vue)
         else:
             vue.action.clicked.connect(self.envoyer_blanchiment)
             vue.gestion.modele.change.connect(self.actualiser_blanchiment)
@@ -666,6 +690,39 @@ class Fenetre(QMainWindow):
 
     def _nettoyages(self):
         self.nettoyages = self._creer_vue_resultats(nettoyage=True)
+
+    def ajouter_quarantaine(self, page, vue):
+        vue.lot = None
+        vue.fichiers_quarantaine = []
+        vue.etat_quarantaine = ''
+        vue.carte_lot = QFrame()
+        disposition = QVBoxLayout(vue.carte_lot)
+        cadre = self.carte(disposition, 'Lot de nettoyage en attente')
+        vue.info_lot = texte('')
+        cadre.addWidget(vue.info_lot)
+        actions = QHBoxLayout()
+        for attribut, libelle, slot in (
+            ('ouvrir_script', 'Ouvrir le dossier du script', self.ouvrir_script_nettoyage),
+            ('annuler_lot', 'Annuler le lot', self.annuler_nettoyage),
+            ('confirmer_lot', 'Confirmer le nettoyage SSH', self.confirmer_nettoyage),
+        ):
+            bouton = QPushButton(libelle)
+            bouton.clicked.connect(slot)
+            setattr(vue, attribut, bouton)
+            actions.addWidget(bouton)
+        actions.addStretch()
+        cadre.addLayout(actions)
+        page.addWidget(vue.carte_lot)
+        vue.carte_lot.hide()
+        vue.quarantaine = TableauPagine('Quarantaine locale', ('Fichier', 'Lot'))
+        vue.quarantaine.vue.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        vue.restaurer = QPushButton('Restaurer le fichier')
+        vue.restaurer.clicked.connect(self.restaurer_nettoyage)
+        vue.quarantaine.actions.addWidget(vue.restaurer)
+        vue.quarantaine.actions.addStretch()
+        vue.quarantaine.vue.selectionModel().selectionChanged.connect(self.actualiser_commandes)
+        page.addWidget(vue.quarantaine)
+        vue.quarantaine.hide()
 
     def _protection(self):
         page = self.page('Protection (en test)')
@@ -767,6 +824,8 @@ class Fenetre(QMainWindow):
         identifiant = vue.sites.currentData()
         changement_site = identifiant != vue.identifiant
         vue.identifiant = identifiant
+        if vue is self.nettoyages:
+            self.actualiser_quarantaine(vue)
         vide = dict(lignes=[], message='Choisissez un site pour consulter son diagnostic.', erreur=False)
         vue.gestion.afficher(vide, changement_site)
         if vue.rapport is not None:
@@ -791,6 +850,14 @@ class Fenetre(QMainWindow):
         vue.date.setText(resultat['date_scan'])
         vue.etat.setText('Résultats ScanPur — cochez les fichiers pour produire les commandes.' if vue.rapport is None
                          else 'Résultats ScanPur — cochez les fichiers à envoyer au blanchiment.')
+        if vue is self.nettoyages and vue.fichiers_quarantaine:
+            try:
+                retires = fichiers_retires(identifiant, self.stockage.base, vue.fichiers_quarantaine)
+                resultat['lignes'] = [ligne for ligne in resultat['lignes'] if ligne[0].replace('\\', '/') not in retires]
+                if retires and not resultat['lignes'] and not resultat['erreur']:
+                    resultat['message'] = 'Les fichiers de cette liste sont en quarantaine locale.'
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                vue.etat.setText(str(exc))
         vue.gestion.afficher(resultat)
         if vue.rapport is not None:
             vue.rapport.afficher(resultat['rapport'])
@@ -799,12 +866,125 @@ class Fenetre(QMainWindow):
         self.envoyer.setEnabled(self.processus is None and self.blanchiment_thread is None
                                and bool(self.gestion.modele.selection()))
 
-    def actualiser_commandes(self):
+    def actualiser_quarantaine(self, vue):
+        vue.lot = None
+        vue.fichiers_quarantaine = []
+        vue.etat_quarantaine = ''
+        try:
+            vue.lot = lot_en_attente(vue.identifiant, self.stockage.base)
+            vue.fichiers_quarantaine = fichiers_en_quarantaine(vue.identifiant, self.stockage.base)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            vue.etat_quarantaine = str(exc)
+        info = vue.etat_quarantaine
+        if vue.lot is not None:
+            nombre = len(cibles_lot(vue.lot))
+            info = f'Lot {vue.lot["id"]} · {nombre} fichier(s) · {vue.lot["copie"]}'
+            if vue.lot['etat'] == 'application':
+                info += '\nReprenez les déplacements locaux interrompus.'
+        vue.info_lot.setText(info)
+        vue.carte_lot.setVisible(bool(vue.lot or vue.etat_quarantaine))
+        fichiers = vue.fichiers_quarantaine
+        vue.quarantaine.afficher(dict(lignes=fichiers, message=f'{len(fichiers)} fichier(s).', erreur=False))
+        vue.quarantaine.setVisible(bool(fichiers))
+        self.actualiser_commandes()
+
+    def actualiser_commandes(self, *_):
         vue = getattr(self, 'nettoyages', None)
         if vue is not None:
-            vue.action.setEnabled(self.processus is None and self.blanchiment_thread is None
-                                  and vue.sites.currentData() is not None
-                                  and bool(vue.gestion.modele.selection()))
+            libre = self.processus is None and self.blanchiment_thread is None
+            attente = vue.lot is not None and vue.lot['etat'] == 'attente'
+            vue.action.setEnabled(libre and vue.sites.currentData() is not None and vue.lot is None
+                                  and not vue.etat_quarantaine and bool(vue.gestion.modele.selection()))
+            vue.ouvrir_script.setVisible(attente)
+            vue.annuler_lot.setVisible(attente)
+            vue.confirmer_lot.setVisible(vue.lot is not None)
+            vue.confirmer_lot.setText('Reprendre les déplacements locaux' if vue.lot is not None and not attente
+                                     else 'Confirmer le nettoyage SSH')
+            for bouton in (vue.ouvrir_script, vue.annuler_lot, vue.confirmer_lot):
+                bouton.setEnabled(libre)
+            vue.restaurer.setEnabled(libre and vue.quarantaine.vue.selectionModel().hasSelection())
+
+    def _demander_nettoyage(self, titre, contenu, action, fichiers=()):
+        tableau = None
+        if fichiers:
+            tableau = TableauPagine('Fichiers du lot', ('Fichier',))
+            tableau.afficher(dict(lignes=[(nom,) for nom in fichiers], message='', erreur=False))
+        dialogue = BilanCommandes(self, titre, contenu, action=action, tableau=tableau)
+        dialogue.exec()
+        return dialogue.valide()
+
+    def ouvrir_script_nettoyage(self):
+        lot = self.nettoyages.lot
+        if lot is None:
+            return
+        try:
+            fichier = publier_script(lot['site_id'], self.stockage.base, lot['id'])
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(fichier.parent))):
+                raise OSError('Impossible d’ouvrir le dossier du script.')
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.message(4, str(exc), True)
+
+    def annuler_nettoyage(self):
+        lot = self.nettoyages.lot
+        if lot is None or not self._demander_nettoyage(
+            'Annuler le lot', 'Annulez ce lot si vous n’avez pas exécuté le bloc SSH. '
+            'Les fichiers de la copie locale restent à leur place.', 'Annuler le lot',
+        ):
+            return
+        try:
+            annuler_lot(lot['site_id'], self.stockage.base, lot['id'])
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.message(4, str(exc), True)
+            return
+        self.actualiser_vue(self.nettoyages)
+        self.actualiser_action_scan()
+        self.message(4, 'Lot annulé.')
+
+    def confirmer_nettoyage(self):
+        vue = self.nettoyages
+        lot = vue.lot
+        if lot is None:
+            return
+        reprise = lot['etat'] == 'application'
+        titre = 'Reprendre les déplacements locaux' if reprise else 'Confirmer le nettoyage SSH'
+        contenu = ('Les déplacements locaux vont reprendre pour ce lot.' if reprise else
+                   'Confirmez que vous avez exécuté le bloc SSH sur le site distant. '
+                   'Les fichiers de ce lot seront déplacés dans la quarantaine locale.')
+        contenu += f'\nSite : {vue.sites.currentText()}\nCopie locale : {lot["copie"]}'
+        if not self._demander_nettoyage(titre, contenu, titre, cibles_lot(lot)):
+            return
+        try:
+            resultat = confirmer_lot(lot['site_id'], self.stockage.base, lot['id'])
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.actualiser_vue(vue)
+            self.message(4, str(exc), True)
+            return
+        self.actualiser_vue(vue)
+        self.actualiser_action_scan()
+        bilan = f'{len(resultat["deplaces"])} fichier(s) déplacé(s) dans la quarantaine locale.'
+        if resultat['erreurs']:
+            bilan += '\n' + '\n'.join(resultat['erreurs'])
+        self.message(4, bilan, bool(resultat['erreurs']))
+
+    def restaurer_nettoyage(self):
+        vue = self.nettoyages
+        choix = vue.quarantaine.vue.selectionModel().selectedRows()
+        if len(choix) != 1:
+            return
+        relatif = choix[0].data()
+        numero = int(choix[0].siblingAtColumn(1).data())
+        identifiant = vue.identifiant
+        if not self._demander_nettoyage('Restaurer le fichier',
+                                       'Remettre ce fichier à son emplacement d’origine dans la copie locale ?\n'
+                                       + relatif, 'Restaurer le fichier'):
+            return
+        try:
+            restaurer_fichier(identifiant, self.stockage.base, numero, relatif)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self.message(4, str(exc), True)
+            return
+        self.actualiser_vue(vue)
+        self.message(4, 'Fichier restauré dans la copie locale.')
 
     def produire_scripts(self):
         if self.processus is not None or self.blanchiment_thread is not None:
@@ -814,6 +994,8 @@ class Fenetre(QMainWindow):
             return
         resultat = produire_commandes(vue.sites.currentData(), self.stockage.base, vue.gestion.modele.selection())
         self.bilan_commandes = resultat
+        self.actualiser_quarantaine(vue)
+        self.actualiser_action_scan()
         produits, erreurs = resultat['produits'], resultat['erreurs']
         titre = 'Fichiers de commandes produits' if produits and not erreurs else 'Bilan de production des commandes'
         contenu = ['Fichiers produits :\n' + '\n'.join(p.name for p in produits)] if produits else ['Aucun fichier produit.']
@@ -967,7 +1149,7 @@ class Fenetre(QMainWindow):
         self.nouveau.setEnabled(not actif and config is not None)
         self.liste_sites.setEnabled(not actif)
         self.site_execution.setEnabled(not actif)
-        self.lancer.setEnabled(not actif and self.site_execution.count() > 0)
+        self.actualiser_action_scan()
         self.site_analyses.setEnabled(not actif)
         self.actualiser_resultats.setEnabled(not actif)
         self.gestion.setEnabled(not actif)
@@ -986,6 +1168,18 @@ class Fenetre(QMainWindow):
             bouton.setEnabled(self.blanchiment_thread is None)
         self.actualiser_blanchiment()
         self.actualiser_commandes()
+
+    def actualiser_action_scan(self, *_):
+        actif = self.processus is not None or self.blanchiment_thread is not None
+        identifiant = self.site_execution.currentData()
+        motif = ''
+        try:
+            if lot_en_attente(identifiant, self.stockage.base):
+                motif = 'Ce site a un lot en attente dans Nettoyages.'
+        except sqlite3.Error as exc:
+            motif = str(exc)
+        self.lancer.setEnabled(not actif and identifiant is not None and not motif)
+        self.lancer.setToolTip(motif)
 
     def selection_site(self, *_):
         self.site_id = self.liste_sites.currentData()
@@ -1044,6 +1238,8 @@ class Fenetre(QMainWindow):
             self.message(2, 'Sélectionnez un site enregistré.', True)
             return
         try:
+            if lot_en_attente(identifiant, self.stockage.base):
+                raise ValueError('Ce site a un lot en attente dans Nettoyages.')
             configuration = self.stockage.verifier_scan(identifiant)
             dossier = self.stockage.base.parent / 'journaux'
             dossier.mkdir(exist_ok=True)
