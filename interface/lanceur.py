@@ -30,10 +30,11 @@ def executer_scan(identifiant, journal):
 def main():
     if len(sys.argv) == 5 and sys.argv[1] == '--executer-scan' and sys.argv[3] == '--journal':
         return executer_scan(int(sys.argv[2]), sys.argv[4])
-    from PySide6.QtCore import QLockFile
+    from PySide6.QtCore import QLibraryInfo, QLockFile, QTranslator
     from PySide6.QtGui import QIcon, QColor, QPalette
     from PySide6.QtWidgets import QApplication, QMessageBox
     from modules.sp_params import chemin_base
+    from interface.langues import choisir, langue, lire_preference, t
     from interface.stockage import Stockage
     from interface.fenetre import Fenetre
     from interface import NOM_APPLICATION, __file__ as fichier_interface
@@ -56,18 +57,23 @@ def main():
     application.setPalette(palette)
     application.setWindowIcon(QIcon(str(Path(fichier_interface).parent / 'ressources/GestionPiratage.ico')))
     base = chemin_base()
+    choisir(lire_preference(base.parent))
+    # Boutons et menus propres à Qt, comme OK ou Copier.
+    traduction_qt = QTranslator(application)
+    if traduction_qt.load('qtbase_' + langue(), QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        application.installTranslator(traduction_qt)
     try:
         base.parent.mkdir(parents=True, exist_ok=True)
         verrou = QLockFile(str(base.parent / 'interface.lock'))
         if not verrou.tryLock(100):
-            QMessageBox.information(None, 'Interface déjà ouverte',
-                'Une autre instance de l’interface est déjà ouverte. Revenez à sa fenêtre. '
-                'Si elle ne répond plus, fermez GhostRider dans le Gestionnaire des tâches.')
+            QMessageBox.information(None, t('Interface déjà ouverte'),
+                t('Une autre instance de l’interface est déjà ouverte. Revenez à sa fenêtre. '
+                'Si elle ne répond plus, fermez GhostRider dans le Gestionnaire des tâches.'))
             return 1
         stockage = Stockage(base)
         stockage.initialiser()
     except Exception as erreur:
-        QMessageBox.critical(None, 'Base SQLite indisponible', str(erreur))
+        QMessageBox.critical(None, t('Base SQLite indisponible'), str(erreur))
         return 1
     fenetre = Fenetre(stockage)
     fenetre.showMaximized()

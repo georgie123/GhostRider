@@ -6,6 +6,7 @@ import re
 
 from modules.sp_params import chemin_base, charger_configuration
 from interface.base_connaissance import charger as charger_connaissances
+from interface.langues import t
 
 
 SCHEMA = '''
@@ -30,7 +31,7 @@ CREATE TABLE sites (
 
 def chemin_dossier(texte, base):
     if not texte.strip():
-        raise ValueError('Renseignez le répertoire.')
+        raise ValueError(t('Renseignez le répertoire.'))
     chemin = Path(texte.strip()).expanduser()
     return (chemin if chemin.is_absolute() else base / chemin).resolve()
 
@@ -54,8 +55,8 @@ class Stockage:
         if self.base.resolve() == chemin_base().resolve():
             ancienne = self.base.parent.parent / 'Gestion_Piratage_V2' / 'Gestion_Piratage_V2.db'
             if self.base.exists() and ancienne.exists():
-                raise ValueError('Deux bases SQLite existent aux emplacements ancien et nouveau. '
-                                 'Aucune base n’a été écrasée ou fusionnée. Résolvez ce conflit avant de continuer.')
+                raise ValueError(t('Deux bases SQLite existent aux emplacements ancien et nouveau. '
+                                 'Aucune base n’a été écrasée ou fusionnée. Résolvez ce conflit avant de continuer.'))
         self.base.parent.mkdir(parents=True, exist_ok=True)
         # L'ouverture exclusive évite de remplacer une base créée entre-temps.
         try:
@@ -75,15 +76,15 @@ class Stockage:
             ):
                 presents = {r['name'] for r in c.execute('PRAGMA table_info(' + table + ')')}
                 if not attendus <= presents:
-                    raise ValueError('Base SQLite incompatible : table ' + table +
-                                     ' ou champs requis absents. La base est conservée.')
+                    raise ValueError(t('Base SQLite incompatible : table {table} ou champs requis absents. '
+                                     'La base est conservée.', table=table))
             if c.execute('SELECT COUNT(*) FROM configuration').fetchone()[0] > 1:
-                raise ValueError('La base contient plusieurs configurations. Aucune ligne n’a été '
-                                 'fusionnée ou supprimée. Une seule zone fantôme est attendue.')
+                raise ValueError(t('La base contient plusieurs configurations. Aucune ligne n’a été '
+                                 'fusionnée ou supprimée. Une seule zone fantôme est attendue.'))
             if c.execute('''SELECT COUNT(*) FROM sites s LEFT JOIN configuration c
                             ON c.id=s.configuration_id WHERE c.id IS NULL''').fetchone()[0]:
-                raise ValueError('Des sites ne sont pas rattachés aux paramètres de la zone fantôme. '
-                                 'Corrigez leur association dans la base ; les données sont conservées.')
+                raise ValueError(t('Des sites ne sont pas rattachés aux paramètres de la zone fantôme. '
+                                 'Corrigez leur association dans la base ; les données sont conservées.'))
             colonnes = {r['name'] for r in c.execute('PRAGMA table_info(sites)')}
             if 'hebergeur' not in colonnes:
                 c.execute('ALTER TABLE sites ADD COLUMN hebergeur TEXT')
@@ -119,14 +120,14 @@ class Stockage:
                                  flags=re.IGNORECASE)
         if not nombre:
             if re.search(r'CHECK\s*\(\s*hebergeur\b', sql, re.IGNORECASE):
-                raise ValueError('Base SQLite incompatible : contrainte hébergeur personnalisée. La base est conservée.')
+                raise ValueError(t('Base SQLite incompatible : contrainte hébergeur personnalisée. La base est conservée.'))
             return
         # Un schéma enrichi avec des références entrantes nécessite une migration dédiée.
         for table in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
             nom = '"' + table[0].replace('"', '""') + '"'
             if any(r['table'] == 'sites' for r in c.execute('PRAGMA foreign_key_list(' + nom + ')')):
-                raise ValueError('Base SQLite incompatible avec la migration des hébergeurs : '
-                                 'une table référence sites. La base est conservée.')
+                raise ValueError(t('Base SQLite incompatible avec la migration des hébergeurs : '
+                                 'une table référence sites. La base est conservée.'))
         objets = c.execute("SELECT sql FROM sqlite_master WHERE tbl_name='sites' "
                            "AND type IN ('index','trigger') AND sql IS NOT NULL").fetchall()
         sequence = c.execute("SELECT seq FROM sqlite_sequence WHERE name='sites'").fetchone()
@@ -143,7 +144,7 @@ class Stockage:
         if sequence:
             c.execute("UPDATE sqlite_sequence SET seq=? WHERE name='sites'", (sequence[0],))
         if c.execute('PRAGMA foreign_key_check').fetchone():
-            raise ValueError('Migration des hébergeurs annulée : références SQLite incompatibles.')
+            raise ValueError(t('Migration des hébergeurs annulée : références SQLite incompatibles.'))
 
     def configuration(self):
         with self.connexion() as c:
@@ -156,15 +157,15 @@ class Stockage:
 
     def enregistrer_configuration(self, zone, blanchis):
         if not Path(zone.strip()).expanduser().is_absolute():
-            raise ValueError('Choisissez un chemin absolu pour la zone fantôme.')
+            raise ValueError(t('Choisissez un chemin absolu pour la zone fantôme.'))
         travail = chemin_dossier(zone, self.base.parent)
         blancs = chemin_dossier(blanchis, travail)
         if not travail.is_dir():
-            raise ValueError('La zone fantôme doit être un dossier existant.')
+            raise ValueError(t('La zone fantôme doit être un dossier existant.'))
         if not blancs.is_relative_to(travail) or blancs == travail:
-            raise ValueError('Le répertoire de blanchiment doit être situé dans la zone fantôme.')
+            raise ValueError(t('Le répertoire de blanchiment doit être situé dans la zone fantôme.'))
         if not blancs.is_dir():
-            raise ValueError('Le répertoire de blanchiment doit être un dossier existant.')
+            raise ValueError(t('Le répertoire de blanchiment doit être un dossier existant.'))
         with self.connexion() as c:
             # Un changement de zone est permis, mais ne doit pas créer de chevauchement.
             for site in c.execute('SELECT * FROM sites'):
@@ -182,56 +183,56 @@ class Stockage:
         site = chemin_dossier(repertoire or '', travail)
         sortie = travail / (site.name + ' - Diagnostics')
         if not site.is_relative_to(travail) or site == travail:
-            raise ValueError('Le dossier du site doit être situé dans la zone fantôme.')
+            raise ValueError(t('Le dossier du site doit être situé dans la zone fantôme.'))
         dossiers = (site, blancs, sortie.resolve())
         for i, premier in enumerate(dossiers):
             for second in dossiers[i + 1:]:
                 if premier.is_relative_to(second) or second.is_relative_to(premier):
-                    raise ValueError('Les dossiers du site, de blanchiment et de diagnostics doivent '
-                                     'être distincts et non imbriqués.')
+                    raise ValueError(t('Les dossiers du site, de blanchiment et de diagnostics doivent '
+                                     'être distincts et non imbriqués.'))
         if sortie.is_symlink() or (sortie.exists() and not sortie.is_dir()):
-            raise ValueError('Le dossier de diagnostics prévu n’est pas valide.')
+            raise ValueError(t('Le dossier de diagnostics prévu n’est pas valide.'))
         return site
 
     def enregistrer_site(self, identifiant, nom, repertoire, hebergeur=None, acces_ssh=None,
                          type_outil=..., version=..., formule=...):
         if not nom.strip():
-            raise ValueError('Renseignez le nom du site.')
+            raise ValueError(t('Renseignez le nom du site.'))
         if acces_ssh is not None and (type(acces_ssh) not in (int, bool) or acces_ssh not in (0, 1)):
-            raise ValueError('Accès SSH non reconnu.')
+            raise ValueError(t('Accès SSH non reconnu.'))
         with self.connexion() as c:
             config = c.execute('SELECT * FROM configuration').fetchone()
             if not config:
-                raise ValueError('Enregistrez d’abord les paramètres dans Zone fantôme.')
+                raise ValueError(t('Enregistrez d’abord les paramètres dans Zone fantôme.'))
             travail = chemin_dossier(config['zone_fantome'], self.base.parent)
             blancs = chemin_dossier(config['repertoire_blanchis'], travail)
             site = self._verifier_dossiers(repertoire, travail, blancs)
             if not site.is_dir():
-                raise ValueError('Le dossier du site à analyser doit exister.')
+                raise ValueError(t('Le dossier du site à analyser doit exister.'))
             for autre in c.execute('SELECT * FROM sites'):
                 if autre['id'] == identifiant:
                     continue
                 chemin = chemin_dossier(autre['repertoire_site_pirate'], travail)
                 if site.name.casefold() == chemin.name.casefold():
-                    raise ValueError('Un autre site utilise déjà ce nom de dossier et la même sortie de diagnostics.')
+                    raise ValueError(t('Un autre site utilise déjà ce nom de dossier et la même sortie de diagnostics.'))
                 for premier in (site, (travail / (site.name + ' - Diagnostics')).resolve()):
                     for second in (chemin, (travail / (chemin.name + ' - Diagnostics')).resolve()):
                         if premier.is_relative_to(second) or second.is_relative_to(premier):
-                            raise ValueError('Les dossiers des sites et de leurs diagnostics ne doivent '
-                                             'pas se chevaucher.')
+                            raise ValueError(t('Les dossiers des sites et de leurs diagnostics ne doivent '
+                                             'pas se chevaucher.'))
                 if nom.strip().casefold() == autre['site'].casefold():
-                    raise ValueError('Un site porte déjà ce nom.')
+                    raise ValueError(t('Un site porte déjà ce nom.'))
             ancien = c.execute('SELECT type,version,hebergeur,formule FROM sites WHERE id=?', (identifiant,)).fetchone()
             hebergeurs = charger_connaissances()[1]
             if (hebergeur is not None and hebergeur not in hebergeurs
                     and hebergeur not in ('Siteground', 'Alwaysdata')
                     and not (ancien and hebergeur == ancien['hebergeur'])):
-                raise ValueError('Hébergeur non reconnu.')
+                raise ValueError(t('Hébergeur non reconnu.'))
             if formule is ...:
                 formule = ancien['formule'] if ancien and hebergeur == ancien['hebergeur'] else None
             if (formule is not None and formule not in hebergeurs.get(hebergeur, ())
                     and not (ancien and hebergeur == ancien['hebergeur'] and formule == ancien['formule'])):
-                raise ValueError('Formule non reconnue pour cet hébergeur.')
+                raise ValueError(t('Formule non reconnue pour cet hébergeur.'))
             if type_outil is ...:
                 type_outil = ancien['type'] if ancien else 'Inconnu'
             else:
@@ -247,7 +248,7 @@ class Stockage:
                                  'VALUES (?,?,?,?,?,?,?,?)', valeurs).lastrowid
             if c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=?,type=?,version=?,formule=? WHERE id=?',
                          (*valeurs, identifiant)).rowcount != 1:
-                raise ValueError('Le site à modifier n’existe plus.')
+                raise ValueError(t('Le site à modifier n’existe plus.'))
             return identifiant
 
     def verifier_scan(self, identifiant):

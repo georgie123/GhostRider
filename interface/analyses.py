@@ -9,6 +9,7 @@ from xml.etree.ElementTree import ParseError
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from interface.langues import t
 from modules.sp_params import charger_configuration
 from modules.sp_scan import resoudreRepertoire
 from modules.chemins_analyses import valider_destination
@@ -18,6 +19,17 @@ CLASSEUR = '_Fichiers Suspects Gestion ScanPur.xlsx'
 COLONNES_RAPPORT = ('Type', 'Catégorie', 'Chemin')
 CLASSEUR_RAPPORT = 'ScanPur - Rapport Analyse.xlsx'
 RAPPORT_TEXTE = 'ScanPur - Rapport Analyse.txt'
+# Phrases traduites à l'affichage.
+MESSAGES_GESTION = dict(
+    absent='Classeur de gestion ScanPur absent.',
+    verrouille='Le classeur de gestion ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
+    illisible='Impossible de lire le classeur de gestion ScanPur : {erreur}',
+)
+MESSAGES_RAPPORT = dict(
+    absent='Classeur Rapport ScanPur absent.',
+    verrouille='Le classeur Rapport ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
+    illisible='Impossible de lire le classeur Rapport ScanPur : {erreur}',
+)
 MOIS_FR = ('janv', 'févr', 'mars', 'avr', 'mai', 'juin',
            'juil', 'août', 'sept', 'oct', 'nov', 'déc')
 
@@ -27,16 +39,17 @@ def lire_date_scan(dossier):
     fichier = Path(dossier) / RAPPORT_TEXTE
     try:
         if fichier.is_symlink() or not fichier.is_file():
-            return 'Date du scan indisponible'
+            return t('Date du scan indisponible')
         with fichier.open(encoding='utf-8-sig') as rapport:
             entete = rapport.readline(256).strip()
         prefixe = 'RAPPORT DE SCANPUR - '
         if not entete.startswith(prefixe):
-            return 'Date du scan indisponible'
+            return t('Date du scan indisponible')
         date = datetime.strptime(entete[len(prefixe):], '%Y-%m-%d %H:%M:%S')
-        return f'{date.day} {MOIS_FR[date.month - 1]} {date.year} à {date.hour}h{date.minute:02d}'
+        return t('{jour} {mois} {annee} à {heure}h{minute}', jour=date.day, mois=t(MOIS_FR[date.month - 1]),
+                 annee=date.year, heure=date.hour, minute=f'{date.minute:02d}')
     except (OSError, ValueError, UnicodeError):
-        return 'Date du scan indisponible'
+        return t('Date du scan indisponible')
 
 
 def chemins_site(identifiant, base):
@@ -83,44 +96,44 @@ def lire_analyses(identifiant, base):
     resultat = dict(racine=racine, classeur=sortie / CLASSEUR, lignes=[], autres=[],
                     date_scan=lire_date_scan(sortie),
                     message='', erreur=False,
-                    rapport=dict(lignes=[], message='Aucun répertoire de diagnostics pour ce site.', erreur=False))
+                    rapport=dict(lignes=[], message=t('Aucun répertoire de diagnostics pour ce site.'), erreur=False))
     resultat['autres'] = autres_analyses(identifiant, base, sortie)
     if not racine.exists():
-        resultat['message'] = 'Aucun répertoire de diagnostics pour ce site.'
+        resultat['message'] = t('Aucun répertoire de diagnostics pour ce site.')
         return resultat
-    resultat.update(lire_classeur(sortie / CLASSEUR, COLONNES, 'de gestion ScanPur'))
-    resultat['rapport'] = lire_classeur(sortie / CLASSEUR_RAPPORT, COLONNES_RAPPORT, 'Rapport ScanPur')
+    resultat.update(lire_classeur(sortie / CLASSEUR, COLONNES, MESSAGES_GESTION))
+    resultat['rapport'] = lire_classeur(sortie / CLASSEUR_RAPPORT, COLONNES_RAPPORT, MESSAGES_RAPPORT)
     return resultat
 
 
-def lire_classeur(fichier, colonnes, nom):
+def lire_classeur(fichier, colonnes, messages):
     """Une erreur de lecture reste propre à son tableau ; aucun fichier écrit."""
     resultat = dict(lignes=[], message='', erreur=False)
     livre = None
     try:
         if not fichier.exists():
-            resultat['message'] = 'Classeur ' + nom + ' absent.'
+            resultat['message'] = t(messages['absent'])
             return resultat
         if fichier.is_symlink() or fichier.resolve().parent != fichier.parent or not fichier.is_file():
-            raise ValueError('Le classeur n’est pas un fichier local valide.')
+            raise ValueError(t('Le classeur n’est pas un fichier local valide.'))
         livre = load_workbook(fichier, read_only=True, data_only=False, keep_links=False)
         feuille = livre.worksheets[0]
         cellules = feuille.iter_rows(min_col=1, max_col=len(colonnes))
         entetes = next(cellules, ())
         if tuple(c.value for c in entetes) != colonnes:
-            raise ValueError('Colonnes attendues : ' + ', '.join(colonnes) + '.')
+            raise ValueError(t('Colonnes attendues : {colonnes}.', colonnes=', '.join(colonnes)))
         for ligne in cellules:
             valeurs = tuple('' if c.value is None else str(c.value) for c in ligne)
             if any(valeurs):
                 resultat['lignes'].append(valeurs)
         nombre = len(resultat['lignes'])
-        resultat['message'] = (str(nombre) + ' ligne(s) — lecture seule.' if nombre
-                               else 'Le classeur ne contient aucun fichier à afficher.')
+        resultat['message'] = (t('{nombre} ligne(s) — lecture seule.', nombre=nombre) if nombre
+                               else t('Le classeur ne contient aucun fichier à afficher.'))
     except PermissionError:
-        resultat.update(message='Le classeur ' + nom + ' est inaccessible ou verrouillé. Fermez-le puis actualisez la page.', erreur=True)
+        resultat.update(message=t(messages['verrouille']), erreur=True)
         resultat['lignes'] = []
     except (OSError, BadZipFile, InvalidFileException, ParseError, ValueError, KeyError, IndexError) as exc:
-        resultat.update(message='Impossible de lire le classeur ' + nom + ' : ' + str(exc), erreur=True)
+        resultat.update(message=t(messages['illisible'], erreur=exc), erreur=True)
         resultat['lignes'] = []
     finally:
         if livre is not None:

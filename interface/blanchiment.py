@@ -6,6 +6,7 @@ import stat
 import tempfile
 
 from interface.analyses import chemins_site, CLASSEUR, COLONNES
+from interface.langues import t
 from openpyxl import load_workbook
 
 
@@ -18,7 +19,7 @@ def verifier_chemin(chemin):
             continue
         if (stat.S_ISLNK(informations.st_mode)
                 or getattr(informations, 'st_file_attributes', 0) & 0x400):
-            raise ValueError('Lien ou jonction non autorisé : ' + str(partie))
+            raise ValueError(t('Lien ou jonction non autorisé : {chemin}', chemin=partie))
 
 
 def copier_selection(identifiant, base, lignes):
@@ -32,12 +33,12 @@ def copier_selection(identifiant, base, lignes):
         verifier_chemin(blanchis)
         blanchis = blanchis.resolve()
         if blanchis == travail or not blanchis.is_relative_to(travail):
-            raise ValueError('Le blanchiment doit se trouver dans la zone fantôme.')
+            raise ValueError(t('Le blanchiment doit se trouver dans la zone fantôme.'))
         site = Path(config.REPERTOIRE_SITE_PIRATE)
         site = (site if site.is_absolute() else travail / site).resolve()
         for autre in (site, sortie.parent):
             if blanchis == autre or blanchis.is_relative_to(autre) or autre.is_relative_to(blanchis):
-                raise ValueError('Les répertoires du site, des diagnostics et du blanchiment doivent être distincts.')
+                raise ValueError(t('Les répertoires du site, des diagnostics et du blanchiment doivent être distincts.'))
     except (OSError, ValueError) as exc:
         resultat['erreurs'].append(str(exc))
         return resultat
@@ -48,18 +49,18 @@ def copier_selection(identifiant, base, lignes):
             windows = PureWindowsPath(relatif)
             if (not relatif or rel.is_absolute() or windows.drive or windows.root
                     or '..' in windows.parts or ':' in relatif or rel == Path('.')):
-                raise ValueError('Chemin relatif non valide.')
+                raise ValueError(t('Chemin relatif non valide.'))
             depart, destination = source / rel, blanchis / rel
             verifier_chemin(depart)
             verifier_chemin(destination)
             if not depart.resolve().is_relative_to(source.resolve()):
-                raise ValueError('Source hors du répertoire des fichiers suspects.')
+                raise ValueError(t('Source hors du répertoire des fichiers suspects.'))
             if not destination.resolve().is_relative_to(blanchis):
-                raise ValueError('Destination hors du répertoire de blanchiment.')
+                raise ValueError(t('Destination hors du répertoire de blanchiment.'))
             if not Path(affichee).is_absolute() or Path(affichee) != destination:
-                raise ValueError('Destination différente des paramètres de la zone fantôme ; actualisez les résultats.')
+                raise ValueError(t('Destination différente des paramètres de la zone fantôme ; actualisez les résultats.'))
             if not depart.is_file():
-                raise ValueError('Fichier suspect absent ou non valide.')
+                raise ValueError(t('Fichier suspect absent ou non valide.'))
             destination.parent.mkdir(parents=True, exist_ok=True)
             verifier_chemin(destination)
             fd, nom = tempfile.mkstemp(prefix='.ghostrider-', suffix='.tmp', dir=destination.parent)
@@ -80,12 +81,12 @@ def copier_selection(identifiant, base, lignes):
                     temporaire.chmod(stat.S_IWRITE | stat.S_IREAD)
                     temporaire.unlink()
                 except OSError as exc:
-                    resultat['erreurs'].append('Nettoyage du fichier temporaire ' + str(temporaire) + ' : ' + str(exc))
+                    resultat['erreurs'].append(t('Nettoyage du fichier temporaire {chemin} : {erreur}', chemin=temporaire, erreur=exc))
     if reussies:
         try:
             retirer_lignes(sortie / CLASSEUR, reussies)
         except Exception as exc:
-            resultat['erreurs'].append('Copies réalisées, mais mise à jour du classeur de gestion échouée : ' + str(exc))
+            resultat['erreurs'].append(t('Copies réalisées, mais mise à jour du classeur de gestion échouée : {erreur}', erreur=exc))
     return resultat
 
 
@@ -98,7 +99,7 @@ def retirer_lignes(classeur, reussies):
         livre = load_workbook(classeur, keep_links=False)
         feuille = livre.worksheets[0]
         if tuple(feuille.cell(1, c).value for c in (1, 2)) != COLONNES:
-            raise ValueError('Colonnes du classeur de gestion incompatibles.')
+            raise ValueError(t('Colonnes du classeur de gestion incompatibles.'))
         # Descendre pour ne pas décaler les numéros des lignes encore à retirer.
         for numero in range(feuille.max_row, 1, -1):
             valeurs = tuple('' if feuille.cell(numero, c).value is None else str(feuille.cell(numero, c).value)

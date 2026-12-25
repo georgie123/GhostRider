@@ -12,6 +12,7 @@ Les idées et développements futurs validés par l’utilisateur sont suivis da
   - [Chaîne de traitement ScanPur](#chaîne-de-traitement-scanpur)
   - [Détection et décisions ScanPur](#détection-et-décisions-scanpur)
   - [Sources de l'interface et fabrication](#sources-de-linterface-et-fabrication)
+  - [Langues de l’interface](#langues-de-linterface)
   - [Diagnostics et blanchiment](#diagnostics-et-blanchiment)
   - [Validation](#validation)
 - [Joomla](#joomla)
@@ -147,6 +148,16 @@ Pour les bases ayant l'ancienne contrainte SQLite limitant `hebergeur` à Sitegr
 Les confirmations vertes utilisent `Confirmation`, un label avec un bouton de fermeture accessible à droite. Le masquer n'empêche pas l'affichage du message suivant ; le retour en haut est conservé et son rappel différé est lié à la durée de vie de la fenêtre. Les noms des pages Sites et Scan sont en gras dans les confirmations d'enregistrement. Le message de lancement du scan met aussi le nom du site en gras, sans guillemets, après échappement HTML ; les erreurs restent en texte brut.
 
 `encart_avertissement()` partage le design des encarts « Qu’est-ce que la zone fantôme ? » (Zone fantôme) et « Grands principes » (Nettoyages et Protection). Il réutilise le SVG Avertissement de 28 px, le fond orange clair, la bordure arrondie et l'accent latéral existants. Les caractéristiques communes sont consignées dans `AGENTS.md`. Le parcours de Zone fantôme présente les cinq étapes de la recette ; le texte du dossier des rapports dans Scan conserve littéralement l'exemple `[Nom du site] - Diagnostics`.
+
+### Langues de l’interface
+
+L’interface est disponible en français, par défaut, et en anglais. La liste placée en bas du menu enregistre le choix dans `interface.json`, à côté de la base SQLite et hors d’elle ; il s’applique au démarrage suivant et vaut pour les deux éditions. Une préférence absente, illisible ou inconnue donne le français.
+
+- `interface/langues.py` fournit `t(texte, **valeurs)`. Le texte français du code sert de clé ; un texte absent du fichier de langue s’affiche en français. Tout nouveau texte affiché passe par `t()`, avec des emplacements nommés, et reçoit sa traduction dans `interface/ressources/langues/en.json`.
+- Pour ajouter une langue, créer son fichier JSON et l’inscrire dans `LANGUES`.
+- Les valeurs lues, comparées ou enregistrées ne sont jamais traduites : colonnes des classeurs, noms de fichiers et de dossiers, `Inconnu` et `Inconnue`, états des lots. `headerData` traduit seulement l’affichage des en-têtes.
+- `lanceur.py` charge la langue avant toute fenêtre, ainsi que les textes propres à Qt. Les rapports, le journal du scan et les erreurs du moteur restent en français.
+- `blocNettoyageAColler` reçoit de l’interface la fonction de traduction. Les textes du gabarit et le mot à saisir (`CONFIRMER` ou `CONFIRM`) sont traduits avant l’insertion des noms de fichiers. Une traduction qui ajoute un caractère actif en Bash est ignorée. Sans cette fonction, le mode autonome produit le script français inchangé. Un lot en attente conserve la langue de sa production.
 
 ### Diagnostics et blanchiment
 
@@ -553,7 +564,14 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-Aucune modification en attente de fabrication.
+**25 décembre 2026 — interface en français et en anglais, sources de `dev` uniquement.**
+
+- Fichiers : `interface/langues.py` et `interface/ressources/langues/en.json` (nouveaux), les modules de `interface/` qui affichent des textes, `modules/sp_scan.py` pour les textes facultativement traduits du script de nettoyage. Fonctionnement décrit dans [Langues de l’interface](#langues-de-linterface).
+- Effet attendu : une liste « Français / English » en bas du menu. En français, les autres textes et le script SSH sont inchangés. L’espace sous le nom de l’application se réduit lorsque la fenêtre est à sa hauteur minimale.
+- Validations : textes d’un parcours complet et scripts, avec ou sans interface, comparés à la version précédente ; couverture des traductions ; script anglais exécuté dans Git Bash sur un dossier temporaire ; lot créé en français, confirmé en anglais, puis restauré en français ; sept pages contrôlées à 820 × 600. La suite de 303 tests en profil `dev` ne compte que 11 erreurs, présentes avant ces travaux et dues aux configurations autonomes absentes de `GhostRider-Dev`.
+- À vérifier à la fabrication : présence de `en.json` et des fichiers `qtbase_fr.qm` et `qtbase_en.qm` dans l’exécutable.
+
+Les exécutables 1.5 déjà fabriqués ne contiennent pas ces modifications.
 
 ### Historique des recettes livrées
 

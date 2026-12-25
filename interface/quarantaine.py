@@ -8,6 +8,7 @@ import tempfile
 
 from interface.analyses import chemins_site
 from interface.blanchiment import verifier_chemin
+from interface.langues import t
 from interface.stockage import Stockage
 from modules import sp_scan
 
@@ -32,7 +33,7 @@ def _contexte(identifiant, stockage):
     _dossier(config.ZONE_FANTOME, stockage.base.resolve().parent)
     copie = _dossier(config.REPERTOIRE_SITE_PIRATE, zone)
     if copie == zone or not copie.is_relative_to(zone) or not copie.is_dir():
-        raise ValueError('La copie du site doit être un dossier existant dans la zone fantôme.')
+        raise ValueError(t('La copie du site doit être un dossier existant dans la zone fantôme.'))
     base_quarantaine = zone / NOM_QUARANTAINE
     verifier_chemin(base_quarantaine)
     autres_copies = []
@@ -43,7 +44,7 @@ def _contexte(identifiant, stockage):
         autres_copies.append((chemin if chemin.is_absolute() else zone / chemin).resolve())
     if any(_chevauche(base_quarantaine, chemin) for chemin in
            (diagnostic, _dossier(config.REPERTOIRE_BLANCHIS, zone), *autres_copies)):
-        raise ValueError('La quarantaine doit être distincte des copies, diagnostics et fichiers blanchis.')
+        raise ValueError(t('La quarantaine doit être distincte des copies, diagnostics et fichiers blanchis.'))
     return zone, copie, sortie, base_quarantaine / ('Site ' + str(identifiant))
 
 
@@ -56,11 +57,11 @@ def _chemin(racine, relatif):
             or any(ord(c) < 32 or ord(c) == 127 for c in relatif)
             or parties[-1].casefold() == '.htaccess'
             or relatif.casefold() in {p.casefold() for p in sp_scan.FICHIERS_PROTEGES}):
-        raise ValueError('Chemin non autorisé dans le lot.')
+        raise ValueError(t('Chemin non autorisé dans le lot.'))
     chemin = racine.joinpath(*parties)
     verifier_chemin(chemin)
     if not chemin.resolve().is_relative_to(racine):
-        raise ValueError('Chemin hors du dossier autorisé.')
+        raise ValueError(t('Chemin hors du dossier autorisé.'))
     return chemin
 
 
@@ -70,7 +71,7 @@ def _identite(chemin):
     except FileNotFoundError:
         return None
     if not stat.S_ISREG(info.st_mode):
-        raise ValueError('La cible doit être un fichier ordinaire.')
+        raise ValueError(t('La cible doit être un fichier ordinaire.'))
     return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
 
 
@@ -101,7 +102,7 @@ def enregistrer_lot(identifiant, base, fichiers, script):
         connexion.execute('BEGIN IMMEDIATE')
         if connexion.execute("SELECT id FROM lots_nettoyage WHERE site_id=? AND etat IN ('attente','application')",
                              (identifiant,)).fetchone():
-            raise ValueError('Un lot attend déjà une confirmation ou une annulation pour ce site.')
+            raise ValueError(t('Un lot attend déjà une confirmation ou une annulation pour ce site.'))
         return connexion.execute(
             """INSERT INTO lots_nettoyage(site_id,zone,copie,fichiers,script,etat)
                VALUES (?,?,?,?,?,'attente')""",
@@ -113,13 +114,13 @@ def _lot(connexion, identifiant, numero, etat):
     lot = connexion.execute('SELECT * FROM lots_nettoyage WHERE site_id=? AND id=? AND etat=?',
                             (identifiant, numero, etat)).fetchone()
     if lot is None:
-        raise ValueError('Ce lot ne correspond plus à la demande.')
+        raise ValueError(t('Ce lot ne correspond plus à la demande.'))
     return lot
 
 
 def _verifier_copie(lot, zone, copie):
     if zone != Path(lot['zone']) or copie != Path(lot['copie']):
-        raise ValueError('La zone fantôme ou la copie a changé depuis la production du script.')
+        raise ValueError(t('La zone fantôme ou la copie a changé depuis la production du script.'))
 
 
 def publier_script(identifiant, base, numero):
@@ -180,7 +181,7 @@ def confirmer_lot(identifiant, base, numero):
             (identifiant, numero),
         ).fetchone()
         if lot is None:
-            raise ValueError('Ce lot ne correspond plus à la demande.')
+            raise ValueError(t('Ce lot ne correspond plus à la demande.'))
         _verifier_copie(lot, zone, copie)
         # Conserver la décision même en cas d'interruption pendant les déplacements.
         connexion.execute("UPDATE lots_nettoyage SET etat='application' WHERE id=?", (numero,))
@@ -199,9 +200,9 @@ def confirmer_lot(identifiant, base, numero):
                     rapport['deplaces'].append(relatif)
                     continue
                 if existe is None or existe != attendu:
-                    raise ValueError('Fichier absent ou modifié depuis la production du script.')
+                    raise ValueError(t('Fichier absent ou modifié depuis la production du script.'))
                 if deja_deplace is not None:
-                    raise ValueError('Cet emplacement est déjà occupé dans la quarantaine.')
+                    raise ValueError(t('Cet emplacement est déjà occupé dans la quarantaine.'))
                 _deplacer(source, destination)
                 rapport['deplaces'].append(relatif)
             except (OSError, ValueError) as exc:
@@ -249,11 +250,11 @@ def restaurer_fichier(identifiant, base, numero, relatif):
         lot = _lot(connexion, identifiant, numero, 'confirme')
         _verifier_copie(lot, zone, copie)
         if relatif not in cibles_lot(lot):
-            raise ValueError('Ce fichier ne fait pas partie du lot.')
+            raise ValueError(t('Ce fichier ne fait pas partie du lot.'))
         source = _chemin(site_quarantaine / str(numero), relatif)
         destination = _chemin(copie, relatif)
         if _identite(source) is None:
-            raise ValueError('Fichier absent de la quarantaine.')
+            raise ValueError(t('Fichier absent de la quarantaine.'))
         if _identite(destination) is not None:
-            raise ValueError('Un fichier existe déjà à l’emplacement d’origine.')
+            raise ValueError(t('Un fichier existe déjà à l’emplacement d’origine.'))
         _deplacer(source, destination)

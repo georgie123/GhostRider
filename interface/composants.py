@@ -3,6 +3,8 @@ from PySide6.QtCore import Qt, QRectF, QSize
 from PySide6.QtGui import QPainterPath, QRegion
 from PySide6.QtWidgets import QComboBox, QListView, QStyledItemDelegate, QStyle, QLabel, QSizePolicy
 
+from interface.langues import t
+
 
 class SelectionListe(QStyledItemDelegate):
     def paint(self, peintre, option, index):
@@ -44,7 +46,7 @@ class CheminAbrege(QLabel):
         self.setWordWrap(False)
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setToolTip(self.complet)
-        self.setAccessibleName('Chemin de stockage de vos paramètres : ' + self.complet)
+        self.setAccessibleName(t('Chemin de stockage de vos paramètres : {chemin}', chemin=self.complet))
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setMinimumWidth(0)
         self.actualiser()

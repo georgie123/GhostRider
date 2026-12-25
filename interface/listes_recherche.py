@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt, QEvent, QTimer, QCoreApplication
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QComboBox, QCompleter, QToolTip
 from interface.composants import ListeDeroulante
+from interface.langues import t
 
 
 class ListeRecherche(ListeDeroulante):
@@ -62,7 +63,7 @@ class ListeRecherche(ListeDeroulante):
                 if index < 0:
                     self.addItem(str(selection), selection)
                     index = self.count() - 1
-                    self.setItemData(index, 'Valeur historique enregistrée', Qt.ItemDataRole.ToolTipRole)
+                    self.setItemData(index, t('Valeur historique enregistrée'), Qt.ItemDataRole.ToolTipRole)
             self.setCurrentIndex(index)
             self._afficher_selection()
         finally:
@@ -101,7 +102,7 @@ class ListeRecherche(ListeDeroulante):
             self._completion.complete(self.rect())
         else:
             self._completion.popup().hide()
-            QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()), 'Aucun résultat', self)
+            QToolTip.showText(self.mapToGlobal(self.rect().bottomLeft()), t('Aucun résultat'), self)
 
     def showPopup(self):
         self.lineEdit().setFocus()
