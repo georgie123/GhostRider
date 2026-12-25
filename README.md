@@ -1,5 +1,7 @@
 # <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="top"> &nbsp;GhostRider
 
+**Français** · [English](README_EN.md)
+
 GhostRider permet d'organiser le nettoyage, la surveillance et la protection de sites web.
 
 Il fonctionne à partir de copies locales de vos sites web, en produisant des commandes de nettoyage et de protection à vérifier puis exécuter manuellement sur vos serveurs distants.
@@ -53,7 +55,7 @@ Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichier
 
 Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Site de test`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
 
-Sous **Détails**, renseigner si nécessaire **Type d'outil** (Joomla, OwnCloud ou LimeSurvey) et **Version** à gauche, puis **Hébergeur** (Siteground, Alwaysdata ou Infomaniak) et **Accès SSH** (Oui ou Non) à droite. Le type d'outil et l'hébergeur proposent **Non renseigné/Non disponible** par défaut ; la version indique **Non renseignée/Non disponible** lorsqu'elle est vide. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
+Sous **Détails**, renseigner si nécessaire **Outil** et **Version** à gauche, puis **Hébergeur**, **Formule** et **Accès SSH** (Oui ou Non) à droite. Choisir l'outil avant sa version et l'hébergeur avant sa formule. La saisie dans une liste filtre ses propositions ; un champ vide indique **Non renseigné** ou **Non renseignée**. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
 
 Chaque site utilise les dossiers communs de la *zone fantôme*.
 
