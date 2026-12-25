@@ -47,18 +47,22 @@ Ces fichiers ne sont pas fournis : les fichiers infectés déclencheraient les a
 
 Le test s’exécute dans une session Windows. Sur un seul écran, le script réduit les fenêtres PyCharm au démarrage et utilise cet écran pour FileZilla, l’Explorateur et GhostRider. Avec plusieurs écrans, il choisit un écran libre de fenêtres PyCharm. Les écrans peuvent avoir des échelles d’affichage différentes : le script recentre la fenêtre si Windows la redimensionne.
 
-FileZilla et GhostRider doivent être en français : le script recherche les champs et les boutons par leur libellé.
+FileZilla doit être en français : le script recherche ses champs par leur libellé. GhostRider peut être testé en français ou en anglais.
 
 Depuis PowerShell, à la racine du projet, installer les dépendances lors de la première utilisation, puis lancer le test.
 
 ```powershell
 python -m pip install pywinauto pywin32 termcolor
-python -B ressources/tests/test_interface_1.py
+python -B ressources/tests/test_interface_1.py --langue fr
 ```
 
-Le test vérifie les cinq fichiers témoins et la configuration du site avant d’agir. Il s’arrête aussi si `_Fichiers blanchis` contient autre chose que les trois témoins à blanchir, ou un fichier du même nom avec un autre contenu : déplacer ces éléments avant de relancer. Il affiche ensuite le site, les dossiers concernés et l’exécutable utilisé, puis attend que vous tapiez **OUI**. Toute autre réponse annule le test sans aucune action.
+Pour tester GhostRider en anglais, remplacer `fr` par `en`. Sans l’option `--langue`, le test pose la question au départ. L’anglais demande un exécutable bilingue, en version 1.6 au minimum : le test lit les libellés anglais dans l’exécutable lui-même et s’arrête avant toute action s’ils sont absents. Les messages du test restent en français.
 
-Le script choisit `GhostRider.exe` dans le dossier du projet s’il est présent, puis `GhostRider-Dev.exe`. Utiliser une fabrication qui inclut la confirmation du nettoyage SSH. Un lot déjà en attente doit être terminé ou annulé avant la relance de la recette.
+Le test règle la langue de GhostRider juste avant de l’ouvrir, puis remet aussitôt la langue que vous aviez choisie. La fenêtre ouverte reste dans la langue testée jusqu’à sa fermeture.
+
+Le test vérifie les cinq fichiers témoins et la configuration du site avant d’agir. Il s’arrête aussi si `_Fichiers blanchis` contient autre chose que les trois témoins à blanchir, ou un fichier du même nom avec un autre contenu : déplacer ces éléments avant de relancer. Il affiche ensuite le site, les dossiers concernés, l’exécutable utilisé, sa version et la langue, puis attend que vous tapiez **OUI**. Toute autre réponse annule le test sans aucune action.
+
+Le script prend toujours l’exécutable dans `interface/dist` du dossier `GhostRider`, où toutes les fabrications sont rangées. Lancé depuis `GhostRider`, il teste `GhostRider.exe` ; lancé depuis le dossier voisin `GhostRider-Dev`, il teste `GhostRider-Dev.exe`. Si l’exécutable attendu est absent, il s’arrête sans utiliser l’autre. Utiliser une fabrication qui inclut la confirmation du nettoyage SSH. Un lot déjà en attente doit être terminé ou annulé avant la relance de la recette.
 
 ### Déroulement
 
@@ -79,7 +83,7 @@ Le script choisit `GhostRider.exe` dans le dossier du projet s’il est présent
 13. **Vérification des copies.** Le script remet au premier plan la fenêtre de l’Explorateur déjà utilisée et ouvre le dossier `_Fichiers blanchis` de la zone fantôme. Il vérifie la présence des trois fichiers à leurs chemins relatifs indiqués à l’étape 11. Un fichier absent provoque un message rouge et l’arrêt du script. Si les trois sont présents, il affiche un message vert, attend deux secondes, remet GhostRider au premier plan et attend encore deux secondes.
 
 14. **Production du script de nettoyage.** Dans **Nettoyages**, le scénario choisit le même site et vérifie que les deux témoins restants sont les seules cibles de `ScanPur - Nettoyage.ztxt`.
-15. **Pause SSH manuelle.** La console affiche **TEST EN PAUSE — NETTOYAGE SSH MANUEL** et le chemin du fichier. Ouvrir un terminal SSH sur le site distant de test, exécuter le bloc et vérifier son bilan. Revenir dans la console PyCharm et appuyer sur **Entrée** pour reprendre. Sur un seul écran, le script réduit de nouveau PyCharm et remet GhostRider au premier plan. **Ctrl+C** arrête le test et laisse le lot en attente.
+15. **Pause SSH manuelle.** La console affiche **TEST EN PAUSE — NETTOYAGE SSH MANUEL** et le chemin du fichier. Ouvrir un terminal SSH sur le site distant de test, exécuter le bloc, taper le mot demandé (`CONFIRMER` en français, `CONFIRM` en anglais) et vérifier son bilan. Revenir dans la console PyCharm et appuyer sur **Entrée** pour reprendre. Sur un seul écran, le script réduit de nouveau PyCharm et remet GhostRider au premier plan. **Ctrl+C** arrête le test et laisse le lot en attente.
 16. **Contrôle du serveur.** Le script ouvre une nouvelle fenêtre FileZilla et lit les dossiers des cinq témoins dans `/sites/_Site de test`, sans rien modifier. Les deux témoins nettoyés doivent être absents et les trois fichiers blanchis présents. Pendant cette étape, ne toucher ni au clavier ni à la souris. Si tout est conforme, FileZilla se ferme et le test continue. Sinon, le test s’arrête avant la confirmation dans GhostRider, indique les fichiers en cause et laisse FileZilla ouvert. Le lot reste en attente : vérifier le bilan du script SSH, puis terminer ou annuler le lot avant de relancer le test. Un dossier illisible arrête aussi le test : il ne vaut pas preuve de nettoyage.
 17. **Contrôle et restauration locale.** Le test confirme le lot dans GhostRider et vérifie que les deux témoins sont en quarantaine locale et que les trois fichiers blanchis sont intacts. Il restaure ensuite les deux témoins via GhostRider pour préparer la prochaine recette.
 

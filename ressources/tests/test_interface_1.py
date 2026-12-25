@@ -1,9 +1,11 @@
 """Prépare le dossier de test distant, puis envoie le dossier local avec FileZilla.
 
 Dépendances : python -m pip install pywinauto pywin32 termcolor
+Langue de GhostRider : --langue fr ou --langue en. Sans cette option, le test la demande.
 """
 
-from contextlib import closing
+import argparse
+from contextlib import closing, contextmanager
 from pathlib import Path
 import hashlib
 import json
@@ -16,10 +18,12 @@ from ctypes import wintypes
 import re
 import runpy
 import stat
+import struct
 import subprocess
 import time
 import unicodedata
 import winreg
+import zlib
 
 try:
     from termcolor import colored
@@ -51,11 +55,39 @@ INTERVALLE_SUPPRESSION = 5
 DELAI_TRANSFERT = 12 * 60 * 60
 INTERVALLE_TRANSFERT = 2
 ECHECS_TRANSFERT_TOLERES = 5
-DOSSIER_BINAIRES = Path(__file__).resolve().parents[2] / "interface" / "dist"
 NOMS_EXECUTABLES = ("GhostRider.exe", "GhostRider-Dev.exe")
-EXECUTABLE_GHOSTRIDER = next(
-    (DOSSIER_BINAIRES / nom for nom in NOMS_EXECUTABLES if (DOSSIER_BINAIRES / nom).is_file()),
-    DOSSIER_BINAIRES / NOMS_EXECUTABLES[0],
+
+
+def trouver_executable(projet):
+    """Donne l’exécutable du projet testé, toujours pris dans le dossier GhostRider.
+
+    Toutes les fabrications y sont rangées, y compris celle de la copie de travail voisine GhostRider-Dev.
+    L’autre édition n’est jamais prise à la place : le test porterait sur la mauvaise version.
+    """
+    principal = projet.with_name("GhostRider")
+    dossier = principal if principal.is_dir() else projet
+    nom = NOMS_EXECUTABLES[1] if projet.name.casefold() == "ghostrider-dev" else NOMS_EXECUTABLES[0]
+    return dossier / "interface" / "dist" / nom
+
+
+EXECUTABLE_GHOSTRIDER = trouver_executable(Path(__file__).resolve().parents[2])
+LANGUES = {"fr": "français", "en": "anglais"}
+LANGUE = "fr"
+TRADUCTIONS = {}
+# Textes de GhostRider recherchés par le test. Le texte français sert de clé de traduction.
+LIBELLES = (
+    "Zone fantôme", "Enregistrer la zone fantôme", "Sites", "Site à modifier", "Enregistrer la configuration",
+    "Scan", "Site à analyser", "Lancer le scan", "Scan en cours : {site}", "Scan terminé.",
+    "Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.",
+    "Scan interrompu ou en erreur (code {code}).", "Impossible de démarrer le scan : {erreur}",
+    "Le scan n’a pas terminé correctement. Consultez les messages et le journal.", "Journal complet : {chemin}",
+    "Diagnostics", "Site des diagnostics", "Gestion des fichiers suspects", "{titre} — sélection pour blanchiment",
+    "{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment.", "Envoyer au blanchiment",
+    "{nombre} fichier(s) envoyé(s) au blanchiment. Vous pouvez générer un script de nettoyage ciblé dans l'onglet "
+    "<b>Nettoyages</b>.",
+    "Nettoyages", "Site des nettoyages", "Gestion des fichiers infectieux — sélection pour nettoyage",
+    "Produire le script de nettoyage", "Fichiers de commandes produits", "Fermer", "CONFIRMER",
+    "Confirmer le nettoyage SSH", "Quarantaine locale", "{titre} — lecture seule", "Restaurer le fichier",
 )
 ECRAN_AUTOMATISATION = None
 APPLICATION_AUTOMATISATION = None
@@ -91,6 +123,97 @@ def charger_configuration():
     FILEZILLA, SITE, REPERTOIRE_LOCAL = Path(valeurs["FILEZILLA"].strip()), site, zone
 
 
+def lire_traductions_executable(executable):
+    """Lit les textes anglais contenus dans l’exécutable testé, qui peuvent différer des sources.
+
+    GhostRider est un fichier unique PyInstaller : une table, placée à la fin, donne la position de chaque ressource.
+    Renvoie None si l’exécutable ne contient pas l’anglais.
+    """
+    contenu = executable.read_bytes()
+    pied = contenu.rfind(b"MEI\014\013\012\013\016")
+    if pied < 0:
+        raise RuntimeError(f"Contenu de {executable.name} illisible : les libellés anglais ne peuvent pas être vérifiés.")
+    longueur, table, taille = struct.unpack("!III", contenu[pied + 8:pied + 20])
+    debut = pied + 88 - longueur
+    position, fin = debut + table, debut + table + taille
+    while position < fin:
+        entree, depart, stockee, _, compresse, _ = struct.unpack("!IIIIBc", contenu[position:position + 18])
+        nom = contenu[position + 18:position + entree].rstrip(b"\0").decode("utf-8")
+        if nom.replace("\\", "/") == "interface/ressources/langues/en.json":
+            donnees = contenu[debut + depart:debut + depart + stockee]
+            return json.loads(zlib.decompress(donnees) if compresse else donnees)
+        position += entree
+    return None
+
+
+def choisir_langue(langue):
+    """Prépare les libellés recherchés et refuse une langue absente de l’exécutable, avant toute action."""
+    global LANGUE, TRADUCTIONS
+    if langue not in LANGUES:
+        raise ValueError(f"Langue inconnue : {langue}. Choisissez {' ou '.join(LANGUES)}.")
+    traductions = {}
+    if langue == "en":
+        traductions = lire_traductions_executable(EXECUTABLE_GHOSTRIDER)
+        if traductions is None:
+            raise RuntimeError(f"{EXECUTABLE_GHOSTRIDER.name} ne contient pas l’anglais. "
+                               "Utilisez une fabrication bilingue ou lancez le test en français.")
+        absents = [texte for texte in LIBELLES if not traductions.get(texte)]
+        if absents:
+            raise RuntimeError("Libellés anglais absents de l’exécutable :\n- " + "\n- ".join(absents))
+    LANGUE, TRADUCTIONS = langue, traductions
+
+
+def demander_langue():
+    try:
+        return input("Langue de GhostRider, fr ou en (Entrée pour fr) : ").strip().lower() or "fr"
+    except (EOFError, KeyboardInterrupt):
+        afficher("Test annulé. Aucune action n’a été effectuée.", "yellow")
+        raise SystemExit(130) from None
+
+
+def libelle_interface(texte, **valeurs):
+    """Donne le texte affiché par GhostRider dans la langue du test, sans mise en forme."""
+    if texte not in LIBELLES:
+        raise KeyError(f"Libellé à déclarer dans LIBELLES : {texte}")
+    affiche = re.sub(r"</?b>", "", TRADUCTIONS.get(texte, texte))
+    return affiche.format(**valeurs) if valeurs else affiche
+
+
+def debut_libelle(texte):
+    """Partie fixe d’un message, avant sa première valeur variable."""
+    return libelle_interface(texte).split("{")[0].strip()
+
+
+@contextmanager
+def langue_au_demarrage():
+    """Règle la langue lue par GhostRider à son ouverture, puis remet le choix de l’utilisateur."""
+    preference = Path(os.environ["LOCALAPPDATA"]) / "GhostRider/interface.json"
+    precedente = preference.read_bytes() if preference.is_file() else None
+    try:
+        preference.write_text(json.dumps({"langue": LANGUE}), encoding="utf-8")
+        yield
+    finally:
+        if precedente is None:
+            preference.unlink(missing_ok=True)
+        else:
+            preference.write_bytes(precedente)
+
+
+def version_executable(executable):
+    """Lit la version dans les propriétés Windows du fichier, par exemple 1.6 pour 1.6.0.0."""
+    import win32api
+
+    try:
+        infos = win32api.GetFileVersionInfo(str(executable), "\\")
+    except win32api.error:
+        return "inconnue"
+    haut, bas = infos["FileVersionMS"], infos["FileVersionLS"]
+    numeros = [haut >> 16, haut & 0xFFFF, bas >> 16, bas & 0xFFFF]
+    while len(numeros) > 2 and not numeros[-1]:
+        numeros.pop()
+    return ".".join(map(str, numeros))
+
+
 def confirmer_lancement():
     """Affiche les cibles et attend un accord explicite avant toute action."""
     afficher("=== CE TEST SUPPRIME ET REMPLACE DES FICHIERS ===\n"
@@ -100,6 +223,8 @@ def confirmer_lancement():
              f"Dossier local supprimé : {REPERTOIRE_DIAGNOSTICS}\n"
              "Dossier local mis à la corbeille : contenu de _Fichiers blanchis\n"
              f"Exécutable testé : {EXECUTABLE_GHOSTRIDER}\n"
+             f"Version de GhostRider : {version_executable(EXECUTABLE_GHOSTRIDER)}\n"
+             f"Langue de GhostRider : {LANGUES[LANGUE]}\n"
              "GhostRider sera fermé. Ne touchez ni au clavier ni à la souris pendant les étapes automatiques.", "yellow")
     try:
         reponse = input("Tapez OUI pour lancer le test : ")
@@ -159,7 +284,14 @@ def cliquer_controle_interface(fenetre, libelle):
 
 def surveiller_fin_scan(fenetre):
     afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
-    confirmation = "Le scan est terminé. Gérez les fichiers suspects dans l'onglet Diagnostics."
+    confirmation = libelle_interface("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.")
+    termine = libelle_interface("Scan terminé.")
+    debuts_erreurs = tuple(debut_libelle(texte) for texte in (
+        "Scan interrompu ou en erreur (code {code}).", "Impossible de démarrer le scan : {erreur}",
+        "Le scan n’a pas terminé correctement. Consultez les messages et le journal.",
+    ))
+    debut_en_cours = debut_libelle("Scan en cours : {site}")
+    debut_journal = debut_libelle("Journal complet : {chemin}")
     debut = time.monotonic()
     prochaine_information = debut + 30
     demarre = False
@@ -169,21 +301,18 @@ def surveiller_fin_scan(fenetre):
             raise RuntimeError("GhostRider a été fermé avant la confirmation de fin du scan.")
         textes = {" ".join(controle.window_text().split()) for controle in fenetre.descendants()
                   if controle.is_visible()}
-        erreurs = [texte for texte in textes if texte.startswith((
-            "Scan interrompu ou en erreur", "Impossible de démarrer le scan",
-            "Le scan n’a pas terminé correctement",
-        ))]
+        erreurs = [texte for texte in textes if texte.startswith(debuts_erreurs)]
         if erreurs:
             raise RuntimeError("GhostRider signale un échec du scan. " + " ".join(sorted(erreurs)))
-        if confirmation in textes and "Scan terminé." in textes:
+        if confirmation in textes and termine in textes:
             afficher("Le scan est terminé. Fin confirmée dans GhostRider.", "green")
             return
         maintenant = time.monotonic()
-        etat_scan = sorted(texte for texte in textes if texte.startswith("Scan en cours :"))
+        etat_scan = sorted(texte for texte in textes if texte.startswith(debut_en_cours))
         if etat_scan and not demarre:
             demarre, debut_scan = True, maintenant
         if debut_scan is not None and maintenant - debut_scan >= DELAI_FIN_SCAN:
-            journal = next((texte for texte in textes if texte.startswith("Journal complet :")), "")
+            journal = next((texte for texte in textes if texte.startswith(debut_journal)), "")
             raise TimeoutError(f"Fin du scan non confirmée après {DELAI_FIN_SCAN // 60} minutes. "
                                f"{' '.join(etat_scan)} {journal}".strip())
         if not demarre and maintenant - debut >= 60:
@@ -196,7 +325,8 @@ def surveiller_fin_scan(fenetre):
 
 
 def afficher_fichiers_suspects_visibles(fenetre):
-    nom_tableau = "Gestion des fichiers suspects — sélection pour blanchiment"
+    nom_tableau = libelle_interface("{titre} — sélection pour blanchiment",
+                                    titre=libelle_interface("Gestion des fichiers suspects"))
     limite = time.monotonic() + 30
     while time.monotonic() < limite:
         tableaux = [controle for controle in fenetre.descendants()
@@ -252,17 +382,19 @@ def verifier_selection_blanchiment(tableau, lignes_fichiers):
 
 def attendre_fin_blanchiment(fenetre):
     afficher("Attente de la fin de la copie au blanchiment…")
-    confirmation = (
-        f"{len(FICHIERS_A_BLANCHIR)} fichier(s) envoyé(s) au blanchiment. "
-        "Vous pouvez générer un script de nettoyage ciblé dans l'onglet Nettoyages."
-    )
+    modele = libelle_interface(
+        "{nombre} fichier(s) envoyé(s) au blanchiment. Vous pouvez générer un script de nettoyage ciblé dans l'onglet "
+        "<b>Nettoyages</b>.")
+    confirmation = modele.format(nombre=len(FICHIERS_A_BLANCHIR))
+    # Première phrase seule : elle est aussi affichée après une copie partielle.
+    premiere_phrase = r"^\d+" + re.escape(modele.removeprefix("{nombre}").split(".")[0] + ".")
     limite = time.monotonic() + 300
     while time.monotonic() < limite:
         if not fenetre.exists(timeout=0):
             raise RuntimeError("GhostRider a été fermé pendant le blanchiment.")
         for controle in fenetre.descendants():
             texte = " ".join(controle.window_text().split())
-            if controle.is_visible() and re.match(r"^\d+ fichier\(s\) envoyé\(s\) au blanchiment\.", texte):
+            if controle.is_visible() and re.match(premiere_phrase, texte):
                 if texte != confirmation:
                     raise RuntimeError("Blanchiment incomplet ou en erreur. " + texte)
                 return
@@ -1313,7 +1445,7 @@ def attente_ssh(script):
     afficher("=== TEST EN PAUSE — NETTOYAGE SSH MANUEL ===\n"
              f"Script à ouvrir : {script}\n"
              "Exécutez le bloc sur le site distant de test dans votre terminal SSH.\n"
-             "Vérifiez la simulation, confirmez dans le terminal, puis lisez le bilan.\n"
+             f"Vérifiez la simulation, tapez {libelle_interface('CONFIRMER')} dans le terminal, puis lisez le bilan.\n"
              "Après un bilan réussi, revenez dans cette console et appuyez sur Entrée.\n"
              "Ctrl+C arrête le test.", "yellow")
     try:
@@ -1418,11 +1550,12 @@ def ouvrir_dialogue_nettoyage(fenetre, application_win32, application_uia, libel
 
 def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     base, identifiant, site, copie, empreintes = preparation
-    cliquer_controle_interface(fenetre, "Nettoyages")
-    choisir_site_interface(fenetre, "Site des nettoyages", site)
+    cliquer_controle_interface(fenetre, libelle_interface("Nettoyages"))
+    choisir_site_interface(fenetre, libelle_interface("Site des nettoyages"), site)
     tableau, lignes = attendre_etat(
         "Tableau des fichiers infectieux",
-        lambda: lire_tableau(fenetre, "Gestion des fichiers infectieux — sélection pour nettoyage", (1,)),
+        lambda: lire_tableau(
+            fenetre, libelle_interface("Gestion des fichiers infectieux — sélection pour nettoyage"), (1,)),
     )
     if sorted(chemin for chemin, in lignes) != sorted(FICHIERS_A_NETTOYER):
         raise RuntimeError(f"La liste à nettoyer ne correspond pas aux deux témoins attendus : {lignes}.")
@@ -1434,9 +1567,10 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
 
     script = dossier_scan / "ScanPur - Nettoyage.ztxt"
     precedent = script.read_bytes() if script.is_file() else None
-    dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, "Produire le script de nettoyage",
-                                        titre="Fichiers de commandes produits")
-    cliquer_controle_interface(dialogue, "Fermer")
+    dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia,
+                                        libelle_interface("Produire le script de nettoyage"),
+                                        titre=libelle_interface("Fichiers de commandes produits"))
+    cliquer_controle_interface(dialogue, libelle_interface("Fermer"))
     if not script.is_file() or script.read_bytes() == precedent:
         raise RuntimeError("Le test n’a pas obtenu un nouveau script de nettoyage.")
     listes = re.findall(r"^ELEMENTS=\(\n(.*?)^\)", script.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
@@ -1454,7 +1588,7 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     assurer_ecran_automatisation()
     verifier_serveur_nettoye(copie)
     fenetre.set_focus()
-    libelle = "Confirmer le nettoyage SSH"
+    libelle = libelle_interface("Confirmer le nettoyage SSH")
     dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, libelle)
     cliquer_controle_interface(dialogue, libelle)
 
@@ -1476,7 +1610,8 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     afficher("Les deux témoins sont en quarantaine locale et les trois fichiers blanchis sont intacts.", "green")
 
     def lire_lot_en_quarantaine(relatif):
-        releve = lire_tableau(fenetre, "Quarantaine locale — lecture seule", (0, 1))
+        titre = libelle_interface("{titre} — lecture seule", titre=libelle_interface("Quarantaine locale"))
+        releve = lire_tableau(fenetre, titre, (0, 1))
         return releve if releve and (relatif, str(numero)) in releve[1] else None
 
     for relatif in FICHIERS_A_NETTOYER:
@@ -1485,8 +1620,9 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
         position = lignes.index((relatif, str(numero)))
         # Le tableau peut se trouver sous la partie visible de la page : ne pas cliquer à la souris.
         tableau.cell(position, 0).iface_selection_item.Select()
-        dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, "Restaurer le fichier")
-        cliquer_controle_interface(dialogue, "Restaurer le fichier")
+        restaurer = libelle_interface("Restaurer le fichier")
+        dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, restaurer)
+        cliquer_controle_interface(dialogue, restaurer)
         attendre_etat(f"Restauration de {relatif}", lambda: (copie / relatif).is_file()
                      and not (racine_quarantaine / relatif).exists())
         if hashlib.sha256((copie / relatif).read_bytes()).digest() != empreintes[relatif]:
@@ -1494,7 +1630,7 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     afficher("Les deux témoins ont été restaurés dans la copie locale pour le prochain test.", "green")
 
 
-def main():
+def main(langue="fr"):
     global ECRAN_AUTOMATISATION, APPLICATION_AUTOMATISATION
     afficher("Chargement de pywinauto…")
     try:
@@ -1505,6 +1641,7 @@ def main():
         ) from None
     charger_configuration()
     preparation = verifier_preparation()
+    choisir_langue(langue)
     confirmer_lancement()
     fermer_ghostrider()
     APPLICATION_AUTOMATISATION = None
@@ -1569,22 +1706,24 @@ def main():
     if not EXECUTABLE_GHOSTRIDER.is_file():
         raise FileNotFoundError(f"Exécutable GhostRider introuvable : {EXECUTABLE_GHOSTRIDER}")
     afficher(f"Ouverture de {EXECUTABLE_GHOSTRIDER}…")
-    subprocess.Popen([str(EXECUTABLE_GHOSTRIDER)])
     from pywinauto import Application
-    afficher("Attente de l’ouverture de GhostRider…")
     from pywinauto import Desktop
-    limite = time.monotonic() + 60
     fenetres_ghostrider = []
-    while time.monotonic() < limite:
-        fenetres_ghostrider = [
-            fenetre for fenetre in Desktop(backend="uia").windows()
-            if fenetre.window_text() == EXECUTABLE_GHOSTRIDER.stem and fenetre.is_visible()
-            and fenetre.is_enabled()
-            and nom_executable_processus(fenetre.process_id()) == EXECUTABLE_GHOSTRIDER.name.casefold()
-        ]
-        if fenetres_ghostrider:
-            break
-        time.sleep(0.5)
+    # GhostRider lit sa langue avant d’afficher sa fenêtre : le choix de l’utilisateur est remis dès qu’elle apparaît.
+    with langue_au_demarrage():
+        subprocess.Popen([str(EXECUTABLE_GHOSTRIDER)])
+        afficher("Attente de l’ouverture de GhostRider…")
+        limite = time.monotonic() + 60
+        while time.monotonic() < limite:
+            fenetres_ghostrider = [
+                fenetre for fenetre in Desktop(backend="uia").windows()
+                if fenetre.window_text() == EXECUTABLE_GHOSTRIDER.stem and fenetre.is_visible()
+                and fenetre.is_enabled()
+                and nom_executable_processus(fenetre.process_id()) == EXECUTABLE_GHOSTRIDER.name.casefold()
+            ]
+            if fenetres_ghostrider:
+                break
+            time.sleep(0.5)
     if not fenetres_ghostrider:
         raise TimeoutError("La fenêtre principale GhostRider n’est pas apparue.")
     fenetres_ghostrider.sort(
@@ -1601,19 +1740,19 @@ def main():
     fenetre_placement = application_placement.window(handle=fenetre_ghostrider.handle)
     maximiser_ghostrider_sur_ecran(fenetre_placement, ECRAN_AUTOMATISATION)
     pause()
-    cliquer_controle_interface(fenetre_ghostrider, "Zone fantôme")
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Zone fantôme"))
     pause()
-    cliquer_controle_interface(fenetre_ghostrider, "Enregistrer la zone fantôme")
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Enregistrer la zone fantôme"))
     pause()
-    cliquer_controle_interface(fenetre_ghostrider, "Sites")
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Sites"))
     pause()
-    choisir_site_interface(fenetre_ghostrider, "Site à modifier", preparation[2])
-    cliquer_controle_interface(fenetre_ghostrider, "Enregistrer la configuration")
+    choisir_site_interface(fenetre_ghostrider, libelle_interface("Site à modifier"), preparation[2])
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Enregistrer la configuration"))
     pause()
-    cliquer_controle_interface(fenetre_ghostrider, "Scan")
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Scan"))
     pause()
-    choisir_site_interface(fenetre_ghostrider, "Site à analyser", preparation[2])
-    cliquer_controle_interface(fenetre_ghostrider, "Lancer le scan")
+    choisir_site_interface(fenetre_ghostrider, libelle_interface("Site à analyser"), preparation[2])
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Lancer le scan"))
     surveiller_fin_scan(fenetre_ghostrider)
     pause()
     afficher("Retour au premier plan de l’Explorateur Windows…")
@@ -1642,15 +1781,16 @@ def main():
     attendre_vue_explorateur(lambda: [explorateur], dossier_scanpur)
     pause()
     fenetre_ghostrider.set_focus()
-    cliquer_controle_interface(fenetre_ghostrider, "Diagnostics")
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Diagnostics"))
     pause()
-    choisir_site_interface(fenetre_ghostrider, "Site des diagnostics", preparation[2])
+    choisir_site_interface(fenetre_ghostrider, libelle_interface("Site des diagnostics"), preparation[2])
     tableau, lignes_fichiers = afficher_fichiers_suspects_visibles(fenetre_ghostrider)
     pause()
+    selection_blanchiment = "{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment."
     for nombre, chemin in enumerate(FICHIERS_A_BLANCHIR, start=1):
         afficher(f"Cocher Blanchir pour {chemin}…")
         tableau.cell(lignes_fichiers[chemin], 0).click_input()
-        attendu = f"5 ligne(s) - {nombre} sélectionnée(s) pour blanchiment."
+        attendu = libelle_interface(selection_blanchiment, total=5, selection=nombre)
         limite = time.monotonic() + 10
         while time.monotonic() < limite:
             if any(controle.window_text().strip() == attendu
@@ -1660,17 +1800,17 @@ def main():
         else:
             raise RuntimeError(f"La case Blanchir de {chemin} n’a pas été confirmée.")
         pause()
-    if not any(controle.window_text().strip() == "5 ligne(s) - 3 sélectionnée(s) pour blanchiment."
+    if not any(controle.window_text().strip() == libelle_interface(selection_blanchiment, total=5, selection=3)
                for controle in fenetre_ghostrider.descendants() if controle.is_visible()):
         raise RuntimeError("La sélection des trois fichiers à blanchir a changé.")
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     afficher("Envoi des trois fichiers témoins au blanchiment…")
     confirmation = ouvrir_dialogue_nettoyage(fenetre_ghostrider, application_placement,
-                                               application_ghostrider, "Envoyer au blanchiment")
+                                               application_ghostrider, libelle_interface("Envoyer au blanchiment"))
     pause()
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     afficher("Confirmation de l’envoi des trois fichiers…")
-    cliquer_controle_interface(confirmation, "Envoyer au blanchiment")
+    cliquer_controle_interface(confirmation, libelle_interface("Envoyer au blanchiment"))
     attendre_fin_blanchiment(fenetre_ghostrider)
     pause()
     afficher("Retour à _Fichiers blanchis dans l’Explorateur Windows…")
@@ -1691,8 +1831,11 @@ def main():
 
 
 if __name__ == "__main__":
+    options = argparse.ArgumentParser(description="Test complet de l’interface GhostRider.")
+    options.add_argument("--langue", choices=tuple(LANGUES), help="langue de GhostRider pendant le test")
+    choix = options.parse_args().langue
     try:
-        main()
+        main(choix or demander_langue())
     except Exception as erreur:
         afficher(f"Erreur : {erreur}", "red")
         raise SystemExit(1) from None
