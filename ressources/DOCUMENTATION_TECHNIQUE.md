@@ -553,9 +553,14 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-25 décembre 2026 — Les deux profils 1.5 partagent la définition de version, de nom et de menu. Le lanceur conserve le verrou et le stockage communs. Les deux fabrications candidates sont en attente de validation.
+Aucune modification en attente de fabrication.
 
 ### Historique des recettes livrées
+
+**25 décembre 2026 — GhostRider 1.5, deux éditions fabriquées et validées localement.** `GhostRider.exe` et `GhostRider-Dev.exe` proviennent du même commit `2def83d` de la branche `integration/stabilisation-1.5`. La version, le nom et le menu viennent d’une définition commune dans `interface/__init__.py`, et le profil est embarqué dans chaque exécutable. `interface/fabriquer.ps1` restreint `PATH` pendant la fabrication, pour ne pas embarquer les bibliothèques d’autres logiciels installés sur le poste. Les 278 tests ont été lancés pour chaque profil sur le commit `eb468b5`, dont le code embarqué est identique : aucun échec, 4 tests ignorés en `stable` et 2 en `dev`. Les contrôles des exécutables, déplacés seuls et renommés, couvrent les métadonnées, l’identifiant Windows, les menus de cinq et sept pages, les données partagées, le verrou dans les deux sens, la création d’une base absente, la conservation d’une base existante, le refus d’un schéma incompatible, le scan, les exports, le blanchiment et la production manuelle du script de nettoyage. Aucune commande SSH n’a été exécutée. La mise en ligne reste à faire.
+
+- SHA-256 de GhostRider.exe · d192d77fd4495797583f5799c2da59396d18cf95ee78a3e1e4579259f5f27c15.
+- SHA-256 de GhostRider-Dev.exe · 38d6fc4bb00314b3a95c942d150cfe3b4136758a821159770cf0164c6c46cb30.
 
 **13 décembre 2026 — Confirmation du nettoyage SSH, livrée sur master et dev.** Les exécutables GhostRider et GhostRider-Dev 1.4 intègrent le lot en attente par site, la quarantaine locale et la restauration. Les contrôles ont vérifié ces parcours sur des fichiers témoins avec les modules embarqués, ainsi que le démarrage hors écran, le scan et les exports du binaire autonome dans un dossier isolé. Aucune commande SSH n’a été exécutée.
 
