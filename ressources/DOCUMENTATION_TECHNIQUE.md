@@ -121,19 +121,22 @@ interface/.buildenv/Scripts/python.exe -m pip install -r interface/requirements.
 interface/.buildenv/Scripts/python.exe -B interface/lanceur.py
 ```
 
-Pour fabriquer le fichier unique :
+Pour lancer les sources en mode développement, définir `$env:GHOSTRIDER_PROFIL = 'dev'` avant le lancement. Le profil `stable` est le choix par défaut. Les deux modes sont disponibles depuis chaque branche.
+
+Pour fabriquer les deux exécutables depuis le même commit :
 
 ```powershell
-./interface/fabriquer.ps1 -Python "$PWD/interface/.buildenv/Scripts/python.exe"
+./interface/fabriquer.ps1 -Profil stable -Python "$PWD/interface/.buildenv/Scripts/python.exe"
+./interface/fabriquer.ps1 -Profil dev -Python "$PWD/interface/.buildenv/Scripts/python.exe"
 ```
 
-PyInstaller utilise `interface/GhostRider.spec`. Depuis `master`, la fabrication produit `interface/dist/GhostRider.exe` avec les cinq entrées du menu principal. Depuis `dev`, elle produit `interface/dist/GhostRider-Dev.exe` avec les deux entrées supplémentaires « Protection (en test) » et « Analyse BDD (en test) ». Chaque branche définit le nom affiché et l’identifiant Windows de son interface. Le code ScanPur, Python, les dépendances et les ressources sont embarqués dans chaque exécutable. L’environnement de fabrication, les fichiers de travail de `build/` et les deux exécutables sont ignorés par Git.
+PyInstaller utilise `interface/GhostRider.spec`. Le profil `stable` produit `interface/dist/GhostRider.exe` avec les cinq pages communes. Le profil `dev` produit `interface/dist/GhostRider-Dev.exe` avec Protection et Analyse BDD en plus. Le profil embarqué détermine l’identité Windows, le nom Qt et le menu même après déplacement ou renommage du fichier. Les intermédiaires sont séparés sous `interface/build/stable/` et `interface/build/dev/`.
 
 Les deux versions peuvent être conservées dans le même dossier et s’utilisent à tour de rôle. Elles partagent la base indiquée ci-dessus, la zone fantôme, les diagnostics et le répertoire de blanchiment. Le verrou `interface.lock`, situé à côté de la base, empêche l’ouverture simultanée des deux interfaces.
 
 Le style Qt et les illustrations fantômes reprennent les références et recettes du projet voisin `Gestion_Piratage`. Celui-ci n'est pas une dépendance d'exécution.
 
-L'application porte le nom affiché « GhostRider », avec le concept de zone fantôme conservé et les données SQLite dans `%LOCALAPPDATA%\GhostRider\GhostRider.db`. Le changement du 11 novembre repart à vide conformément à la demande utilisateur ; aucune migration automatique de l’ancienne base n’est réalisée. La version courante des sources est **1.4**, avec métadonnées Windows **1.4.0.0** dans `interface/version_windows.txt`. La navigation comporte Zone fantôme, Sites, Scan, Diagnostics, Nettoyages, Protection (en test) et Analyse BDD (en test). Sous la version, le lien « Site de l'auteur » ouvre https://hg-map.fr/ via `QDesktopServices`, dans la même police de 11 px que le stockage au-dessus, avec un espacement symétrique autour de la version. Les bandes colorées de navigation et d'avertissement sont peintes dans un contour arrondi pour assurer leur raccord aux angles. Les icônes sont des SVG embarqués. Les listes utilisent un `QListView` avec une sélection sans rectangle de focus natif. `interface/composants.py` partage `ListeDeroulante` entre les pages et les sélecteurs de pagination. La fenêtre de liste possède une bordure continue de 1 px `#C8C8C8`, un fond blanc et des coins arrondis de 8 px ; les styles du champ de pagination sont limités à `QComboBox` pour ne pas masquer ses nombres. `CheminAbrege` présente le chemin sur une ligne, avec trois points au milieu selon sa largeur réelle, sous le libellé « Stockage de vos paramètres : ». L'infobulle conserve le chemin complet. Le schéma, les identifiants techniques et l'emplacement SQLite sont inchangés par les nouveaux libellés.
+L'application porte le nom affiché « GhostRider », avec le concept de zone fantôme conservé et les données SQLite dans `%LOCALAPPDATA%\GhostRider\GhostRider.db`. Le changement du 11 novembre repart à vide conformément à la demande utilisateur ; aucune migration automatique de l’ancienne base n’est réalisée. La version courante des sources est **1.5**, avec métadonnées Windows **1.5.0.0** dérivées de la version commune définie dans `interface/__init__.py`. La navigation comporte Zone fantôme, Sites, Scan, Diagnostics, Nettoyages, Protection (en test) et Analyse BDD (en test). Sous la version, le lien « Site de l'auteur » ouvre https://hg-map.fr/ via `QDesktopServices`, dans la même police de 11 px que le stockage au-dessus, avec un espacement symétrique autour de la version. Les bandes colorées de navigation et d'avertissement sont peintes dans un contour arrondi pour assurer leur raccord aux angles. Les icônes sont des SVG embarqués. Les listes utilisent un `QListView` avec une sélection sans rectangle de focus natif. `interface/composants.py` partage `ListeDeroulante` entre les pages et les sélecteurs de pagination. La fenêtre de liste possède une bordure continue de 1 px `#C8C8C8`, un fond blanc et des coins arrondis de 8 px ; les styles du champ de pagination sont limités à `QComboBox` pour ne pas masquer ses nombres. `CheminAbrege` présente le chemin sur une ligne, avec trois points au milieu selon sa largeur réelle, sous le libellé « Stockage de vos paramètres : ». L'infobulle conserve le chemin complet. Le schéma, les identifiants techniques et l'emplacement SQLite sont inchangés par les nouveaux libellés.
 
 Dans Sites, `QBoxLayout` empile les cartes de sélection et d'édition sur toute la largeur. L'édition dispose le nom personnalisable et le dossier sur la même ligne, avec leurs libellés rapprochés et l'aide placée sous le dossier. Sous Détails, Outil et Version sont à gauche, Hébergeur, Formule et Accès SSH à droite. Seuls le nom et le dossier sont obligatoires. Les noms affichés dans les listes sont séparés des identifiants SQLite conservés dans `itemData`. Sites enregistrés présente les cartes des sites avec leurs détails enregistrés et renseignés (Outil, Version, Hébergeur, Formule, Accès SSH Oui ou Non). Les valeurs absentes et les valeurs techniques Inconnu/Inconnue sont omises, les valeurs historiques restent affichées en texte brut ; les paramètres de la zone fantôme restent dans la page Zone fantôme. Au premier chargement, Sites sélectionne le dernier site ajouté (identifiant maximal), indépendamment du tri alphabétique. Sans site, le formulaire reste vide. Un rechargement implicite conserve le site courant et les saisies non enregistrées ; Ajouter un site ouvre toujours un formulaire vide. Une sélection explicite, notamment après enregistrement, recharge le site demandé. Les cartes choisissent le site par identifiant dans la liste. La sélection est bloquée pendant un scan ou une copie. La grille les répartit de gauche à droite, avec une à quatre colonnes selon la largeur disponible (300 pixels par colonne). Ces rappels sont reconstruits après chargement ou sauvegarde, sans exploration du disque ni arborescence. Des points de coupure invisibles aux séparateurs permettent l'affichage des chemins longs ; les rappels donnent aussi les chemins complets en infobulle.
 
@@ -338,7 +341,7 @@ L'analyse ciblée porte sur les tables structurelles et de configuration, puis q
 
 L'audit couvre les réinitialisations, connexions, comptes privilégiés et groupes, les journaux `action_logs`, les sessions privilégiées ainsi que les clés et jetons selon les tables présentes. La désactivation proposée utilise `users.block = 1`.
 
-Les noms de groupes privilégiés viennent de `BDD_GROUPES_ADMIN` ; les groupes personnalisés peuvent nécessiter un réglage. Les tables extra `fb_message`, `fb_articles` et `fb_productions` sont des choix propres à certains sites. L'anomalie de portée des variables locales dans les sessions privilégiées a été corrigée lors de l'adaptation.
+Les noms de groupes privilégiés viennent de `BDD_GROUPES_ADMIN` ; les groupes personnalisés peuvent nécessiter un réglage. Les tables propres à un site, hors Joomla, se déclarent dans les paramètres `BDD_TABLES_FIGEES_*_EXTRA` de sa configuration locale. L'anomalie de portée des variables locales dans les sessions privilégiées a été corrigée lors de l'adaptation.
 
 ### Limites et validation SQL
 
@@ -550,7 +553,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-Aucune modification en attente de fabrication.
+25 décembre 2026 — Les deux profils 1.5 partagent la définition de version, de nom et de menu. Le lanceur conserve le verrou et le stockage communs. Les deux fabrications candidates sont en attente de validation.
 
 ### Historique des recettes livrées
 

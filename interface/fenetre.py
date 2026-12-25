@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
     QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog,
 )
 
-from interface import NOM_APPLICATION
+from interface import NOM_APPLICATION, PAGES_MENU, VERSION
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.cartes import CarteSelection
 from interface.tableaux import TableauPagine
@@ -283,7 +283,7 @@ class Fenetre(QMainWindow):
         identite.addWidget(texte(NOM_APPLICATION, 'section'), 1)
         gauche.addLayout(identite)
         gauche.addSpacing(30)
-        for i, titre in enumerate(('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages')):
+        for i, titre in enumerate(PAGES_MENU):
             bouton = BoutonNavigation(titre)
             bouton.setObjectName('nav')
             bouton.setCheckable(True)
@@ -300,7 +300,7 @@ class Fenetre(QMainWindow):
         stockage.addWidget(self.libelle_stockage)
         stockage.addWidget(self.stockage_navigation)
         gauche.addLayout(stockage)
-        gauche.addWidget(texte('Version 1.4', 'aide'))
+        gauche.addWidget(texte(f'Version {VERSION}', 'aide'))
         self.lien_auteur = texte('<a href="https://hg-map.fr/" style="color: #666666;">Site de l\'auteur</a>', 'auteur')
         self.lien_auteur.setTextFormat(Qt.TextFormat.RichText)
         self.lien_auteur.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
@@ -1056,6 +1056,8 @@ class Fenetre(QMainWindow):
         self.message(3, bilan, bool(erreurs), riche=True)
 
     def afficher(self, index):
+        if not 0 <= index < len(self.boutons_nav):
+            return
         self.pages.setCurrentIndex(index)
         if index == 2:
             self.actualiser_cartes(self.diagnostics_scan)

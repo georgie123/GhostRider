@@ -117,7 +117,7 @@ python -B scans/BDD/AnalyseBddJoomla.py
 
 Le lancement par module fonctionne aussi, par exemple `python -B -m scans.BDD.AnalyseBddJoomla`. Le lancement direct par chemin absolu fonctionne depuis un autre répertoire.
 
-Adapter `DOMAINES_SCRIPTS_AUTORISES` aux scripts externes légitimes et `BDD_GROUPES_ADMIN` aux groupes privilégiés du site. Les tables extra `fb_message`, `fb_articles` et `fb_productions` sont des choix propres à certains sites, à relire avant usage.
+Adapter `DOMAINES_SCRIPTS_AUTORISES` aux scripts externes légitimes et `BDD_GROUPES_ADMIN` aux groupes privilégiés du site. Les paramètres `BDD_TABLES_FIGEES_*_EXTRA`, vides dans le modèle, permettent d'ajouter les tables propres à votre site avec leur nom complet.
 
 ## LimeSurvey
 
