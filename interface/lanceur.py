@@ -30,11 +30,12 @@ def executer_scan(identifiant, journal):
 def main():
     if len(sys.argv) == 5 and sys.argv[1] == '--executer-scan' and sys.argv[3] == '--journal':
         return executer_scan(int(sys.argv[2]), sys.argv[4])
-    from PySide6.QtCore import QLibraryInfo, QLockFile, QTranslator
+    from PySide6.QtCore import QLockFile
     from PySide6.QtGui import QIcon, QColor, QPalette
     from PySide6.QtWidgets import QApplication, QMessageBox
     from modules.sp_params import chemin_base
-    from interface.langues import choisir, langue, lire_preference, t
+    from interface.langues import choisir, lire_preference, t
+    from interface.composants import traduire_qt
     from interface.stockage import Stockage
     from interface.fenetre import Fenetre
     from interface import NOM_APPLICATION, __file__ as fichier_interface
@@ -58,10 +59,7 @@ def main():
     application.setWindowIcon(QIcon(str(Path(fichier_interface).parent / 'ressources/GestionPiratage.ico')))
     base = chemin_base()
     choisir(lire_preference(base.parent))
-    # Boutons et menus propres à Qt, comme OK ou Copier.
-    traduction_qt = QTranslator(application)
-    if traduction_qt.load('qtbase_' + langue(), QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
-        application.installTranslator(traduction_qt)
+    traduire_qt()
     try:
         base.parent.mkdir(parents=True, exist_ok=True)
         verrou = QLockFile(str(base.parent / 'interface.lock'))

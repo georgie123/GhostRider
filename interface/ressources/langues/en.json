@@ -7,7 +7,7 @@
   "Protection (en test)": "Protection (testing)",
   "Analyse BDD (en test)": "DB analysis (testing)",
   "Langue de l’interface": "Interface language",
-  "La langue choisie sera appliquée au prochain démarrage de GhostRider.": "The selected language will be applied the next time GhostRider starts.",
+  "La langue pourra être changée à la fin de l’opération en cours.": "The language can be changed once the current operation is finished.",
   "Le choix de la langue n’a pas pu être enregistré : {erreur}": "The language choice could not be saved: {erreur}",
   "Stockage de vos paramètres :": "Your settings are stored in:",
   "Chemin de stockage de vos paramètres : {chemin}": "Storage path of your settings: {chemin}",

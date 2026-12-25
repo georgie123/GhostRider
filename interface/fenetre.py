@@ -21,7 +21,7 @@ from interface import NOM_APPLICATION, PAGES_MENU, VERSION
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.cartes import CarteSelection
 from interface.langues import (
-    LANGUES, charger_traductions, enregistrer_preference, langue, lire_preference, t,
+    LANGUES, choisir, enregistrer_preference, langue, t,
 )
 from interface.tableaux import TableauPagine
 from interface.blanchiment import copier_selection
@@ -30,7 +30,9 @@ from interface.quarantaine import (
     annuler_lot, cibles_lot, confirmer_lot, fichiers_en_quarantaine, fichiers_retires,
     lot_en_attente, publier_script, restaurer_fichier,
 )
-from interface.composants import liste_deroulante, ListeDeroulante, SelectionListe, CheminAbrege
+from interface.composants import (
+    ChoixLangue, CheminAbrege, ListeDeroulante, SelectionListe, liste_deroulante, traduire_qt,
+)
 from interface.base_connaissance import charger as charger_connaissances, cle_nom
 from interface.listes_recherche import ListeRecherche
 
@@ -269,6 +271,18 @@ class Fenetre(QMainWindow):
         self.journal = None
         self.position_journal = 0
         self.decodeur = codecs.getincrementaldecoder('utf-8')(errors='replace')
+        # Textes à reproduire dans une autre langue : fonctions rappelées à chaque affichage.
+        self.annonces, self.suivi, self.echec_langue = {}, {}, None
+        self.minuterie = QTimer(self)
+        self.minuterie.setInterval(200)
+        self.minuterie.timeout.connect(self.lire_journal)
+        self._construire()
+        self.charger()
+        self.afficher(0)
+
+    def _construire(self):
+        """Créer tout le contenu dans la langue courante, à la place du précédent."""
+        self.diagnostics_scan = self.diagnostics = self.nettoyages = None
         self.pages = QStackedWidget()
         self.messages, self.defilements, self.boutons_nav = [], [], []
         central = QWidget()
@@ -299,13 +313,12 @@ class Fenetre(QMainWindow):
             self.boutons_nav.append(bouton)
         gauche.addSpacing(8)
         gauche.addStretch()
-        self.choix_langue = liste_deroulante()
+        self.choix_langue = liste_deroulante(ChoixLangue)
         self.choix_langue.setAccessibleName(t('Langue de l’interface'))
-        self.choix_langue.setToolTip(t('Langue de l’interface'))
         self.choix_langue.setStyleSheet('QComboBox { font-size: 12px; padding: 6px 24px 6px 10px; }')
         for code, nom in LANGUES.items():
             self.choix_langue.addItem(nom, code)
-        self.choix_langue.setCurrentIndex(self.choix_langue.findData(lire_preference(self.stockage.base.parent)))
+        self.choix_langue.setCurrentIndex(self.choix_langue.findData(langue()))
         self.choix_langue.currentIndexChanged.connect(self.changer_langue)
         gauche.addWidget(self.choix_langue)
         gauche.addSpacing(8)
@@ -333,30 +346,96 @@ class Fenetre(QMainWindow):
         self._nettoyages()
         self._protection()
         self._analyse_bdd()
-        self.charger()
-        self.afficher(0)
-        self.minuterie = QTimer(self)
-        self.minuterie.setInterval(200)
-        self.minuterie.timeout.connect(self.lire_journal)
 
     def changer_langue(self, *_):
-        """Enregistrer le choix ; les textes déjà affichés changent au prochain démarrage."""
+        """Enregistrer le choix et l'appliquer aussitôt à toute la fenêtre."""
         code = self.choix_langue.currentData()
-        index = self.pages.currentIndex()
-        try:
-            enregistrer_preference(self.stockage.base.parent, code)
-        except OSError as erreur:
-            self.choix_langue.blockSignals(True)
-            self.choix_langue.setCurrentIndex(self.choix_langue.findData(lire_preference(self.stockage.base.parent)))
-            self.choix_langue.blockSignals(False)
-            self.message(index, t('Le choix de la langue n’a pas pu être enregistré : {erreur}', erreur=erreur), True)
-            return
         if code == langue():
-            self.messages[index].hide()
             return
-        # Message dans la langue choisie, comprise par la personne qui la sélectionne.
-        annonce = 'La langue choisie sera appliquée au prochain démarrage de GhostRider.'
-        self.message(index, charger_traductions(code).get(annonce, annonce))
+        erreur = None
+        if self.processus is None and self.blanchiment_thread is None:
+            try:
+                # Une base inaccessible doit être signalée avant de remplacer le contenu.
+                self.stockage.configuration()
+                self.stockage.sites()
+                enregistrer_preference(self.stockage.base.parent, code)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                erreur = str(exc)
+            else:
+                choisir(code)
+                traduire_qt()
+                self.reconstruire()
+                return
+        self.choix_langue.blockSignals(True)
+        self.choix_langue.setCurrentIndex(self.choix_langue.findData(langue()))
+        self.choix_langue.blockSignals(False)
+        if erreur is not None:
+            self.echec_langue = lambda: t('Le choix de la langue n’a pas pu être enregistré : {erreur}', erreur=erreur)
+            self.message(self.pages.currentIndex(), self.echec_langue, True)
+
+    def _listes_sites(self):
+        return dict(diagnostics=self.diagnostics.sites, nettoyages=self.nettoyages.sites,
+                    protection=self.site_protection, bdd=self.site_bdd, scan=self.site_execution)
+
+    def _tableaux(self):
+        return dict(gestion=self.diagnostics.gestion, rapport=self.diagnostics.rapport,
+                    nettoyages=self.nettoyages.gestion, quarantaine=self.nettoyages.quarantaine)
+
+    def reconstruire(self):
+        """Refaire le contenu dans la langue courante, sans perdre ce qui est affiché ou saisi."""
+        page = self.pages.currentIndex()
+        defilement = self.defilements[page].verticalScrollBar().value()
+        zone, blanchis = self.zone.text(), self.blanchis.text()
+        identifiant = self.site_id
+        formulaire = dict(site=self.nom_site.text(), repertoire_site_pirate=self.dossier_site.text(),
+                          type=self.type_outil.valeur(), version=self.version_site.valeur(),
+                          hebergeur=self.hebergeur.valeur(), formule=self.formule_site.valeur(),
+                          acces_ssh=self.acces_ssh.valeur())
+        choix = {nom: liste.currentData() for nom, liste in self._listes_sites().items()}
+        tableaux = {nom: tableau.relever() for nom, tableau in self._tableaux().items()}
+        journal, barre = self.sortie.toPlainText(), self.sortie.verticalScrollBar()
+        ligne_journal = None if barre.value() >= barre.maximum() - 5 else barre.value()
+        annonces = {i: annonce for i, annonce in self.annonces.items()
+                    if not self.messages[i].isHidden() and annonce[0] is not self.echec_langue}
+        self.annonces, self.echec_langue = {}, None
+        self.setUpdatesEnabled(False)
+        try:
+            self._construire()
+            # Les listes encore vides reçoivent leur site : charger() le conserve et lit les résultats une seule fois.
+            for nom, liste in self._listes_sites().items():
+                liste.blockSignals(True)
+                liste.addItem('', choix[nom])
+                liste.blockSignals(False)
+            self.charger(identifiant)
+            self.zone.setText(zone)
+            self.blanchis.setText(blanchis)
+            self._remplir_formulaire(formulaire)
+            for nom, tableau in self._tableaux().items():
+                tableau.retablir(tableaux[nom])
+            self.sortie.setPlainText(journal)
+            for nom, (contenu, bulle) in self.suivi.items():
+                self.suivre(nom, contenu, bulle)
+            for i, annonce in annonces.items():
+                self.message(i, *annonce)
+            self._montrer(page)
+            self.choix_langue.setFocus()
+        finally:
+            self.setUpdatesEnabled(True)
+        # Les hauteurs ne sont connues qu'après la mise en page.
+        QTimer.singleShot(0, self, lambda: self._replacer(page, defilement, ligne_journal))
+
+    def _replacer(self, page, defilement, ligne_journal):
+        barre = self.sortie.verticalScrollBar()
+        barre.setValue(barre.maximum() if ligne_journal is None else ligne_journal)
+        if self.pages.currentIndex() == page:
+            self.defilements[page].verticalScrollBar().setValue(defilement)
+
+    def suivre(self, nom, contenu, bulle=''):
+        """Afficher un texte de suivi du scan, conservé pour un changement de langue."""
+        self.suivi[nom] = (contenu, bulle)
+        label = getattr(self, nom)
+        label.setText(contenu())
+        label.setToolTip(bulle)
 
     def page(self, titre, description=''):
         zone = QScrollArea()
@@ -979,7 +1058,7 @@ class Fenetre(QMainWindow):
             return
         self.actualiser_vue(self.nettoyages)
         self.actualiser_action_scan()
-        self.message(4, t('Lot annulé.'))
+        self.message(4, lambda: t('Lot annulé.'))
 
     def confirmer_nettoyage(self):
         vue = self.nettoyages
@@ -1002,10 +1081,9 @@ class Fenetre(QMainWindow):
             return
         self.actualiser_vue(vue)
         self.actualiser_action_scan()
-        bilan = t('{nombre} fichier(s) déplacé(s) dans la quarantaine locale.', nombre=len(resultat['deplaces']))
-        if resultat['erreurs']:
-            bilan += '\n' + '\n'.join(resultat['erreurs'])
-        self.message(4, bilan, bool(resultat['erreurs']))
+        self.message(4, lambda: '\n'.join([
+            t('{nombre} fichier(s) déplacé(s) dans la quarantaine locale.', nombre=len(resultat['deplaces'])),
+            *resultat['erreurs']]), bool(resultat['erreurs']))
 
     def restaurer_nettoyage(self):
         vue = self.nettoyages
@@ -1025,7 +1103,7 @@ class Fenetre(QMainWindow):
             self.message(4, str(exc), True)
             return
         self.actualiser_vue(vue)
-        self.message(4, t('Fichier restauré dans la copie locale.'))
+        self.message(4, lambda: t('Fichier restauré dans la copie locale.'))
 
     def produire_scripts(self):
         if self.processus is not None or self.blanchiment_thread is not None:
@@ -1073,7 +1151,7 @@ class Fenetre(QMainWindow):
         thread.resultat.connect(self.fin_blanchiment)
         thread.finished.connect(self.terminer_blanchiment)
         self.actualiser_actions()
-        self.message(3, t('Copie au blanchiment en cours…'))
+        self.message(3, lambda: t('Copie au blanchiment en cours…'))
         thread.start()
 
     def fin_blanchiment(self, resultat):
@@ -1088,31 +1166,40 @@ class Fenetre(QMainWindow):
         self.actualiser_analyses()
         self.actualiser_vue(self.nettoyages)
         self.actualiser_actions()
-        bilan = t("{nombre} fichier(s) envoyé(s) au blanchiment. "
-                  "Vous pouvez générer un script de nettoyage ciblé dans l'onglet <b>Nettoyages</b>.",
-                  nombre=resultat['copies'])
         erreurs = resultat['erreurs']
-        if erreurs:
-            bilan += '<br>' + t('{nombre} échec(s) :', nombre=len(erreurs)) + '<br>'
-            bilan += '<br>'.join(escape(erreur).replace('\n', '<br>') for erreur in erreurs)
+
+        def bilan():
+            contenu = t("{nombre} fichier(s) envoyé(s) au blanchiment. "
+                        "Vous pouvez générer un script de nettoyage ciblé dans l'onglet <b>Nettoyages</b>.",
+                        nombre=resultat['copies'])
+            if erreurs:
+                contenu += '<br>' + t('{nombre} échec(s) :', nombre=len(erreurs)) + '<br>'
+                contenu += '<br>'.join(escape(erreur).replace('\n', '<br>') for erreur in erreurs)
+            return contenu
+
         self.message(3, bilan, bool(erreurs), riche=True)
 
     def afficher(self, index):
         if not 0 <= index < len(self.boutons_nav):
             return
-        self.pages.setCurrentIndex(index)
+        self._montrer(index)
         if index == 2:
             self.actualiser_cartes(self.diagnostics_scan)
         if index in (3, 4):
             self.actualiser_vue(self.diagnostics if index == 3 else self.nettoyages)
-        for i, bouton in enumerate(self.boutons_nav):
-            bouton.setChecked(i == index)
         self.defilements[index].verticalScrollBar().setValue(0)
 
+    def _montrer(self, index):
+        self.pages.setCurrentIndex(index)
+        for i, bouton in enumerate(self.boutons_nav):
+            bouton.setChecked(i == index)
+
     def message(self, index, contenu, erreur=False, riche=False):
+        # Une fonction permet de reproduire le message après un changement de langue.
+        self.annonces[index] = (contenu, erreur, riche)
         label = self.messages[index]
         label.setTextFormat(Qt.TextFormat.RichText if riche else Qt.TextFormat.PlainText)
-        label.setText(contenu)
+        label.setText(contenu() if callable(contenu) else contenu)
         label.setObjectName('erreur' if erreur else 'confirmation')
         label.fermer.setVisible(not erreur)
         label.style().unpolish(label)
@@ -1192,6 +1279,9 @@ class Fenetre(QMainWindow):
         self.enregistrer_site.setEnabled(not actif and config is not None)
         self.nouveau.setEnabled(not actif and config is not None)
         self.liste_sites.setEnabled(not actif)
+        self.choix_langue.setEnabled(not actif)
+        self.choix_langue.setToolTip(t('La langue pourra être changée à la fin de l’opération en cours.') if actif
+                                     else t('Langue de l’interface'))
         self.site_execution.setEnabled(not actif)
         self.actualiser_action_scan()
         self.site_analyses.setEnabled(not actif)
@@ -1227,12 +1317,12 @@ class Fenetre(QMainWindow):
 
     def selection_site(self, *_):
         self.site_id = self.liste_sites.currentData()
-        site = next((s for s in self.stockage.sites() if s['id'] == self.site_id), None)
-        self.nom_site.setText(site['site'] if site else '')
-        self.dossier_site.setText(site['repertoire_site_pirate'] or '' if site else '')
-        ssh = site.get('acces_ssh') if site else None
-        self.acces_ssh.remplacer({t('Oui'): 1, t('Non'): 0}, ssh)
-        site = site or {}
+        self._remplir_formulaire(next((s for s in self.stockage.sites() if s['id'] == self.site_id), {}))
+
+    def _remplir_formulaire(self, site):
+        self.nom_site.setText(site.get('site') or '')
+        self.dossier_site.setText(site.get('repertoire_site_pirate') or '')
+        self.acces_ssh.remplacer({t('Oui'): 1, t('Non'): 0}, site.get('acces_ssh'))
         self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom), site.get('type'))
         self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom), site.get('hebergeur'))
         self.actualiser_versions()
@@ -1259,7 +1349,7 @@ class Fenetre(QMainWindow):
         try:
             self.stockage.enregistrer_configuration(self.zone.text(), self.blanchis.text())
             self.charger()
-            self.message(0, t("Zone fantôme enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>."), riche=True)
+            self.message(0, lambda: t("Zone fantôme enregistrée. Vous pouvez configurer vos sites à analyser dans l'onglet <b>Sites</b>."), riche=True)
         except Exception as erreur:
             self.message(0, str(erreur), True)
 
@@ -1270,7 +1360,7 @@ class Fenetre(QMainWindow):
                                                        self.type_outil.valeur(), self.version_site.valeur(),
                                                        formule=self.formule_site.valeur())
             self.charger(identifiant)
-            self.message(1, t("Site enregistré. Il est disponible dans l'onglet <b>Scan</b>."), riche=True)
+            self.message(1, lambda: t("Site enregistré. Il est disponible dans l'onglet <b>Scan</b>."), riche=True)
         except Exception as erreur:
             self.message(1, str(erreur), True)
 
@@ -1279,7 +1369,7 @@ class Fenetre(QMainWindow):
             return
         identifiant = self.site_execution.currentData()
         if identifiant is None:
-            self.message(2, t('Sélectionnez un site enregistré.'), True)
+            self.message(2, lambda: t('Sélectionnez un site enregistré.'), True)
             return
         try:
             if lot_en_attente(identifiant, self.stockage.base):
@@ -1293,10 +1383,9 @@ class Fenetre(QMainWindow):
             self.decodeur.reset()
             self.sortie.clear()
             from modules import sp_scan
-            self.resultats.setText(t('Répertoire des résultats : {chemin}', chemin=chemin_affiche(sp_scan.cheminAnalyse)))
-            self.resultats.setToolTip(str(sp_scan.cheminAnalyse))
-            self.emplacement.setText(t('Journal complet : {chemin}', chemin=chemin_affiche(self.journal)))
-            self.emplacement.setToolTip(str(self.journal))
+            resultats, journal = str(sp_scan.cheminAnalyse), str(self.journal)
+            self.suivre('resultats', lambda: t('Répertoire des résultats : {chemin}', chemin=chemin_affiche(resultats)), resultats)
+            self.suivre('emplacement', lambda: t('Journal complet : {chemin}', chemin=chemin_affiche(journal)), journal)
             arguments = ['--executer-scan', str(identifiant), '--journal', str(self.journal)]
             if not getattr(sys, 'frozen', False):
                 arguments = ['-B', '-u', str(Path(__file__).parent / 'lanceur.py'), *arguments]
@@ -1310,8 +1399,8 @@ class Fenetre(QMainWindow):
             self.gestion.afficher(vide)
             self.rapport.afficher(vide)
             self.nettoyages.gestion.afficher(vide)
-            self.etat.setText(t('Scan en cours : {site}', site=configuration.site))
-            self.message(2, t('Le scan démarre pour <b>{site}</b>.', site=escape(configuration.site)), riche=True)
+            self.suivre('etat', lambda: t('Scan en cours : {site}', site=configuration.site))
+            self.message(2, lambda: t('Le scan démarre pour <b>{site}</b>.', site=escape(configuration.site)), riche=True)
             self.actualiser_actions()
             self.minuterie.start()
             self.processus.start()
@@ -1338,13 +1427,14 @@ class Fenetre(QMainWindow):
                 if suivre:
                     self.sortie.verticalScrollBar().setValue(self.sortie.verticalScrollBar().maximum())
         except OSError as erreur:
-            self.emplacement.setText(t('Lecture du journal impossible : {erreur}', erreur=erreur))
+            detail = str(erreur)
+            self.suivre('emplacement', lambda: t('Lecture du journal impossible : {erreur}', erreur=detail))
 
     def erreur_processus(self, erreur):
         if erreur == QProcess.ProcessError.FailedToStart:
             detail = self.processus.errorString()
             self.fin_scan(-1, QProcess.ExitStatus.CrashExit)
-            self.message(2, t('Impossible de démarrer le scan : {erreur}', erreur=detail), True)
+            self.message(2, lambda: t('Impossible de démarrer le scan : {erreur}', erreur=detail), True)
 
     def fin_scan(self, code, statut):
         self.minuterie.stop()
@@ -1354,9 +1444,9 @@ class Fenetre(QMainWindow):
         if processus is not None:
             processus.deleteLater()
         reussi = code == 0 and statut == QProcess.ExitStatus.NormalExit
-        self.etat.setText(t('Scan terminé.') if reussi else
-                          t('Scan interrompu ou en erreur (code {code}).', code=code))
-        self.message(2, t("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.") if reussi
+        self.suivre('etat', lambda: t('Scan terminé.') if reussi else
+                    t('Scan interrompu ou en erreur (code {code}).', code=code))
+        self.message(2, lambda: t("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.") if reussi
                      else t('Le scan n’a pas terminé correctement. Consultez les messages et le journal.'),
                      not reussi, riche=reussi)
         self.actualiser_actions()

@@ -1,5 +1,5 @@
 """Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal, QRectF
+from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
@@ -296,6 +296,28 @@ class TableauPagine(QFrame):
         self.etat.style().unpolish(self.etat)
         self.etat.style().polish(self.etat)
         self.actualiser()
+
+    def relever(self):
+        """Tri, page, cases et lignes surlignées, à rétablir dans un tableau identique."""
+        modele = self.modele
+        debut = modele.page * modele.taille_page
+        surlignees = {tuple(modele.lignes[debut + index.row()]) for index in self.vue.selectionModel().selectedRows()}
+        return dict(taille=modele.taille_page, tri=(modele.colonne_tri, modele.ordre_tri), page=modele.page,
+                    coches=set(modele.coches), surlignees=surlignees)
+
+    def retablir(self, releve):
+        modele = self.modele
+        self.taille_page.setCurrentIndex(self.taille_page.findData(releve['taille']))
+        # Les cases d'abord : le tri peut porter sur elles.
+        modele.coches = releve['coches'] & {tuple(ligne) for ligne in modele.originales}
+        self.vue.horizontalHeader().setSortIndicator(*releve['tri'])
+        modele.sort(*releve['tri'])
+        modele.aller(releve['page'])
+        debut = modele.page * modele.taille_page
+        for rang in range(modele.rowCount()):
+            if tuple(modele.lignes[debut + rang]) in releve['surlignees']:
+                self.vue.selectionModel().select(modele.index(rang, 0), QItemSelectionModel.SelectionFlag.Select
+                                                 | QItemSelectionModel.SelectionFlag.Rows)
 
     def actualiser(self):
         modele = self.modele

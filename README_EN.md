@@ -44,7 +44,7 @@ The screenshots in this guide show the main edition of GhostRider with a demo si
 
 ## Language
 
-GhostRider starts in French. To switch to English, choose **English** in the list at the bottom of the menu, then restart GhostRider.
+GhostRider starts in French. To switch to English, choose **English** in the list at the bottom of the menu. The change applies immediately. The list is unavailable while a scan or a copy to the whitelist folder is in progress.
 
 Some items stay in French in both languages: the reports, the scan log, error messages from the scan engine, and the names of the files and folders GhostRider creates.
 
