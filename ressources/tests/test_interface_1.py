@@ -466,9 +466,10 @@ def reperer_ecrans_et_pycharm():
         if not user32.GetWindowRect(fenetre, ctypes.byref(rect)):
             erreurs.append("Impossible de localiser une fenêtre PyCharm.")
             return False
-        pycharm.append(dict(rectangle=rectangle(rect),
+        minimise = bool(user32.IsIconic(fenetre))
+        pycharm.append(dict(handle=fenetre, rectangle=rectangle(rect), minimise=minimise,
                             ecran_minimise=user32.MonitorFromWindow(fenetre, 2)
-                            if user32.IsIconic(fenetre) or user32.IsZoomed(fenetre) else None))
+                            if minimise or user32.IsZoomed(fenetre) else None))
         return True
 
     if not user32.EnumDisplayMonitors(None, None, ajouter_ecran, 0) or not ecrans:
@@ -479,7 +480,10 @@ def reperer_ecrans_et_pycharm():
 
 
 def choisir_ecran_automatisation(ecrans, pycharm, precedent=None):
-    """Écarte tous les écrans occupés, y compris par un PyCharm à cheval."""
+    """Utilise l’écran unique ou choisit un écran libre parmi plusieurs."""
+    if len(ecrans) == 1:
+        return ecrans[0]
+
     disponibles = []
     for ecran in ecrans:
         gauche, haut, droite, bas = ecran["rectangle"]
@@ -506,6 +510,37 @@ def choisir_ecran_automatisation(ecrans, pycharm, precedent=None):
         return largeur_cm * hauteur_cm, surface, deja_choisi, ecran["principal"], -gauche, -haut
 
     return max(disponibles, key=priorite)
+
+
+def reduire_pycharm(pycharm):
+    a_reduire = [fenetre["handle"] for fenetre in pycharm if not fenetre["minimise"]]
+    if not a_reduire:
+        return
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindowAsync.restype = wintypes.BOOL
+    for fonction in (user32.IsWindowVisible, user32.IsIconic):
+        fonction.argtypes = [wintypes.HWND]
+        fonction.restype = wintypes.BOOL
+
+    for handle in a_reduire:
+        if not user32.IsWindowVisible(handle) or user32.IsIconic(handle):
+            continue
+        afficher(f"Réduction de la fenêtre PyCharm (handle {handle:#x})…")
+        user32.ShowWindowAsync(handle, 6)  # SW_MINIMIZE
+        limite = time.monotonic() + 2
+        while user32.IsWindowVisible(handle) and not user32.IsIconic(handle):
+            if time.monotonic() >= limite:
+                raise RuntimeError(f"Impossible de réduire la fenêtre PyCharm (handle {handle:#x}).")
+            time.sleep(0.05)
+
+
+def preparer_ecran_automatisation(ecrans, pycharm, precedent=None):
+    ecran = choisir_ecran_automatisation(ecrans, pycharm, precedent)
+    if len(ecrans) == 1:
+        reduire_pycharm(pycharm)
+    return ecran
 
 
 def placer_fenetre_sur_ecran(fenetre, ecran):
@@ -569,10 +604,14 @@ def maximiser_ghostrider_sur_ecran(fenetre, ecran):
 
 def assurer_ecran_automatisation():
     global ECRAN_AUTOMATISATION
-    if ECRAN_AUTOMATISATION is None or APPLICATION_AUTOMATISATION is None:
+    if ECRAN_AUTOMATISATION is None:
         return
     ecrans, pycharm = reperer_ecrans_et_pycharm()
-    ECRAN_AUTOMATISATION = choisir_ecran_automatisation(ecrans, pycharm, ECRAN_AUTOMATISATION)
+    if APPLICATION_AUTOMATISATION is None and len(ecrans) != 1:
+        return
+    ECRAN_AUTOMATISATION = preparer_ecran_automatisation(ecrans, pycharm, ECRAN_AUTOMATISATION)
+    if APPLICATION_AUTOMATISATION is None:
+        return
     for fenetre in APPLICATION_AUTOMATISATION.windows():
         if fenetre.is_visible():
             if fenetre.handle == HANDLE_PRINCIPAL_FILEZILLA:
@@ -776,13 +815,56 @@ def surveiller_transfert(application, fenetre, initial, nombre_fichiers):
     raise RuntimeError("Fin de transfert non confirmée dans le délai de surveillance. FileZilla reste ouvert.")
 
 
+def lire_repertoire_distant(champ_distant):
+    # FileZilla sélectionne le chemin dans la liste déroulante après le chargement du répertoire.
+    affiche = champ_distant.window_text()
+    combo = champ_distant.parent()
+    index = combo.selected_index()
+    chemins = combo.item_texts() if index >= 0 else []
+    confirme = chemins[index] if 0 <= index < len(chemins) else None
+    return affiche, confirme
+
+
+def repertoire_distant_confirme(affiche, confirme):
+    chemins = ("/sites", "/sites/")
+    return REPERTOIRE_DISTANT == "/sites" and affiche in chemins and confirme in chemins
+
+
+def ouvrir_repertoire_distant(fenetre, champ_distant):
+    if REPERTOIRE_DISTANT != "/sites" or SITE not in fenetre.window_text():
+        raise ValueError("Ouverture distante refusée : la cible autorisée est /sites sur Master Géomatique.")
+
+    def ouverture_confirmee():
+        if SITE not in fenetre.window_text():
+            raise ValueError("Ouverture distante interrompue : le site Master Géomatique n'est plus identifié.")
+        return fenetre.is_enabled() and repertoire_distant_confirme(*lire_repertoire_distant(champ_distant))
+
+    for tentative in range(2):
+        if ouverture_confirmee():
+            break
+        if fenetre.is_enabled() and champ_distant.is_enabled():
+            champ_distant.set_focus()
+            champ_distant.set_edit_text(REPERTOIRE_DISTANT)
+            champ_distant.type_keys("{ENTER}")
+        try:
+            attendre_etat("Ouverture du répertoire distant /sites", ouverture_confirmee, 15)
+            break
+        except TimeoutError as erreur:
+            if tentative == 1:
+                affiche, confirme = lire_repertoire_distant(champ_distant)
+                raise TimeoutError(f"FileZilla n’a pas confirmé l’ouverture de /sites après 30 secondes "
+                                   f"(champ affiché {affiche!r}, chemin sélectionné {confirme!r}).") from erreur
+            afficher("Ouverture de /sites en attente. Nouvelle tentative…", "yellow")
+    afficher("Répertoire distant /sites ouvert.", "green")
+
+
 def verifier_cible_suppression(fenetre, champ_distant, liste_distante):
     """Refuse une suppression si le site, le chemin ou la sélection diffère."""
     if SITE not in fenetre.window_text():
         raise ValueError("Suppression refusée : le site Master Géomatique n'est pas identifié.")
-    if champ_distant.window_text() != "/sites":
-        raise ValueError("Suppression refusée : le répertoire distant n'est pas /sites.")
-    if REPERTOIRE_DISTANT != "/sites" or REPERTOIRE_A_SELECTIONNER != "_Site de test":
+    if not repertoire_distant_confirme(*lire_repertoire_distant(champ_distant)):
+        raise ValueError("Suppression refusée : l’ouverture du répertoire distant /sites n’est plus confirmée.")
+    if REPERTOIRE_A_SELECTIONNER != "_Site de test":
         raise ValueError("Suppression refusée : la cible autorisée est /sites/_Site de test.")
     if liste_distante.get_selected_count() != 1:
         raise ValueError("Suppression refusée : un seul dossier doit être sélectionné.")
@@ -823,7 +905,8 @@ def attendre_suppression_distante(fenetre, champ_distant):
     while True:
         assurer_ecran_automatisation()
         if fenetre.is_enabled():
-            if SITE not in fenetre.window_text() or champ_distant.window_text() != "/sites":
+            if (SITE not in fenetre.window_text()
+                    or not repertoire_distant_confirme(*lire_repertoire_distant(champ_distant))):
                 raise ValueError("Attente interrompue : le site ou le répertoire distant a changé.")
             liste = trouver_liste_repertoire(fenetre, champ_distant, "distant")
             present = any(liste.get_item(index).text() == "_Site de test"
@@ -885,6 +968,8 @@ def selectionner_repertoire(fenetre, champ, cote, repertoire_parent, nom=None):
 
 
 def selectionner_repertoire_distant(fenetre, champ_distant):
+    if not repertoire_distant_confirme(*lire_repertoire_distant(champ_distant)):
+        raise ValueError("Lecture du dossier distant refusée : l’ouverture de /sites n’est plus confirmée.")
     return selectionner_repertoire(fenetre, champ_distant, "distant", REPERTOIRE_DISTANT)
 
 
@@ -947,8 +1032,10 @@ def verifier_cible_envoi(fenetre, champ_local, champ_distant, liste_locale):
     """Vérifie la source sélectionnée et la destination avant l'envoi."""
     if SITE not in fenetre.window_text():
         raise ValueError("Envoi refusé : le site Master Géomatique n'est pas identifié.")
-    if REPERTOIRE_DISTANT != "/sites" or champ_distant.window_text() != "/sites":
-        raise ValueError("Envoi refusé : la destination distante doit être /sites.")
+    affiche, confirme = lire_repertoire_distant(champ_distant)
+    if not repertoire_distant_confirme(affiche, confirme):
+        raise ValueError(f"Envoi refusé : le répertoire distant /sites n’est plus confirmé "
+                         f"(champ affiché {affiche!r}, chemin sélectionné {confirme!r}).")
     if REPERTOIRE_A_SELECTIONNER != "_Site de test":
         raise ValueError("Envoi refusé : la source autorisée est le dossier _Site de test.")
     if Path(champ_local.window_text()) != REPERTOIRE_LOCAL:
@@ -969,8 +1056,8 @@ def verifier_cible_envoi(fenetre, champ_local, champ_distant, liste_locale):
 def envoyer_repertoire_local(fenetre, champ_local, champ_distant, liste_locale):
     pause()
     afficher("Vérification du dossier local sélectionné et de la destination /sites…")
-    verifier_cible_envoi(fenetre, champ_local, champ_distant, liste_locale)
     liste_locale.set_focus()
+    verifier_cible_envoi(fenetre, champ_local, champ_distant, liste_locale)
     afficher(
         f"Envoi de {REPERTOIRE_LOCAL / REPERTOIRE_A_SELECTIONNER}\n"
         f"vers {SITE} : /sites/_Site de test…"
@@ -1135,6 +1222,7 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     numero = lot[0]
 
     attente_ssh(script)
+    assurer_ecran_automatisation()
     fenetre.set_focus()
     libelle = "Confirmer le nettoyage SSH"
     dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia, libelle)
@@ -1196,7 +1284,7 @@ def main():
         taille = ecran["taille_cm"]
         mesure = f"{taille[0]} × {taille[1]} cm" if taille else "dimensions physiques inconnues"
         afficher(f"Écran {ecran['nom']} : {mesure}")
-    ECRAN_AUTOMATISATION = choisir_ecran_automatisation(ecrans, pycharm)
+    ECRAN_AUTOMATISATION = preparer_ecran_automatisation(ecrans, pycharm)
     afficher(f"Écran réservé aux manipulations FileZilla : {ECRAN_AUTOMATISATION['nom']}", "green")
 
     afficher("Lancement de FileZilla avec la connexion Master Géomatique…")
@@ -1229,9 +1317,7 @@ def main():
         etape_filezilla = "Connexion et champ du site distant"
         champ_distant.wait("visible enabled", timeout=60)
         afficher(f"Ouverture du répertoire distant : {REPERTOIRE_DISTANT}")
-        champ_distant.set_edit_text(REPERTOIRE_DISTANT)
-        champ_distant.type_keys("{ENTER}")
-        pause()
+        ouvrir_repertoire_distant(fenetre, champ_distant)
         liste_distante = selectionner_repertoire_distant(fenetre, champ_distant)
 
         pause()
@@ -1271,6 +1357,7 @@ def main():
                            "Vérifiez les éventuels dialogues de cette fenêtre.") from erreur
 
     APPLICATION_AUTOMATISATION = None
+    assurer_ecran_automatisation()
     explorateur = ouvrir_zone_dans_explorateur(ECRAN_AUTOMATISATION)
     pause()
     if not EXECUTABLE_GHOSTRIDER.is_file():
@@ -1375,6 +1462,7 @@ def main():
                                                application_ghostrider, "Envoyer au blanchiment")
     pause()
     verifier_selection_blanchiment(tableau, lignes_fichiers)
+    afficher("Confirmation de l’envoi des trois fichiers…")
     cliquer_controle_interface(confirmation, "Envoyer au blanchiment")
     attendre_fin_blanchiment(fenetre_ghostrider)
     pause()
