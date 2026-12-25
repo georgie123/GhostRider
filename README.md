@@ -2,14 +2,17 @@
 
 GhostRider permet d'organiser le nettoyage, la surveillance et la protection de sites web.
 
-Il fonctionne à partir de copies locales de vos sites web, en produisant si besoin des commandes de nettoyage à exécuter manuellement sur vos serveurs distants.
+Il fonctionne à partir de copies locales de vos sites web, en produisant des commandes de nettoyage et de protection à vérifier puis exécuter manuellement sur vos serveurs distants.
 Aucune action automatique sur vos sites ou hébergements n'aura lieu.
 
-GhostRider est totalement gratuit, open-source et sans licence actuellement. 
+GhostRider est totalement gratuit et open-source, distribué sous [licence GPL v3](LICENSE). 
 Aucun abonnement à d'autres services tiers n'est proposé.
 Une fois les copies locales de sites récupérées, le GhostRider peut fonctionner sans internet pour les analyser.
 
 GhostRider ne remplace pas un anti-virus, il intervient <i>après</i> un piratage ou suspicion de piratage.
+GhostRider ne remplace pas une IA, mais il va organiser l'analyse et économiser des tokens.
+
+Un tri progressif des fichiers suspects/infectés/blanchis permettra de remonter les failles et origines des attaques, et GhostRider proposera une correction.
 
 ## Sommaire
 
@@ -24,6 +27,7 @@ GhostRider ne remplace pas un anti-virus, il intervient <i>après</i> un piratag
 - [Retrouver les rapports et les paramètres](#retrouver-les-rapports-et-les-paramètres)
 - [Code source et précautions](#Code-source-et-précautions)
 - [Road map](#Road-map)
+- [Licence](#licence)
 
 ## Démarrer
 
@@ -134,3 +138,9 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 - Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
 - Produire un script SSH de protection des répertoires et fichiers.
 - Produire un script d'analyse BDD selon le type d'outil analysé.
+
+## Licence
+
+Copyright (C) 2026 georgie123
+
+GhostRider est distribué sous [licence GNU GPL v3](LICENSE), sans aucune garantie.
