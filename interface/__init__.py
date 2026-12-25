@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 
-VERSION = '1.5'
+VERSION = '1.6'
 VERSION_WINDOWS = tuple(map(int, VERSION.split('.'))) + (0, 0)
 PAGES_COMMUNES = ('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages')
 PROFILS = {
