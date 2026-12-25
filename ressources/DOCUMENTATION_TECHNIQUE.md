@@ -559,22 +559,18 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**25 décembre 2026 — interface en français et en anglais, sources de `dev` uniquement.**
-
-- Fichiers : `interface/langues.py` et `interface/ressources/langues/en.json` (nouveaux), les modules de `interface/` qui affichent des textes, `modules/sp_scan.py` pour les textes facultativement traduits du script de nettoyage. Fonctionnement décrit dans [Langues de l’interface](#langues-de-linterface).
-- Effet attendu : une liste « Français / English » en bas du menu. En français, les autres textes et le script SSH sont inchangés. L’espace sous le nom de l’application se réduit lorsque la fenêtre est à sa hauteur minimale.
-- Validations : textes d’un parcours complet et scripts, avec ou sans interface, comparés à la version précédente ; couverture des traductions ; script anglais exécuté dans Git Bash sur un dossier temporaire ; lot créé en français, confirmé en anglais, puis restauré en français ; sept pages contrôlées à 820 × 600. La suite de 303 tests en profil `dev` ne compte que 11 erreurs, présentes avant ces travaux et dues aux configurations autonomes absentes de `GhostRider-Dev`.
-- À vérifier à la fabrication : présence de `en.json` et des fichiers `qtbase_fr.qm` et `qtbase_en.qm` dans l’exécutable.
-
-**25 décembre 2026 — passage de `dev` en version 1.6.**
-
-- Fichier : `interface/__init__.py`, constante `VERSION`.
-- Effet attendu : « Version 1.6 » dans le menu de GhostRider-Dev et 1.6.0.0 dans les propriétés Windows de l’exécutable.
-- Validations : valeur et métadonnées lues depuis les sources ; tests d’interface qui contrôlent la version affichée.
-
-Les exécutables 1.5 déjà fabriqués ne contiennent pas ces modifications.
+Aucune modification n'est en attente pour `GhostRider-Dev.exe`. `GhostRider.exe` reste en version 1.5 : les changements de la version 1.6 y seront intégrés après la validation du test de `dev` et sa fusion avec `master`.
 
 ### Historique des recettes livrées
+
+**25 décembre 2026 — GhostRider-Dev 1.6 fabriqué, interface en français et en anglais.** `GhostRider-Dev.exe` provient des sources de `dev` enregistrées avec cette entrée : commit `18c24bf`, puis « Phantom zone » comme traduction anglaise de « Zone fantôme ». Il reste à tester par l'utilisateur avant la fusion avec `master`.
+
+- Langues : `interface/langues.py` et `interface/ressources/langues/en.json` (nouveaux), modules de `interface/` qui affichent des textes et `modules/sp_scan.py` pour les textes facultativement traduits du script de nettoyage. Une liste « Français / English » figure en bas du menu ; en français, les autres textes et le script SSH sont inchangés. L’espace sous le nom de l’application se réduit lorsque la fenêtre est à sa hauteur minimale. Fonctionnement décrit dans [Langues de l’interface](#langues-de-linterface).
+- Version : constante `VERSION` de `interface/__init__.py`, affichée dans le menu et reprise dans les propriétés Windows, 1.6.0.0.
+- Validations des sources : textes d’un parcours complet et scripts français comparés à la version précédente ; script anglais exécuté dans Git Bash sur un dossier temporaire ; lot créé en français, confirmé en anglais, puis restauré en français ; sept pages contrôlées à 820 × 600.
+- Validations de l’exécutable : profil, version, 302 textes anglais et traductions Qt française et anglaise embarqués ; 17 tests des langues et de la quarantaine avec les modules extraits de l’exécutable ; exécutable déplacé seul pour le scan, les exports, le blanchiment, la création d’une base absente et la conservation d’une base existante ; menu, version et fermeture contrôlés dans la fenêtre Windows en français et en anglais.
+- Limites : aucun script SSH n’a été exécuté sur un serveur réel.
+- SHA-256 de GhostRider-Dev.exe · 914b66378bfd1f600999085783e35ad10a87ee1dbacaf47f4277d31652aa07e6.
 
 **25 décembre 2026 — publication stable de GhostRider 1.5.** La [release `v1.5`](https://github.com/georgie123/GhostRider/releases/tag/v1.5) a été publiée à 13 h 56 UTC avec le label Latest. Le tag pointe sur `7ed6c65`, commit commun à `master` et `dev` après la fusion. Le téléchargement anonyme fournit `GhostRider.exe` en version Windows `1.5.0.0`, avec le SHA-256 `d192d77fd4495797583f5799c2da59396d18cf95ee78a3e1e4579259f5f27c15`, identique au candidat de la recette locale. Le binaire téléchargé a démarré hors écran et créé sa base SQLite dans un répertoire isolé. Les deux archives publiques correspondent à l’arbre du commit de livraison. L’édition de développement reste distribuée localement.
 

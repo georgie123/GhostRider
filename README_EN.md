@@ -20,7 +20,7 @@ Sorting suspicious, infected and whitelisted files step by step helps you trace 
 
 - [Getting started](#getting-started)
 - [Language](#language)
-- [Ghost zone](#ghost-zone)
+- [Phantom zone](#phantom-zone)
 - [Sites](#sites)
 - [Scan](#scan)
 - [Diagnostics](#diagnostics)
@@ -48,23 +48,23 @@ GhostRider starts in French. To switch to English, choose **English** in the lis
 
 Some items stay in French in both languages: the reports, the scan log, error messages from the scan engine, and the names of the files and folders GhostRider creates.
 
-## Ghost zone
+## Phantom zone
 
-Choose a *ghost zone*: a dedicated working folder that will hold the copies of the sites to scan, kept outside any cloud sync service and excluded from your antivirus.
+Choose a *phantom zone*: a dedicated working folder that will hold the copies of the sites to scan, kept outside any cloud sync service and excluded from your antivirus.
 
 Choose the **Whitelist folder** inside this zone, for example `_Whitelisted files`. It is shared by all sites, and the interface never empties it. The folders you select must already exist.
 
 <p align="center">
-  <a href="ressources/images/en/ghost-zone.png"><img src="ressources/images/en/ghost-zone.png" alt="Ghost zone page with the working folder and the whitelist folder" width="800"></a>
+  <a href="ressources/images/en/phantom-zone.png"><img src="ressources/images/en/phantom-zone.png" alt="Phantom zone page with the working folder and the whitelist folder" width="800"></a>
 </p>
 
 ## Sites
 
-Click **Add a site**, fill in **Site name (customizable)** and choose its local copy in the ghost zone, for example `_Test site`. These are the only two required fields, shown on the same row.
+Click **Add a site**, fill in **Site name (customizable)** and choose its local copy in the phantom zone, for example `_Test site`. These are the only two required fields, shown on the same row.
 
 Under **Details**, you can also fill in **Tool** and **Version** on the left, then **Host**, **Plan** and **SSH access** (Yes or No) on the right. Choose the tool before its version, and the host before its plan. Type in a list to filter its entries. These fields are optional and describe the site: the interface always runs the ScanPur scan, and setting **SSH access** to **No** does not prevent commands from being generated. Click **Save settings**.
 
-All sites use the shared folders of the *ghost zone*.
+All sites use the shared folders of the *phantom zone*.
 
 <p align="center">
   <a href="ressources/images/en/sites.png"><img src="ressources/images/en/sites.png" alt="Sites page with the folder and details of the test site" width="800"></a>
@@ -121,7 +121,7 @@ The **Local quarantine** list shows the files that were moved. Select a row and 
 
 ## Finding reports and settings
 
-Reports are saved in the ghost zone, in a subfolder of `site folder name - Diagnostics`. The cache stays directly in that diagnostics folder. Any results already at its root are left in place.
+Reports are saved in the phantom zone, in a subfolder of `site folder name - Diagnostics`. The cache stays directly in that diagnostics folder. Any results already at its root are left in place.
 
 The main files keep their French names:
 
