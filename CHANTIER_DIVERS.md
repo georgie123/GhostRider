@@ -7,6 +7,7 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
 - [Corrections à faire](#corrections-à-faire)
   - [« ? » seul à la ligne dans le dialogue de restauration](#---seul-à-la-ligne-dans-le-dialogue-de-restauration)
   - [Encart « Grands principes » et bouton grisé dans Analyse BDD](#encart--grands-principes--et-bouton-grisé-dans-analyse-bdd)
+  - [Renommer Scan et Analyse BDD, et déplacer Analyse BDD](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd)
 - [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
 - [Règles de travail](#règles-de-travail)
 
@@ -36,7 +37,8 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 - [ ] À faire. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
 
-**Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev.
+**Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev. Elle sera
+[renommée « Scan BDD »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
 
 **Constat :** la page Protection (en test) comporte l’encart avertissement « Grands principes » et un bouton grisé,
 « Produire le fichier de protection ». La page Analyse BDD (en test), elle aussi en préparation, n’a ni l’un ni l’autre.
@@ -61,6 +63,52 @@ Le titre du bloc, la liste des sites et la page Protection ne changent pas.
 - `ressources/DOCUMENTATION_TECHNIQUE.md` et les consignes locales, qui décrivent une page sans bouton.
 
 **Contrôles :** tests internes, puis comparaison des deux pages en français et en anglais.
+
+### Renommer Scan et Analyse BDD, et déplacer Analyse BDD
+
+- [ ] À faire. Demandé le 26 décembre 2026.
+
+**Où :** menu et titres des pages. « Scan » est commun à GhostRider et à GhostRider-Dev : son nouveau nom apparaîtra
+dans les deux. Analyse BDD existe uniquement dans GhostRider-Dev.
+
+**Changements demandés :**
+
+- « Scan » devient « Scan fichiers » ;
+- « Analyse BDD (en test) » devient « Scan BDD », sans la mention « (en test) » ;
+- Scan BDD passe juste sous Scan fichiers.
+
+| Position | Menu actuel de GhostRider-Dev | Menu prévu |
+| --- | --- | --- |
+| 1 | Zone fantôme | Zone fantôme |
+| 2 | Sites | Sites |
+| 3 | Scan | **Scan fichiers** |
+| 4 | Diagnostics | **Scan BDD** |
+| 5 | Nettoyages | Diagnostics |
+| 6 | Protection (en test) | Nettoyages |
+| 7 | Analyse BDD (en test) | Protection (en test) |
+
+Le menu de GhostRider garde ses cinq pages, dans le même ordre.
+
+**Point d’attention :** `interface/fenetre.py` désigne les pages par leur numéro, par exemple `afficher(3)` pour
+Diagnostics et `message(4, …)` pour Nettoyages. Avec Scan BDD en quatrième position, ces numéros seraient décalés dans
+GhostRider-Dev, mais pas dans GhostRider. Désigner les pages par un nom plutôt que par un numéro, sinon des messages et
+des changements de page iraient au mauvais endroit.
+
+**À modifier :**
+
+- `interface/__init__.py` : noms et ordre du menu ;
+- `interface/fenetre.py` : titres, ordre de création des pages, numéros de pages, nom de la liste « Site de l’analyse
+  BDD » pour les lecteurs d’écran, et textes qui citent l’onglet **Scan** (accueil et confirmation d’un site
+  enregistré) ;
+- `interface/ressources/langues/en.json` : ces mêmes textes. Traductions proposées, à valider : « File scan » et
+  « DB scan » ;
+- `ressources/tests/test_interface_1.py`, qui ouvre la page par son nom « Scan », et les tests internes qui vérifient
+  le menu ou utilisent les numéros de pages ;
+- `ressources/DOCUMENTATION_TECHNIQUE.md`, `ressources/tests/FABRICATION_VIDEO.md` et les consignes locales ;
+- `README.md`, par l’auteur, puis `README_EN.md` : titre « Scan », sommaire et capture de la page.
+
+**Contrôles :** tests internes pour les deux éditions, puis essai du menu, des messages et des passages d’une page à
+l’autre, en français et en anglais.
 
 ## Points laissés à l’auteur sur les README
 
