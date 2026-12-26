@@ -1,0 +1,129 @@
+# Chantier divers gestion interne
+
+**État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé. Le tri attend l’accord de l’auteur.**
+
+Ce chantier porte sur le répertoire local des tests internes et des outils de travail. Il n’est pas suivi par Git et ne
+fait pas partie du programme.
+
+## Sommaire
+
+- [Questions posées](#questions-posées)
+- [Constat](#constat)
+  - [Ce qui est nécessaire](#ce-qui-est-nécessaire)
+  - [Ce qui est inutile](#ce-qui-est-inutile)
+  - [Deux copies qui divergent](#deux-copies-qui-divergent)
+  - [Aucune sauvegarde](#aucune-sauvegarde)
+- [Organisation proposée](#organisation-proposée)
+- [Points à trancher](#points-à-trancher)
+- [Tâches](#tâches)
+- [Contrôles](#contrôles)
+
+## Questions posées
+
+| Question | Réponse courte |
+| --- | --- |
+| Ce répertoire est-il nécessaire ? | Oui, mais pour une petite partie seulement : tests internes et quelques outils |
+| Est-il bien organisé pour les outils qui s’en servent ? | Utilisable, mais à simplifier : tout est au même niveau, sans mode d’emploi |
+| Reste-t-il des choses inutiles ? | Oui, presque tout le volume : environ 1,2 Go |
+
+## Constat
+
+| Répertoire de travail | Taille | Fichiers |
+| --- | --- | --- |
+| `GhostRider` | environ 1,2 Go | près de 20 000 |
+| `GhostRider-Dev` | 7,4 Mo | 190 |
+
+Le programme et sa fabrication n’en dépendent pas : aucun fichier suivi par Git n’y fait référence.
+
+### Ce qui est nécessaire
+
+- **Les tests internes**, lancés avant chaque fabrication : 30 fichiers dans `GhostRider-Dev`, et 4 autres présents
+  seulement dans `GhostRider`.
+- **Les références comparées par ces tests** : trois anciens scans, les analyseurs BDD d’avant leur chantier et un relevé
+  du script de nettoyage. Leurs noms font penser à de vieilles sauvegardes, mais les supprimer casserait des tests.
+- **Les outils du cycle de publication** : séparation des branches, fabrication de l’édition de développement,
+  contrôle des exécutables, captures des README, relevé des textes à traduire et ouverture de l’interface sur un autre
+  écran.
+- **Le journal de référence de la suite stable** : la fabrication s’en sert pour distinguer les erreurs déjà connues des
+  nouvelles.
+- **Le suivi des incidents du test complet**, utile pour comprendre les corrections du scénario.
+
+L’ensemble représente quelques mégaoctets.
+
+### Ce qui est inutile
+
+| Contenu | Taille approximative | Remarque |
+| --- | --- | --- |
+| Contrôles de la version 1.5 | 586 Mo | Dont quatre anciens exécutables GhostRider, soit 290 Mo |
+| Copies ayant servi à une comparaison en octobre | 231 Mo | Comparaison terminée |
+| Recette de l’harmonisation des nettoyages | 181 Mo | Chantier livré |
+| Recettes d’exécutables des anciennes versions | 90 Mo | Refaites à chaque fabrication |
+| Captures des anciennes recettes | 40 Mo | Certaines sont recréées par les tests |
+| Bibliothèques Python copiées | 29 Mo | Aucun outil actuel ne les utilise |
+| Journaux, scripts à usage unique et dossiers temporaires | quelques Mo | Plus de 100 fichiers d’anciennes recettes |
+
+Dans `GhostRider-Dev`, les quatre recettes d’exécutables de la 1.6 et les journaux de la version multilingue sont aussi
+à supprimer.
+
+### Deux copies qui divergent
+
+Chaque répertoire de travail a sa propre copie des tests, modifiée séparément. Sur les 27 fichiers communs, 18 sont
+différents :
+
+- 14 sont plus récents dans `GhostRider-Dev` ;
+- 4, qui portent sur le test complet, sont plus récents dans `GhostRider`.
+
+Avec les 4 fichiers présents seulement dans `GhostRider`, soit 24 tests, **aucune des deux copies ne lance tous les tests
+à jour**. C’est le point le plus important à corriger.
+
+### Aucune sauvegarde
+
+Ce répertoire n’est ni suivi par Git ni publié. Une suppression par erreur ou une panne du disque ferait perdre tous les
+tests internes.
+
+## Organisation proposée
+
+Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement. Ne plus en avoir dans `GhostRider`.
+
+| Sous-répertoire | Contenu | Durée de vie |
+| --- | --- | --- |
+| `tests` | Tests internes | Permanent |
+| `references` | Fichiers comparés par les tests | Permanent |
+| `outils` | Outils réutilisables, sans date dans leur nom | Permanent |
+| `notes` | Suivi des incidents et anciens chantiers à garder | Permanent |
+| `temporaire` | Captures, journaux, recettes d’exécutables, essais | Vidé après chaque publication |
+
+- Donner au répertoire un nom neutre, qui ne dépend d’aucun outil particulier, et supprimer le niveau intermédiaire.
+- Ajouter un mode d’emploi court : rôle de chaque sous-répertoire, liste des outils, commande des tests.
+- Faire écrire les captures et les journaux des tests dans `temporaire`.
+- Ne plus y copier d’exécutable : l’historique Git et les publications suffisent.
+
+## Points à trancher
+
+- [ ] **Sauvegarde.** Proposition : un dépôt Git privé, séparé, sans `temporaire`. Autre possibilité : une simple archive
+  copiée ailleurs après chaque publication.
+- [ ] **Anciens chantiers.** Une vingtaine de chantiers d’avant la 1.5 sont gardés localement. Proposition : les garder
+  dans `notes`, car ils sont très légers.
+- [ ] **Essais de logo et de bannière.** Moins de 2 Mo. Proposition : les déplacer hors de ce répertoire, s’ils servent
+  encore.
+- [ ] **Contrôles de la version 1.5.** Proposition : garder seulement le bilan écrit, dans `notes`.
+
+## Tâches
+
+À commencer une fois le chantier Scan BDD enregistré sur `dev`, car il modifie aussi des tests internes.
+
+- [ ] Faire trancher les points ci-dessus par l’auteur.
+- [ ] Faire une archive des éléments à garder avant toute modification.
+- [ ] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
+  chaque différence.
+- [ ] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins.
+- [ ] Mettre à jour les consignes locales : emplacements, commande des tests, règle de nettoyage après publication.
+- [ ] Présenter à l’auteur la liste exacte des suppressions, puis supprimer après son accord.
+- [ ] Supprimer la copie de `GhostRider`, après réussite des contrôles.
+
+## Contrôles
+
+- Même liste de tests avant et après le rangement, plus les 24 tests présents seulement dans `GhostRider`.
+- Tests internes réussis pour les deux éditions, sans nouvelle erreur.
+- Séparation des branches essayée sans rien pousser, puis une fabrication complète de l’édition de développement.
+- Aucun fichier du répertoire suivi par Git dans le dépôt public.
