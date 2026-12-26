@@ -288,7 +288,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 
 ### 5. Trier et contrôler les images
 
-1. Entre les deux numéros du nettoyage SSH, retirer toutes les images : la capture du terminal les remplace. Retirer ensuite les images de transition, vides ou inutiles. Les images de la préparation du test peuvent rester : `monter.py` les écarte. Conserver les originaux dans `$v\brut`.
+1. Entre les deux numéros du nettoyage SSH, retirer toutes les images : la capture du terminal les remplace. Retirer ensuite les images de transition, vides ou inutiles, et celles où FileZilla montre la racine du serveur : elles révèlent les noms des autres dossiers. Les images de la préparation du test peuvent rester : `monter.py` les écarte. Conserver les originaux dans `$v\brut`.
 
 2. Relire automatiquement les images. Seul le nombre d’images relues doit apparaître ; toute autre ligne désigne une image à corriger :
 
@@ -302,7 +302,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\planche.ps1" -Dir "$v\flou" -Out "$v\planche_1.png" -De 0 -A 11
    ```
 
-4. Ouvrir en taille réelle au moins une image de chaque page et **chaque image comportant un dialogue**. La relecture automatique peut manquer un texte à moitié recouvert, comme la fin d’un nom de domaine ou la première lettre du nom d’utilisateur au bord d’un dialogue. Elle ne lit pas non plus l’adresse IP du serveur : regarder chaque image où le journal de FileZilla affiche « Connexion à ». Regarder aussi **toutes** les images du terminal SSH.
+4. Ouvrir en taille réelle au moins une image de chaque page et **chaque image comportant un dialogue**. La relecture automatique peut manquer un texte à moitié recouvert, comme la fin d’un nom de domaine ou la première lettre du nom d’utilisateur au bord d’un dialogue. Le cas s’est présenté au-dessus du dialogue « Confirmer le nettoyage SSH » : corriger l’image avec `masquer.py`. Elle ne lit pas non plus l’adresse IP du serveur : regarder chaque image où le journal de FileZilla affiche « Connexion à ». Regarder aussi **toutes** les images du terminal SSH.
 
 5. Si un mot est oublié, compléter la liste dans `commun.ps1` et flouter de nouveau toutes les images.
 
@@ -325,6 +325,8 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
    `monter.py` indique combien d’images de préparation sont écartées et par quelle image la vidéo commence. Il signale par `ATTENTION` tout texte d’action qui n’apparaît sur aucune image : chercher alors l’image manquante avant de continuer.
 
    Pour raccourcir une longue attente, repérer sur les planches sa première et sa dernière image, puis ajouter à la commande `--accelerer 0090:0140:4`, qui la ramène à 4 secondes. Garder à vitesse normale les confirmations et le résultat de chaque étape. **Ne pas accélérer le scan de GhostRider ni un défilement.**
+
+   Contrôler dans `montage.json` les images utiles qui durent moins d’une seconde, par exemple les fichiers infectés cochés dans Nettoyages, et les allonger avec `--tenir`.
 
    Hors accélération, les images suivent le rythme réel du test, entre 0,5 et 3,5 secondes. Les dialogues durent au moins 5 secondes et les menus 2 secondes. La durée visée (`--duree`) est dépassée si ces minimums l’exigent. Le titre et la fin durent 3 secondes, les autres cartons 4 secondes.
 
@@ -368,7 +370,7 @@ Remove-Item -Recurse "$v\brut"
 
 ## Version en portrait
 
-Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mise en page et son histoire sont décrites dans [son chantier](../../CHANTIER_VIDEO_PORTRAIT.md). Elle demande les captures d’origine : la prévoir **avant** de les supprimer.
+Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mise en page et son histoire sont décrites dans [son chantier archivé](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_VIDEO_PORTRAIT.md). Elle demande les captures d’origine : la prévoir **avant** de les supprimer.
 
 1. À l’étape [Flouter](#4-flouter), ajouter ``-Grand `"$v\grand`"`` aux arguments de `flouter.ps1`. Chaque image floutée est alors gardée aussi en 2880 × 1704. Donner de même `$v\grand` en troisième argument à `terminal.py`. Une image corrigée avec `masquer.py` doit l’être aussi dans `$v\grand`, avec des coordonnées doublées.
 

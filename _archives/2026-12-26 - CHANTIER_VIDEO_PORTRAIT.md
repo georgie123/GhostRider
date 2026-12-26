@@ -1,7 +1,8 @@
 # Vidéo en portrait pour téléphones et réseaux sociaux
 
-**État au 26 décembre 2026 : vidéo en portrait livrée et validée par l’utilisateur.** Il reste à décider du sort
-de la version en paysage et des captures d’origine, puis à archiver ce chantier.
+> **Chantier clôturé le 26 décembre 2026.** La vidéo en portrait est livrée et validée. Le même tournage a donné
+> une nouvelle version en paysage, qui remplace la précédente. La méthode est décrite dans
+> [FABRICATION_VIDEO.md](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md#version-en-portrait).
 
 ## Sommaire
 
@@ -17,14 +18,14 @@ de la version en paysage et des captures d’origine, puis à archiver ce chanti
   - [2. Outils](#2-outils)
   - [3. Essai puis vidéo](#3-essai-puis-vidéo)
 - [Critères de recette](#critères-de-recette)
-- [Décisions à prendre](#décisions-à-prendre)
+- [Décisions](#décisions)
 
 ## Objectif
 
 Produire, à partir du même test filmé, une seconde vidéo en portrait, courte et lisible
 sur un téléphone, à publier sur **LinkedIn et Facebook**. La vidéo en paysage reste la
 version complète. Sa méthode est décrite dans
-[FABRICATION_VIDEO.md](ressources/tests/FABRICATION_VIDEO.md), qui reste la référence pour
+[FABRICATION_VIDEO.md](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md), qui reste la référence pour
 tout ce qui est commun : tournage, floutage, cartons et musique.
 
 La vidéo est d’abord en français. L’anglais est reporté, comme pour la version en paysage.
@@ -70,11 +71,11 @@ Mise en page validée par l’utilisateur le 26 décembre 2026, sur trois images
 - dialogue : la fenêtre seule, en entier ;
 - terminal SSH : seulement les lignes de la mise en quarantaine et du bilan, sans les chemins du compte.
 
-- Reprendre les [textes d’action](ressources/tests/FABRICATION_VIDEO.md#textes-daction) déjà
+- Reprendre les [textes d’action](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md#textes-daction) déjà
   validés. Ils sont indispensables ici : beaucoup de vidéos sont regardées sans le son.
 - Cadrer sur une largeur de 1000 à 1450 pixels environ de l’écran d’origine, selon le contenu, pour
   garder des textes lisibles. Un dialogue est toujours montré en entier.
-- Remplacer le [défilement des pages](ressources/tests/FABRICATION_VIDEO.md#défilement-des-pages)
+- Remplacer le [défilement des pages](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md#défilement-des-pages)
   par un cadrage direct sur la partie utile.
 - Garder le style des cartons : fond blanc, bleu de l’interface, fantôme géant. Les
   redessiner en hauteur, sans étirer ceux de la version en paysage.
@@ -111,7 +112,7 @@ dans l’Explorateur, ni les enregistrements de Zone fantôme et de Sites.
 
 ## Confidentialité
 
-Les [règles de confidentialité](ressources/tests/FABRICATION_VIDEO.md#règles-de-confidentialité)
+Les [règles de confidentialité](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md#règles-de-confidentialité)
 s’appliquent sans exception. Deux précautions s’ajoutent :
 
 - **Un mot illisible en paysage peut devenir lisible une fois agrandi.** Contrôler de nouveau
@@ -128,8 +129,8 @@ s’appliquent sans exception. Deux précautions s’ajoutent :
 - [x] Ajouter les textes d’action et le défilement aux outils. La vidéo en paysage validée a été
   montée avant et ne les contient pas.
 - [x] Choisir les réseaux et relever [leurs règles](#règles-de-linkedin-et-de-facebook).
-- [ ] Prendre les [décisions](#décisions-à-prendre) restantes.
-- [ ] Revérifier les règles des deux réseaux juste avant la publication.
+- [x] Prendre les [décisions](#décisions).
+- À la charge de l’utilisateur : revérifier les règles des deux réseaux juste avant la publication.
 
 ### 2. Outils
 
@@ -158,7 +159,8 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 - [x] Filmer de nouveau le test, à la demande de l’utilisateur, et garder les captures d’origine.
 - [x] Fabriquer la vidéo, contrôler les images, puis la livrer : 55 secondes, 27 Mo, validée le 26 décembre 2026.
 - [x] Reporter la méthode dans `FABRICATION_VIDEO.md`.
-- [ ] Archiver ce chantier, une fois les décisions restantes prises.
+- [x] Monter une nouvelle version en paysage avec les mêmes captures, puis remplacer la précédente après accord.
+- [x] Archiver ce chantier.
 
 ## Critères de recette
 
@@ -167,16 +169,16 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 - L’histoire se comprend sans le son.
 - Rien d’utile n’est caché par les boutons ou la légende des réseaux choisis.
 - Aucun mot sensible n’est lisible à la taille finale.
-- La vidéo en paysage est inchangée.
+- La fabrication de la vidéo en paysage est inchangée.
 
-## Décisions à prendre
+## Décisions
 
-Déjà pris le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
+Prises le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
 [mise en page](#mise-en-page) est validée. Les deux versions se terminent par les adresses
 https://github.com/georgie123/GhostRider et https://hg-map.fr/. Le texte du terminal reste
 « Met les 2 fichiers infectés en quarantaine sur le serveur », dans les deux versions. La durée, de 45 à 60 secondes, et
 l’histoire en 7 étapes sont validées avec l’essai.
 
-1. **Version en paysage.** Monter ou non une nouvelle version avec les captures du nouveau tournage : textes
-   d’action, défilement et adresses de fin. L’actuelle reste en place jusqu’à la validation de la nouvelle.
-2. **Captures d’origine.** Les supprimer après accord, une fois la première décision prise.
+1. **Version en paysage.** Remplacée le 26 décembre 2026 par une nouvelle version de 2 min 32 s, avec textes
+   d’action, défilement et adresses de fin.
+2. **Captures d’origine.** Elles ne sont supprimées qu’avec l’accord de l’utilisateur.
