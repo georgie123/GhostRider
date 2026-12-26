@@ -104,13 +104,13 @@ Le bouton produit `ScanPur - Nettoyage.ztxt` dans le dossier des résultats. Les
 
 Ouvrir le fichier et exécuter son bloc dans un terminal SSH Bash à la racine du site distant. Le bloc présente une simulation et demande de saisir **CONFIRMER** avant de déplacer les fichiers dans la quarantaine distante. GhostRider conserve le lot associé au site.
 
-Extrait du script produit pour deux fichiers, avec un chemin de site fictif. Les lignes `# […]` remplacent les parties non reproduites :
+Extrait du script produit pour deux fichiers. Les lignes `# […]` remplacent les parties non reproduites :
 
 ```bash
 # SÉLECTION NETTOYAGES SCANPUR
 # MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE
 
-CHEMIN_SITE='/home/exemple/sites/mon-site'
+CHEMIN_SITE="$PWD"
 DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
 
 ELEMENTS=(

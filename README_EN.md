@@ -113,13 +113,13 @@ The button creates `ScanPur - Nettoyage.ztxt` in the results folder. Invalid pat
 
 Open the file and run its block in a Bash terminal connected over SSH, at the root of the remote site. The block starts with a dry run, then asks you to type **CONFIRM** before it moves the files to the remote quarantine. The script uses the interface language at the time it was generated: a script generated in French asks for **CONFIRMER** instead. GhostRider keeps the cleanup batch linked to the site.
 
-Excerpt from the script generated for two files, with a fictitious site path. The `# […]` lines stand for the parts left out:
+Excerpt from the script generated for two files. The `# […]` lines stand for the parts left out:
 
 ```bash
 # SCANPUR CLEANUP SELECTION
 # QUARANTINE: NOTHING IS DELETED DIRECTLY
 
-CHEMIN_SITE='/home/example/sites/my-site'
+CHEMIN_SITE="$PWD"
 DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
 
 ELEMENTS=(
