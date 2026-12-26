@@ -1,0 +1,476 @@
+# Chantier scan BDD
+
+**État au 26 décembre 2026 : développement terminé et `GhostRider-Dev.exe` 1.6.1 fabriqué. Restent l’essai de
+l’interface et les essais sur de vraies bases.**
+
+## Sommaire
+
+- [Objectif](#objectif)
+- [Point de départ](#point-de-départ)
+  - [La page existante](#la-page-existante)
+  - [Les analyseurs du mode autonome](#les-analyseurs-du-mode-autonome)
+  - [Ce qui manque](#ce-qui-manque)
+- [Décisions prises](#décisions-prises)
+- [Informations de connexion](#informations-de-connexion)
+  - [Champs](#champs)
+  - [Nouvelle table](#nouvelle-table)
+  - [Mot de passe](#mot-de-passe)
+  - [Tester la connexion](#tester-la-connexion)
+  - [Points d’attention](#points-dattention)
+- [Durée maximale d’une requête](#durée-maximale-dune-requête)
+- [Liste des tables](#liste-des-tables)
+  - [Informations relevées](#informations-relevées)
+  - [Fichier Excel](#fichier-excel)
+  - [Affichage dans l’interface](#affichage-dans-linterface)
+- [Maquettes](#maquettes)
+  - [Page Sites](#page-sites)
+  - [Fenêtre d’une base](#fenêtre-dune-base)
+  - [Messages d’échec](#messages-déchec)
+  - [Page Scan BDD](#page-scan-bdd)
+  - [Résultats du scan](#résultats-du-scan)
+- [Règles à respecter](#règles-à-respecter)
+- [Tâches](#tâches)
+- [Remarques de l’essai](#remarques-de-lessai)
+  - [Encart séparé pour les bases de données](#encart-séparé-pour-les-bases-de-données)
+  - [Préciser « scan BDD » dans les champs à compléter](#préciser--scan-bdd--dans-les-champs-à-compléter)
+  - [Indiquer le type et la version du serveur](#indiquer-le-type-et-la-version-du-serveur)
+- [Essais sur de vraies bases](#essais-sur-de-vraies-bases)
+- [Critères de recette](#critères-de-recette)
+
+## Objectif
+
+Rendre fonctionnelle la page Scan BDD de GhostRider-Dev, avec un nouveau scan qui ne tient pas compte de l’outil du site
+et ne modifie jamais la base. Il se connecte, liste toutes les tables dans un fichier Excel et les affiche dans
+l’interface.
+
+Le chantier s’arrête là. La recherche de contenus suspects dans les tables et les corrections n’en font pas partie.
+
+## Point de départ
+
+### La page existante
+
+La page est déjà dans le menu de GhostRider-Dev, sous le nom « Analyse BDD (en test) ». Elle contient seulement la liste
+des sites. Le [chantier divers](CHANTIER_DIVERS.md#corrections-à-faire) prévoit de la renommer « Scan BDD (en test) », de
+la placer sous Scan fichiers et d’y ajouter l’encart « Grands principes » et le bouton grisé « Lancer le scan BDD ».
+
+Le présent chantier commence après ces corrections et rend ce bouton actif.
+
+### Les analyseurs du mode autonome
+
+Trois analyseurs existent dans `scans/BDD/`, chacun lié à un outil : Joomla, LimeSurvey et OwnCloud. Le nouveau scan
+repart de zéro : il ne les utilise pas. Ils restent disponibles en mode autonome, sans changement.
+
+### Ce qui manque
+
+- L’interface n’enregistre aucun accès à une base de données pour un site.
+- Les bibliothèques de connexion à MySQL, MariaDB et PostgreSQL ne sont pas embarquées dans l’exécutable.
+
+## Décisions prises
+
+- 26 décembre 2026 : réservé à GhostRider-Dev. GhostRider garde ses cinq pages.
+- 26 décembre 2026 : utiliser la page déjà présente dans le menu, sans en créer une autre.
+- 26 décembre 2026 : se connecter directement à la base de données de l’utilisateur.
+  L’analyse d’un fichier `.sql` exporté n’est pas retenue.
+- 26 décembre 2026 : enregistrer les accès dans la configuration du site, page Sites. Aucun champ n’est obligatoire.
+- 26 décembre 2026 : un site peut avoir plusieurs bases de données. Les accès sont donc stockés dans une nouvelle table.
+- 26 décembre 2026 : enregistrer le mot de passe de façon sécurisée, [chiffré par Windows](#mot-de-passe).
+- 26 décembre 2026 : par défaut, une base est liée à l’outil choisi pour le site.
+- 26 décembre 2026 : ajouter un bouton [« Tester la connexion »](#tester-la-connexion) pour chaque base.
+- 26 décembre 2026 : scanner une base à la fois. On choisit le site, puis la base dans une seconde liste.
+- 26 décembre 2026 : abandonner le scan si une requête dure [plus de 45 secondes](#durée-maximale-dune-requête),
+  sauf si elle compte les enregistrements d’une table : le nombre estimé est alors affiché et le scan continue.
+- 26 décembre 2026 : afficher les résultats dans la page Scan BDD, sous le journal.
+- 26 décembre 2026 : construire un nouveau scan à partir de zéro, sans tenir compte de l’outil. Il doit
+  [lister les tables](#liste-des-tables) dans un fichier Excel et dans l’interface.
+- 26 décembre 2026 : pour chaque table, donner dans Excel et dans l’interface le nombre d’enregistrements, le nombre de
+  champs et le nombre de champs susceptibles de contenir du texte.
+- 26 décembre 2026 : arrêter le chantier à la liste des tables.
+- 26 décembre 2026 : essayer MySQL et PostgreSQL avec l’auteur, sur de vraies bases, après la fabrication de
+  `GhostRider-Dev.exe` : la base du site de test et le serveur PostgreSQL local.
+- 26 décembre 2026 : « Retirer » supprime seulement les accès à une base, après confirmation. Les résultats restent.
+- 26 décembre 2026 : demander le type de base et prévoir PostgreSQL, en plus de MySQL et MariaDB, dès ce chantier.
+
+## Informations de connexion
+
+### Champs
+
+Dans la configuration du site, un bloc « Bases de données » permet d’ajouter, de modifier et de retirer une ou plusieurs
+bases. Il s’affiche uniquement dans GhostRider-Dev, car la page Sites est commune aux deux versions.
+
+| Champ | Remarque |
+| --- | --- |
+| Nom affiché | Pour distinguer les bases d’un même site |
+| Outil | Par défaut, celui du site ; simple information, non utilisée par le scan |
+| Type de base | « MySQL / MariaDB » par défaut, ou « PostgreSQL » |
+| Serveur | Distinct du domaine du site |
+| Port | 3306 par défaut, 5432 pour PostgreSQL ; suit le type tant que l’utilisateur ne l’a pas changé |
+| Nom de la base | |
+| Utilisateur | |
+| Mot de passe | [Chiffré](#mot-de-passe) avant l’enregistrement |
+| Préfixe des tables | Enregistré pour la suite ; la liste des tables n’en tient pas compte |
+
+Aucun champ n’est obligatoire pour enregistrer. En revanche, un scan a besoin au moins du serveur, du nom de la base et
+de l’utilisateur : s’il en manque un, la page Scan BDD indique lequel et le scan ne démarre pas.
+
+Le bouton « Retirer » demande une confirmation, puis supprime les accès enregistrés, mot de passe compris. La base de
+données elle-même n’est pas touchée, et les fichiers Excel déjà produits restent dans le dossier du site. Le dialogue le
+précise.
+
+### Nouvelle table
+
+Une ligne par base, rattachée à un site. Proposition :
+
+```sql
+CREATE TABLE IF NOT EXISTS bases_donnees (
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+site_id INTEGER NOT NULL REFERENCES sites(id),
+nom_affiche TEXT,
+outil TEXT,
+type_base TEXT NOT NULL DEFAULT 'mysql' CHECK (type_base IN ('mysql', 'postgresql')),
+serveur TEXT,
+port INTEGER,
+nom_base TEXT,
+utilisateur TEXT,
+mot_de_passe_chiffre BLOB,
+prefixe_tables TEXT
+);
+```
+
+La base SQLite est commune à GhostRider et à GhostRider-Dev. Une table à part laisse la table `sites` inchangée, et
+GhostRider l’ignore.
+
+GhostRider distingue seul MySQL et MariaDB, d’après la version annoncée par le serveur : un seul choix suffit pour les deux.
+
+Le champ `outil` reste vide tant que la base suit l’outil du site : si l’outil du site change, la base suit. Il n’est
+rempli que si l’utilisateur choisit un autre outil pour cette base.
+
+### Mot de passe
+
+Le chiffrer avec la protection de données intégrée à Windows (DPAPI, `CryptProtectData`) avant de l’écrire dans SQLite :
+
+- la clé est gérée par Windows et liée à la session de l’utilisateur ; GhostRider n’en stocke aucune ;
+- une copie de la base SQLite, sur un autre PC ou dans une autre session, ne permet pas de lire le mot de passe ;
+- `ctypes` suffit pour l’appeler, sans nouvelle dépendance à embarquer.
+
+Règles d’utilisation :
+
+- le champ est masqué, et le mot de passe enregistré n’est jamais réaffiché : on peut seulement le remplacer ou l’effacer ;
+- il est déchiffré au moment de la connexion, puis transmis au scan sans passer par la ligne de commande, un
+  fichier ou un journal ;
+- si le champ est vide, GhostRider le demande au lancement du scan, sans l’enregistrer ;
+- si le déchiffrement échoue, par exemple après un changement de PC, GhostRider demande de le saisir de nouveau.
+
+Limite : un programme malveillant lancé dans la même session Windows pourrait aussi le déchiffrer.
+
+### Tester la connexion
+
+Le bouton « Tester la connexion » se trouve à côté de chaque base, dans la configuration du site. Il essaie les valeurs
+affichées, même si elles ne sont pas encore enregistrées, et ne fait qu’ouvrir puis fermer la connexion : aucune table
+n’est lue.
+
+- Il est désactivé tant que le serveur, le nom de la base ou l’utilisateur manque.
+- L’interface reste utilisable pendant l’essai, limité à 10 secondes.
+- Un message vert confirme la réussite et indique si la connexion est chiffrée. Le journal du scan l’indique aussi.
+- En cas d’échec, le message distingue si possible : serveur introuvable, connexion refusée ou sans réponse (hébergeur
+  qui bloque les accès extérieurs), identifiant ou mot de passe refusé, base inconnue.
+- Le mot de passe n’apparaît jamais dans le message, ni dans un journal.
+
+### Points d’attention
+
+- **Choix de la base :** la seconde liste propose les bases du site choisi. S’il n’en a qu’une, elle est sélectionnée
+  automatiquement. S’il n’en a aucune, la page invite à en ajouter une dans Sites.
+- **Résultats :** prévoir un sous-répertoire par base, sinon le scan d’une base effacerait les résultats d’une autre.
+- **Accès distant :** beaucoup d’hébergeurs refusent les connexions depuis l’extérieur, ou demandent d’autoriser
+  l’adresse IP de l’utilisateur. Le bouton « Tester la connexion » doit l’expliquer clairement.
+- **Connexion chiffrée :** la demander d’abord ; si le serveur ne la propose pas, se connecter sans.
+- **Lecture seule :** ouvrir la session en lecture seule, si le serveur l’accepte. Ne pas demander à l’utilisateur un
+  compte particulier.
+- **Nom de la base :** accepter les tirets, que certains hébergeurs utilisent.
+
+## Durée maximale d’une requête
+
+Si une requête dépasse 45 secondes, tout le scan s’arrête : les requêtes suivantes ne sont pas lancées. Cette limite vaut
+pour chaque requête, pas pour la durée totale du scan.
+
+**Exception :** si le comptage des enregistrements d’une table dépasse 45 secondes, seul ce comptage est arrêté. Le nombre
+estimé par le serveur le remplace, précédé de « ≈ » dans l’interface, et le scan passe à la table suivante.
+Rouvrir la connexion si l’arrêt l’a coupée.
+
+- **Arrêt côté serveur :** demander la limite au serveur à l’ouverture de la connexion, avec `max_execution_time` pour MySQL
+  (45000 millisecondes), `max_statement_time` pour MariaDB (45 secondes) ou `statement_timeout` pour PostgreSQL (45000
+  millisecondes). La requête ne continue ainsi pas à charger le
+  serveur du site.
+- **Arrêt côté GhostRider :** prévoir aussi un délai de lecture dans la connexion, pour les serveurs qui ne connaissent pas
+  ces réglages.
+- **Encart « Grands principes » :** l’annoncer à l’utilisateur. Texte : « Le scan lit votre base de données sans jamais la
+  modifier. Il est abandonné si une requête dure plus de 45 secondes. »
+- **Message :** « Scan abandonné : une requête a duré plus de 45 secondes. »
+- **Résultats :** ne jamais présenter un scan abandonné comme un scan terminé.
+
+## Liste des tables
+
+### Informations relevées
+
+Une première requête lit la description des tables et de leurs champs.
+
+Pour MySQL et MariaDB :
+
+```sql
+SELECT
+t.TABLE_NAME,
+t.TABLE_TYPE,
+COUNT(c.COLUMN_NAME) AS nombre_champs,
+COALESCE(SUM(c.DATA_TYPE IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob')), 0) AS nombre_champs_texte,
+t.TABLE_ROWS AS nombre_estime,
+t.DATA_LENGTH + t.INDEX_LENGTH AS taille,
+t.ENGINE,
+t.CREATE_TIME,
+t.UPDATE_TIME
+FROM INFORMATION_SCHEMA.TABLES t
+LEFT JOIN INFORMATION_SCHEMA.COLUMNS c
+ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
+AND c.TABLE_NAME = t.TABLE_NAME
+WHERE t.TABLE_SCHEMA = :nom_base
+GROUP BY t.TABLE_NAME, t.TABLE_TYPE, t.TABLE_ROWS, t.DATA_LENGTH, t.INDEX_LENGTH, t.ENGINE, t.CREATE_TIME, t.UPDATE_TIME
+ORDER BY t.TABLE_NAME;
+```
+
+Pour PostgreSQL :
+
+```sql
+SELECT
+n.nspname AS schema_table,
+c.relname AS nom_table,
+c.relkind AS type_table,
+COUNT(a.attname) AS nombre_champs,
+COUNT(a.attname) FILTER (WHERE 'S' IN (t.typcategory, e.typcategory) OR t.typname IN ('json', 'jsonb', 'xml', 'bytea', '_json', '_jsonb', '_xml', '_bytea')) AS nombre_champs_texte,
+CAST(c.reltuples AS BIGINT) AS nombre_estime,
+pg_total_relation_size(c.oid) AS taille,
+has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS lecture_autorisee
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n
+ON n.oid = c.relnamespace
+LEFT JOIN pg_catalog.pg_attribute a
+ON a.attrelid = c.oid
+AND a.attnum > 0
+AND NOT a.attisdropped
+LEFT JOIN pg_catalog.pg_type t
+ON t.oid = a.atttypid
+LEFT JOIN pg_catalog.pg_type e
+ON e.oid = t.typelem
+AND t.typcategory = 'A'
+WHERE c.relkind IN ('r', 'p', 'f', 'v', 'm')
+AND n.nspname <> 'information_schema'
+AND LEFT(n.nspname, 3) <> 'pg_'
+GROUP BY n.nspname, n.oid, c.relname, c.relkind, c.reltuples, c.oid
+ORDER BY n.nspname, c.relname;
+```
+
+Ces deux requêtes, la limite de durée et la lecture seule ont été essayées le 26 décembre 2026 sur PostgreSQL 16 et
+MariaDB 10.11, avec des tables fictives. MySQL reste à essayer.
+
+Particularités de PostgreSQL :
+
+- **Schémas :** lister ceux de l’utilisateur, sans ceux du système. Afficher `schema.table` hors du schéma `public`.
+- **Droits :** une table peut être visible sans être lisible. La lister, sans compter ses enregistrements.
+- **Estimation absente :** une valeur de -1 signifie que le serveur n’a pas d’estimation. Laisser alors la case vide.
+- **Dates et moteur :** PostgreSQL ne les fournit pas. Laisser ces cases vides.
+
+Pour tous les types de bases :
+
+- **Tables :** toutes celles que l’utilisateur peut voir, quel que soit leur préfixe ou leur outil, ainsi que les vues.
+- **Enregistrements :** nombre exact, avec un `SELECT COUNT(*)` par table. Le nombre donné par la description de la base
+  n’est souvent qu’une estimation. Il n’est repris que si le comptage dépasse
+  [45 secondes](#durée-maximale-dune-requête).
+  Ne pas compter les vues, dont le calcul peut être très long : laisser la case vide.
+- **Champs :** nombre total de champs de la table.
+- **Champs texte :** champs de texte, JSON et binaires. Les binaires sont comptés car ils peuvent aussi contenir du texte ou
+  du code. Les listes de valeurs fixes (`enum` et `set`), les nombres et les dates ne le sont pas.
+- **Modifiée le :** date parfois absente, selon le serveur : laisser la case vide.
+
+### Fichier Excel
+
+- **Nom :** `Scan BDD - Tables.xlsx`.
+- **Emplacement :** `[Nom du site] - Diagnostics`, puis `Scan BDD`, puis un répertoire au nom de la base. Les distinguer si deux
+  bases d’un même site portent le même nom.
+- **Colonnes :** Schéma (PostgreSQL), Table, Type, Enregistrements, Comptage (exact ou estimé), Champs, Champs texte, Taille,
+  Moteur, Créée le, Modifiée le.
+- **Présentation :** noms de colonnes en gras, centrés, sur fond gris ; ligne des noms figée ; tables triées par nom ; autres
+  cellules sans couleur, sans quadrillage stylisé et sans style de bordure.
+
+### Affichage dans l’interface
+
+Un bloc « Tables de la base » s’affiche sous le journal, dans la page Scan BDD. La page Diagnostics ne change pas.
+
+- **Tableau en lecture seule**, paginé et trié comme les autres : Table, Enregistrements, Champs, Champs texte, Taille,
+  Modifiée le.
+- **Même source :** le tableau relit le fichier Excel du dernier scan de la base choisie, et affiche sa date.
+- **Bouton « Ouvrir le dossier des résultats »** pour accéder au fichier Excel.
+- **Base sans table visible :** afficher « Aucune table visible dans cette base. »
+
+## Maquettes
+
+Ces dessins montrent le résultat attendu, avec le menu et la version prévus par le [chantier divers](CHANTIER_DIVERS.md).
+Les noms, les adresses et les tables sont fictifs.
+
+### Page Sites
+
+Le bloc « Bases de données » s’ajoute sous les détails du site, uniquement dans GhostRider-Dev.
+
+![Page Sites avec deux bases de données enregistrées](ressources/images/maquettes/scan-bdd-1-sites.svg)
+
+### Fenêtre d’une base
+
+Elle s’ouvre avec « Ajouter une base » ou « Modifier ». Ici, le test de connexion a réussi.
+
+![Fenêtre de modification d’une base de données](ressources/images/maquettes/scan-bdd-2-base.svg)
+
+### Messages d’échec
+
+![Messages affichés quand la connexion échoue](ressources/images/maquettes/scan-bdd-3-messages.svg)
+
+### Page Scan BDD
+
+![Page Scan BDD prête à lancer un scan](ressources/images/maquettes/scan-bdd-4-page.svg)
+
+### Résultats du scan
+
+La même page, une fois le scan terminé. L’encart « Grands principes » reste en haut de la page ; il n’est pas redessiné ici.
+
+![Page Scan BDD avec la liste des tables](ressources/images/maquettes/scan-bdd-5-tables.svg)
+
+## Règles à respecter
+
+- Aucune modification de la base : le scan n’envoie que des lectures.
+- Aucun mot de passe ni donnée personnelle dans les rapports, les journaux ou les fichiers suivis par Git.
+- Écrire le nouveau scan sans modifier les analyseurs du mode autonome.
+- Tout nouveau texte est écrit en français et traduit en anglais dans la même modification.
+- Adapter les consignes locales et la documentation, qui réservent aujourd’hui l’interface à ScanPur et décrivent une page
+  sans traitement.
+
+## Tâches
+
+Avancement au 26 décembre 2026 : les tâches de développement sont écrites dans les sources et essayées hors Windows, avec
+des bases fictives MariaDB et PostgreSQL. Elles seront cochées une fois l’interface validée.
+
+- [x] Vérifier que l’hébergeur du site de test accepte les connexions extérieures à sa base, et autoriser l’adresse IP du
+  poste si besoin. Connexion réussie le 27 décembre 2026, confirmée par l’auteur.
+- [ ] Terminer les corrections de l’interface du [chantier divers](CHANTIER_DIVERS.md).
+- [ ] Créer la table `bases_donnees` et le chiffrement du mot de passe.
+- [ ] Ajouter le bloc « Bases de données » et la fenêtre d’une base dans la page Sites de GhostRider-Dev.
+- [ ] Ajouter « Tester la connexion » et ses messages.
+- [ ] Écrire le nouveau scan : connexion en lecture seule, limite de 45 secondes, liste des tables et fichier Excel.
+- [ ] Rendre la page Scan BDD fonctionnelle : choix de la base, bouton, journal et tableau des tables.
+- [ ] Traduire les textes, embarquer les bibliothèques de connexion et mettre à jour la documentation.
+- [ ] Après la fabrication de `GhostRider-Dev.exe`, essayer avec l’auteur le scan sur de vraies bases MySQL et PostgreSQL.
+
+## Remarques de l’essai
+
+Relevées par l’auteur pendant l’essai de `GhostRider-Dev.exe` 1.6.1, le 27 décembre 2026.
+
+### Encart séparé pour les bases de données
+
+- [ ] À corriger.
+
+**Où :** page Sites de GhostRider-Dev.
+
+**Constat :** le bloc « Bases de données » se trouve dans l’encart « Configuration du site sélectionné », entre les détails
+du site et le bouton « Enregistrer la configuration ». Ce bouton semble donc enregistrer aussi les bases.
+
+**Correction demandée :** donner à « Bases de données » son propre encart blanc, comme « Site sélectionné ». Ordre de la
+page :
+
+1. « Site sélectionné » ;
+2. « Configuration du site sélectionné », terminé par « Enregistrer la configuration » ;
+3. « Bases de données », avec son texte d’aide, ses bases et « Ajouter une base » ;
+4. « Sites enregistrés ».
+
+Cette correction remplace la position montrée dans la [maquette de la page Sites](#page-sites).
+
+**À modifier :** `interface/fenetre.py`, méthode `_sites` : placer `bloc_bases` dans sa propre carte et masquer la carte
+entière dans GhostRider, pour ne pas y laisser un encart vide.
+
+**Contrôles :** page Sites sans base et avec plusieurs bases, en français et en anglais, puis page inchangée dans
+GhostRider.
+
+### Préciser « scan BDD » dans les champs à compléter
+
+- [ ] À corriger.
+
+**Où :** page Sites de GhostRider-Dev, bloc « Bases de données », sous le nom d’une base incomplète.
+
+**Constat :** le texte « À compléter avant un scan : Serveur, Nom de la base, Utilisateur » ne dit pas de quel scan il
+s’agit. Ces champs ne servent pas à Scan fichiers.
+
+**Correction demandée :** « À compléter avant un scan BDD : … ». La liste des champs manquants ne change pas.
+
+**À modifier :**
+
+- `interface/bases_donnees.py`, en gardant l’espace insécable avant « : » ;
+- la clé correspondante de `interface/ressources/langues/en.json`. Traduction proposée : « To complete before a DB scan: … ».
+
+**Contrôles :** tests internes des langues, puis affichage d’une base incomplète en français et en anglais.
+
+### Indiquer le type et la version du serveur
+
+- [ ] À corriger.
+
+**Où :** page Scan BDD de GhostRider-Dev, journal du scan et fichier `Scan BDD - Tables.xlsx`.
+
+**Constat :** « MySQL / MariaDB » est un seul choix, et GhostRider reconnaît ensuite le serveur d’après la version annoncée.
+Cette information n’apparaît nulle part. On ne sait donc pas quel serveur a réellement été essayé, alors que les
+[critères de recette](#critères-de-recette) demandent de le documenter.
+
+**Correction demandée :** afficher le type et la version du serveur, MySQL, MariaDB ou PostgreSQL :
+
+- dans le journal, juste après la connexion. Texte proposé : « Serveur : MariaDB 10.11.6 » ;
+- dans l’onglet « Scan » du fichier Excel, sur une nouvelle ligne « Version du serveur ».
+
+**À modifier :**
+
+- `interface/scan_bdd.py` : conserver la version déjà lue par `ConnexionMysql.preparer`, la lire aussi pour PostgreSQL, puis
+  la transmettre au journal et à `exporter` ;
+- `interface/ressources/langues/en.json` : traduction du message du journal ;
+- `ressources/DOCUMENTATION_TECHNIQUE.md` : contenu de l’onglet « Scan ».
+
+**Point d’attention :** `_lire_origine` lit les lignes 2 à 5 de l’onglet « Scan » pour reconnaître la base. Ajouter la nouvelle
+ligne après elles, sinon les résultats existants ne seraient plus retrouvés.
+
+**Contrôles :** journal en français et en anglais, fichier Excel pour MySQL ou MariaDB et pour PostgreSQL, puis lecture d’un
+fichier produit avant cette correction.
+
+## Essais sur de vraies bases
+
+**27 décembre 2026 — base du site de test, type « MySQL / MariaDB ».** Premier scan réel, terminé et enregistré dans le
+fichier Excel.
+
+| Table | Enregistrements | Comptage | Champs | Champs texte | Taille |
+| --- | --- | --- | --- | --- | --- |
+| `j4_content` | 131 | exact | 30 | 13 | 640 Ko |
+| `j4_users` | 555 | exact | 17 | 10 | 272 Ko |
+
+Le fichier est à l’emplacement prévu, avec les colonnes prévues. Il ne contient ni utilisateur ni mot de passe.
+
+Reste à vérifier dans l’outil d’administration de la base :
+
+- [ ] Type et version du serveur, avec `SELECT VERSION()`.
+- [ ] Liste des tables : confirmer que la base n’en contient que deux, et que l’utilisateur a bien accès à toutes.
+- [ ] Nombres d’enregistrements, avec un `SELECT COUNT(*)` par table.
+- [ ] Champs texte de `j4_users` : 10 relevés, alors que 9 étaient attendus pour Joomla 4, nombre à confirmer lui aussi.
+
+L’essai sur PostgreSQL reste à faire.
+
+## Critères de recette
+
+- Un site accepte plusieurs bases, et tous les champs peuvent rester vides.
+- Le mot de passe n’est lisible ni dans la base SQLite, ni dans un journal, ni dans le fichier Excel.
+- Chaque échec de connexion affiche un message compréhensible, sans bloquer l’interface.
+- Le fichier Excel et le tableau de l’interface donnent les mêmes tables, les mêmes nombres d’enregistrements et de champs
+  que l’outil d’administration de la base.
+- Le scan réussit sur la base du site de test, sans jamais écrire ses accès dans un fichier suivi par Git.
+- Le code prévoit MySQL, MariaDB et PostgreSQL. Indiquer dans la documentation ceux qui ont réellement été essayés.
+- Une requête de plus de 45 secondes arrête le scan, avec un message clair. Si c’est un comptage, le nombre estimé est
+  affiché avec « ≈ » et le scan continue.
+- Aucune écriture n’est envoyée à la base.
+- Retirer une base supprime ses accès de la base SQLite et conserve les fichiers Excel.
+- GhostRider est inchangé et ouvre toujours la base SQLite commune.
