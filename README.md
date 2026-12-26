@@ -25,8 +25,8 @@ En vidéo : [le nettoyage complet d'un site Joomla piraté](https://www.youtube.
 ## Sommaire
 
 - [Démarrer](#démarrer)
-- [Accueil](#accueil)
-- [Configurations](#configurations)
+- [Zone fantôme](#zone-fantôme)
+- [Sites](#sites)
 - [Scan](#scan)
 - [Diagnostics](#diagnostics)
   - [Consulter les résultats](#consulter-les-résultats)
@@ -47,7 +47,7 @@ Lancez l'exécutable, votre anti-virus va probablement bloquer le GhostRider, in
 
 Les captures de ce guide montrent la version principale de GhostRider avec un site de démonstration inspiré du dossier `_Site de test`.
 
-## Accueil
+## Zone fantôme
 
 Choisir une *zone fantôme* : un dossier de travail dédié qui contiendra les copies des sites à analyser, hors synchronisation cloud et exclu de l'anti-virus.
 
@@ -57,7 +57,7 @@ Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichier
   <a href="ressources/images/zone-fantome.png"><img src="ressources/images/zone-fantome.png" alt="Page Zone fantôme avec les dossiers de travail et de blanchiment" width="800"></a>
 </p>
 
-## Configurations
+## Sites
 
 Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Site de test`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
 

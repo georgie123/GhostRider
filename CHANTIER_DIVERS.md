@@ -114,9 +114,9 @@ l’autre, en français et en anglais.
 
 Repris du [chantier multilingue](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_MULTILINGUE.md), clôturé le 26 décembre 2026.
 
-- [ ] Vérifier que `README.md` décrit bien l’interface livrée. Écarts relevés : les titres « Accueil » et
-  « Configurations » désignent les pages Zone fantôme et Sites ; la mention « Répertoire des diagnostics » est
-  affichée « Répertoire du diagnostic » ; la sélection automatique du site, lorsqu’un seul diagnostic est
+- [ ] Vérifier que `README.md` décrit bien l’interface livrée. Corrigé le 26 décembre 2026 : les titres « Accueil » et
+  « Configurations » sont devenus « Zone fantôme » et « Sites ». Écarts restants : la mention « Répertoire des
+  diagnostics » est affichée « Répertoire du diagnostic » ; la sélection automatique du site, lorsqu’un seul diagnostic est
   disponible, n’est pas décrite.
 - [ ] Relire `README_EN.md`.
 - [x] Choisir le README affiché en premier sur GitHub. Décidé le 26 décembre 2026 : le français, comme aujourd’hui.
