@@ -100,7 +100,7 @@ des changements de page iraient au mauvais endroit.
 - `interface/fenetre.py` : titres, ordre de création des pages, numéros de pages, nom de la liste « Site de l’analyse
   BDD » pour les lecteurs d’écran, et textes qui citent l’onglet **Scan** (accueil et confirmation d’un site
   enregistré) ;
-- `interface/ressources/langues/en.json` : ces mêmes textes. Traductions proposées, à valider : « File scan » et
+- `interface/ressources/langues/en.json` : ces mêmes textes. Traductions validées : « File scan » et
   « DB scan (testing) » ;
 - `ressources/tests/test_interface_1.py`, qui ouvre la page par son nom « Scan », et les tests internes qui vérifient
   le menu ou utilisent les numéros de pages ;
