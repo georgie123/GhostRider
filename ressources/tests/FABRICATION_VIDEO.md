@@ -117,6 +117,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 | `relire.ps1` | Cherche les mots sensibles et les lignes internes restants |
 | `planche.ps1` | Réunit plusieurs images numérotées pour le contrôle visuel |
 | `terminal.py` | Prépare les cinq images du nettoyage SSH à partir d’une capture du terminal |
+| `raisons.py` | Photographie le Rapport de GhostRider et le classeur Excel, hors des écrans, et surligne les raisons |
 | `portrait.py` | Compose les images, les cartons et le montage de la version en portrait |
 | `masquer.py` | Masque à la main une zone oubliée d’une image floutée |
 | `cartons.ps1` | Crée les cartons de titre, de nettoyage SSH, de contrôle sur le serveur et de fin |
@@ -134,6 +135,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 - **Deux lignes internes de la zone fantôme n’apparaissent jamais :** un dossier et une archive, nommés dans `commun.ps1` (`$ligneDossier` et `$ligneArchive`). `flouter.ps1` les retire des listes de FileZilla et de l’Explorateur, remonte les lignes suivantes et efface le total affiché sous la liste. Seules les images changent : ne jamais déplacer, masquer ni supprimer ces éléments sur le poste.
 - **Tout ce qui apparaît doit pouvoir être lu.** `monter.py` affiche chaque dialogue au moins 5 secondes et chaque menu ou liste au moins 2 secondes.
 - **Le nettoyage SSH est montré** et annoncé par un carton « Nettoyage SSH » sans autre texte. Ne pas écrire « Pause » ni « étape non filmée ». Il est tiré d’une capture d’écran du terminal de l’hébergeur, après l’exécution réelle : seul le terminal est montré, jamais la page du navigateur.
+- **La raison de l’infection est montrée** juste après « 5 fichiers suspects trouvés », en paysage comme en portrait : le tableau Rapport, avec les lignes `BACKDOOR` surlignées en jaune, puis le classeur Excel, avec les anomalies surlignées. Ces deux images viennent de `raisons.py`, pas de la capture du test.
 - **Après le nettoyage SSH, la vidéo retourne dans FileZilla** pour constater la disparition des deux fichiers. Un carton « Contrôle sur le serveur » l’annonce et chacun des deux dossiers reste 4 secondes à l’écran.
 - **La vidéo s’adresse à un futur utilisateur.** Dans la vraie vie, son site est déjà en ligne, avec des fichiers infectés. Ne pas montrer ce qui sert seulement à préparer le test : la suppression et l’envoi du site dans FileZilla, puis le vidage de `_Fichiers blanchis`. La vidéo commence donc à l’ouverture de GhostRider. `monter.py` écarte ces images lui-même. De même, elle s’arrête sur « 2 fichier(s) déplacé(s) dans la quarantaine locale », avant le dialogue « Restaurer le fichier ».
 - La musique d’ambiance est celle de `musique.py`, choisie par l’utilisateur : la même dans les deux langues, à faible volume. Elle est entièrement synthétisée, donc sans licence ni auteur à citer. Ne pas la remplacer par un morceau existant sans vérifier sa licence.
@@ -148,27 +150,29 @@ Un texte court décrit en permanence l’action en cours, en bas de la vidéo :
 
 - **Emplacement :** un bandeau de 60 pixels ajouté **sous** l’image, qui ne cache donc rien. La vidéo passe de 1440 × 852 à 1440 × 912. Ne pas poser le texte sur la capture : il cacherait la file de FileZilla ou le bas du menu de GhostRider.
 - **Style :** fond au bleu des cartons, texte blanc sur une seule ligne, aligné à gauche, assez grand pour être lu sur un petit écran.
-- **Rédaction :** 60 caractères au plus, un verbe à la troisième personne, sans point final. Écrire pour un futur utilisateur : dire ce qui se passe et pourquoi, pas quel bouton est cliqué.
+- **Rédaction :** 60 caractères au plus, sans point final. **Décrire, jamais à l’impératif**, y compris dans les titres et les descriptions publiés avec la vidéo. Trois formes conviennent, selon la plus courte et la plus claire : l’infinitif (« Vérifier… »), un nom (« Vérification de… ») ou l’indicatif avec un sujet (« GhostRider vérifie… »). Ne jamais écrire « Vérifie… » ou « Affiche… » sans sujet : le texte se lit alors comme un ordre. Écrire pour un futur utilisateur : dire ce qui se passe et pourquoi, pas quel bouton est cliqué.
 - **Confidentialité :** aucun chemin complet, nom de connexion, serveur ou nom de personne.
 - **Rythme :** le texte change avec l’action, jamais au milieu d’un dialogue, et reste au moins 2 secondes. Il reste affiché pendant les attentes accélérées.
 - **Cartons :** ils occupent toute la hauteur, sans bandeau.
 - **Fabrication :** `filmer.py` note l’heure de chaque étape dans `etapes.json`. `monter.py` en déduit le texte de chaque image et `assembler.ps1` le dessine. Rien n’est à saisir à la main. Pour corriger un texte, modifier `TEXTES` dans `etapes.py`, puis refaire le montage.
 
-Textes validés par l’utilisateur, dans l’ordre de la vidéo :
+Textes à utiliser, dans l’ordre de la vidéo :
 
 | Action montrée | Texte |
 | --- | --- |
-| GhostRider, Zone fantôme | Vérifie l’emplacement de la zone fantôme |
-| GhostRider, Sites | Vérifie la configuration du site |
-| GhostRider, Scan | Analyse la copie locale du site |
-| Explorateur, Diagnostics et ScanPur | Montre les résultats produits par l’analyse |
-| GhostRider, Diagnostics | Affiche les 5 fichiers suspects trouvés |
-| GhostRider, cases et dialogue de blanchiment | Blanchit 3 fichiers reconnus comme sains |
-| Explorateur, copies blanchies | Contrôle les 3 fichiers blanchis |
-| GhostRider, Nettoyages | Prépare le script de nettoyage des 2 fichiers infectés |
+| GhostRider, Zone fantôme | Vérification de l’emplacement de la zone fantôme |
+| GhostRider, Sites | Vérification de la configuration du site |
+| GhostRider, Scan | Analyse de la copie locale du site |
+| Explorateur, Diagnostics et ScanPur | Résultats produits par l’analyse |
+| GhostRider, Diagnostics | 5 fichiers suspects trouvés |
+| Tableau Rapport, lignes surlignées | Pourquoi ces fichiers sont suspects |
+| Classeur Excel, anomalies surlignées | Un fichier Excel détaille chaque anomalie |
+| GhostRider, cases et dialogue de blanchiment | Blanchiment de 3 fichiers reconnus comme sains |
+| Explorateur, copies blanchies | Les 3 fichiers blanchis sont bien présents |
+| GhostRider, Nettoyages | Préparation du script de nettoyage des 2 fichiers infectés |
 | Terminal SSH | Met les 2 fichiers infectés en quarantaine sur le serveur |
-| FileZilla, contrôle du serveur | Vérifie que les 2 fichiers ont disparu du serveur |
-| GhostRider, confirmation du nettoyage | Met aussi la copie locale des 2 fichiers en quarantaine |
+| FileZilla, contrôle du serveur | Les 2 fichiers ont disparu du serveur |
+| GhostRider, confirmation du nettoyage | GhostRider met aussi leur copie locale en quarantaine |
 
 ### Défilement des pages
 
@@ -316,10 +320,18 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 
    Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.
 
-2. Calculer le montage. `t1` à `t5` sont les images du terminal créées par `terminal.py` dans `$v\flou`, avec leur durée en secondes. Remplacer `0203` par la première image de FileZilla après le nettoyage, `0207` et `0209` par les images des deux dossiers d’où les fichiers ont disparu, et `0215` par la dernière image où le message de quarantaine est visible sans dialogue :
+2. Préparer les deux images qui montrent la raison de l’infection, tant que les résultats du test sont encore dans la zone fantôme. Ajouter `--grand "$v\grand"` si le portrait est prévu :
 
    ```powershell
-   & .\.venv\Scripts\python.exe -X utf8 -B "$o\monter.py" --index "$v\brut\index.json" --images "$v\flou" --sortie "$v\montage.json" --carton c2:0203:3 --carton t1:0203:2 --carton t2:0203:6 --carton t3:0203:3 --carton t4:0203:1.5 --carton t5:0203:6 --carton c4:0203 --tenir 0207:4 --tenir 0209:4 --jusque 0215
+   & .\.venv\Scripts\python.exe -X utf8 -B "$o\raisons.py" --flou "$v\flou"
+   ```
+
+   L’outil ouvre GhostRider et Excel hors des écrans, avec des copies de la base et du rapport. Il ne garde que les tableaux, sans nom d’utilisateur ni compte Office. S’il signale que le tableau n’est pas à sa place, revoir les mesures au début du fichier. Regarder `raisons.png` et `excel.png` en taille réelle : chaque surlignage doit couvrir la bonne raison.
+
+3. Calculer le montage. `t1` à `t5` sont les images du terminal créées par `terminal.py` dans `$v\flou`, avec leur durée en secondes. Remplacer `0203` par la première image de FileZilla après le nettoyage, `0207` et `0209` par les images des deux dossiers d’où les fichiers ont disparu, `0150` par la première image du blanchiment et `0215` par la dernière image où le message de quarantaine est visible sans dialogue :
+
+   ```powershell
+   & .\.venv\Scripts\python.exe -X utf8 -B "$o\monter.py" --index "$v\brut\index.json" --images "$v\flou" --sortie "$v\montage.json" --carton raisons:0150:5 --carton excel:0150:8 --carton c2:0203:3 --carton t1:0203:2 --carton t2:0203:6 --carton t3:0203:3 --carton t4:0203:1.5 --carton t5:0203:6 --carton c4:0203 --tenir 0207:4 --tenir 0209:4 --jusque 0215
    ```
 
    `monter.py` indique combien d’images de préparation sont écartées et par quelle image la vidéo commence. Il signale par `ATTENTION` tout texte d’action qui n’apparaît sur aucune image : chercher alors l’image manquante avant de continuer.
@@ -330,13 +342,13 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 
    Hors accélération, les images suivent le rythme réel du test, entre 0,5 et 3,5 secondes. Les dialogues durent au moins 5 secondes et les menus 2 secondes. La durée visée (`--duree`) est dépassée si ces minimums l’exigent. Le titre et la fin durent 3 secondes, les autres cartons 4 secondes.
 
-3. Composer la musique, après chaque nouveau calcul du montage. Elle demande `numpy`, présent dans l’environnement de fabrication :
+4. Composer la musique, après chaque nouveau calcul du montage. Elle demande `numpy`, présent dans l’environnement de fabrication :
 
    ```powershell
    & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\musique.py" --montage "$v\montage.json" --sortie "$v\musique.wav"
    ```
 
-4. Assembler :
+5. Assembler :
 
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\assembler.ps1" -Images "$v\flou" -Index "$v\montage.json" -Video "$v\video.mp4" -Musique "$v\musique.wav"
@@ -379,8 +391,10 @@ Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mis
 2. Choisir les images de chaque étape sur les planches, puis composer le portrait. Une scène s’écrit `ETAPE:IMAGE:CADRAGE:SECONDES` ; `0123-0140` désigne une suite d’images. Les numéros ci-dessous sont à remplacer :
 
    ```powershell
-   & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\portrait.py" --index "$v\brut\index.json" --images "$v\grand" --sortie "$v\portrait" --scene scan:0060:lancer:2.5 --scene scan:0062-0075:console:6 --scene diagnostics:0080:fichiers:5 --scene blanchiment:0082-0088:fichiers:4 --scene blanchiment:0090:dialogue:5 --scene script:0110:infectes:5 --scene script:0115:dialogue:4 --scene ssh:t3:ssh:3 --scene ssh:t4:ssh:1.5 --scene ssh:t5:ssh:5 --scene serveur:0207:serveur:4 --scene serveur:0209:serveur:4
+   & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\portrait.py" --index "$v\brut\index.json" --images "$v\grand" --sortie "$v\portrait" --scene scan:0060:lancer:2.5 --scene scan:0062-0075:console:4.5 --scene diagnostics:0080:fichiers:4 --scene raisons:r1:raisons:4.5 --scene excel:x1:excel:6.5 --scene blanchiment:0082-0088:fichiers:3 --scene blanchiment:0090:dialogue:5 --scene script:0110:infectes:4 --scene script:0115:dialogue:4 --scene ssh:t3:ssh:3 --scene ssh:t4:ssh:1.5 --scene ssh:t5:ssh:4.5 --scene serveur:0207:serveur:3.5 --scene serveur:0209:serveur:3.5
    ```
+
+   `r1` et `x1` sont créées par `raisons.py`, avec `--grand`. Ces durées donnent 60 secondes, titre et fin compris : si une scène est allongée, en raccourcir une autre.
 
    Choisir avec soin trois images :
 
@@ -441,6 +455,7 @@ En cas de changement de poste, d’écran ou d’interface, vérifier :
 - `flouter.ps1` : la taille 2880 × 1704, soit l’écran sans la barre des tâches, et la zone contrôlée dans la barre de titre ;
 - `etapes.py` : les fonctions du test et les libellés de GhostRider utilisés pour dater les étapes, et la vitesse du défilement ;
 - `relire.ps1` et `assembler.ps1` : la taille des images, 1440 × 852 ;
+- `raisons.py` : les parties gardées, les passages surlignés et la position du tableau Rapport ;
 - `portrait.py` : les parties utiles des écrans (`CADRAGES`), les textes d’ouverture et de fin et la mise en page ;
 - `cartons.ps1` et `assembler.ps1` : la taille finale, 1440 × 912 avec le bandeau.
 
