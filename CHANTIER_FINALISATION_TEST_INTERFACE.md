@@ -128,7 +128,7 @@ Dans cet ordre :
   les consignes locales.
 - [x] Faire viser `GhostRider` par le guide vidéo, `controler.py` et les tests
   internes, qui visent `GhostRider-Dev`.
-- [ ] Faire suivre `FABRICATION_VIDEO.md` par Git, après la livraison de la vidéo en cours.
+- [x] Faire suivre `FABRICATION_VIDEO.md` par Git, après la livraison de la vidéo en cours.
 - [x] Exécuter le test complet en français sur `GhostRider.exe` 1.6 : réussi le 26 décembre 2026.
   Le test en anglais est facultatif, par décision de l’auteur.
 - [x] Faire la vidéo en français : validée par l’auteur le 26 décembre 2026. La vidéo en anglais est reportée.
