@@ -255,7 +255,6 @@ class BlocBases(QWidget):
         disposition = QVBoxLayout(self)
         disposition.setContentsMargins(0, 0, 0, 0)
         disposition.setSpacing(10)
-        disposition.addWidget(texte(t('Bases de données'), 'section'))
         self.aide = texte('', 'aide')
         disposition.addWidget(self.aide)
         self.cartes = QVBoxLayout()
@@ -286,7 +285,7 @@ class BlocBases(QWidget):
         disposition.addWidget(texte(nom, 'nomBase'))
         disposition.addWidget(texte(nom_outil(acces, outil_site) + ' · ' + TYPES_BASE[acces['type_base']][0], 'aide'))
         manquants = acces_manquants(acces)
-        disposition.addWidget(texte(t('À compléter avant un scan\u00a0: {champs}', champs=', '.join(manquants)) if manquants
+        disposition.addWidget(texte(t('À compléter avant un scan BDD\u00a0: {champs}', champs=', '.join(manquants)) if manquants
                                     else t('{base} sur {serveur}', base=acces['nom_base'], serveur=acces['serveur']), 'aide'))
         actions = QHBoxLayout()
         actions.setSpacing(8)

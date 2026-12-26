@@ -294,7 +294,8 @@
   "{valeur} Go": "{valeur} GB",
   "{valeur} Ko": "{valeur} KB",
   "{valeur} Mo": "{valeur} MB",
-  "À compléter avant un scan\u00a0: {champs}": "To complete before a scan: {champs}",
+  "À compléter avant un scan BDD\u00a0: {champs}": "To complete before a DB scan: {champs}",
+  "Serveur\u00a0: {version}": "Server: {version}",
 
   "Classeur de gestion ScanPur absent.": "ScanPur management workbook not found.",
   "Classeur Rapport ScanPur absent.": "ScanPur report workbook not found.",

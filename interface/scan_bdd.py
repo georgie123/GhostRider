@@ -119,6 +119,12 @@ def expliquer_echec(acces, erreur, mot_de_passe=''):
     return t('Connexion impossible\u00a0: {erreur}', erreur=detail)
 
 
+def nom_serveur(type_serveur, annonce):
+    """« MariaDB 10.11.6 » depuis « 5.5.5-10.11.6-MariaDB-log », sans les précisions de l'hébergeur."""
+    trouve = re.search(r'(\d+(?:\.\d+)+)-mariadb', annonce, re.IGNORECASE) or re.search(r'\d+(?:\.\d+)*', annonce)
+    return (type_serveur + ' ' + trouve[trouve.lastindex or 0]) if trouve else type_serveur
+
+
 class ConnexionMysql:
     TYPES = {'BASE TABLE': 'Table', 'SYSTEM VERSIONED': 'Table', 'VIEW': 'Vue', 'SYSTEM VIEW': 'Vue', 'SEQUENCE': 'Séquence'}
 
@@ -146,7 +152,9 @@ class ConnexionMysql:
             self.chiffree = False
 
     def preparer(self):
-        mariadb = 'mariadb' in str(self.requete('SELECT VERSION()')[0][0]).lower()
+        annonce = str(self.requete('SELECT VERSION()')[0][0])
+        mariadb = 'mariadb' in annonce.lower()
+        self.version = nom_serveur('MariaDB' if mariadb else 'MySQL', annonce)
         for ordre in ('SET SESSION max_statement_time = ' + str(DUREE_MAX) if mariadb
                       else 'SET SESSION max_execution_time = ' + str(DUREE_MAX * 1000), 'SET SESSION TRANSACTION READ ONLY'):
             try:
@@ -202,6 +210,7 @@ class ConnexionPostgresql:
         self.connexion.set_client_encoding('UTF8')
         self.connexion.set_session(readonly=True, autocommit=True)
         self.requete('SET statement_timeout = ' + str(DUREE_MAX * 1000))
+        self.version = nom_serveur('PostgreSQL', str(self.requete('SHOW server_version')[0][0]))
 
     def requete(self, sql, valeurs=None):
         try:
@@ -247,12 +256,14 @@ def tester_connexion(acces, mot_de_passe):
 
 
 def lister_tables(acces, mot_de_passe, annoncer=lambda ligne: None):
-    """Décrire chaque table et compter ses enregistrements, sans dépasser la durée permise par requête."""
+    """Décrire chaque table et compter ses enregistrements ; renvoie aussi la version du serveur."""
     connexion = ouvrir(acces, mot_de_passe)
     try:
         connexion.preparer()
         annoncer(t('Connexion réussie et chiffrée\u00a0: {base} sur {serveur}', base=acces['nom_base'], serveur=acces['serveur']) if connexion.chiffree
                  else t('Connexion réussie, mais non chiffrée car le serveur ne le permet pas\u00a0: {base} sur {serveur}', base=acces['nom_base'], serveur=acces['serveur']))
+        version = connexion.version
+        annoncer(t('Serveur\u00a0: {version}', version=version))
         lignes = list(connexion.tables())
         annoncer(t('Tables trouvées\u00a0: {nombre}', nombre=len(lignes)))
         for rang, ligne in enumerate(lignes, 1):
@@ -272,7 +283,7 @@ def lister_tables(acces, mot_de_passe, annoncer=lambda ligne: None):
                     annoncer(t('{table}\u00a0: enregistrements non comptés. {erreur}', table=nom_complet(ligne), erreur=erreur))
             if rang % 25 == 0 and rang < len(lignes):
                 annoncer(t('Tables analysées\u00a0: {rang} / {nombre}', rang=rang, nombre=len(lignes)))
-        return lignes
+        return lignes, version
     finally:
         connexion.fermer()
 
@@ -320,7 +331,7 @@ def dossier_resultats(identifiant, base_sqlite, acces):
         rang += 1
 
 
-def exporter(dossier, acces, lignes, date):
+def exporter(dossier, acces, lignes, date, version):
     """Écrire le classeur en une fois : un export interrompu ne remplace jamais le précédent."""
     classeur = Workbook()
     feuille, origine = classeur.active, classeur.create_sheet('Scan')
@@ -350,7 +361,7 @@ def exporter(dossier, acces, lignes, date):
             dict(A=14, B=42, C=20, D=18, E=12, F=10, G=14, H=14, I=12, J=18, K=18))
     feuille.auto_filter.ref = feuille.dimensions
     remplir(origine, ('Information', 'Valeur'), [*zip(('Type de base', 'Serveur', 'Port', 'Nom de la base'), _identite(acces)),
-            ('Date du scan', date), ('Tables', len(lignes))], dict(A=20, B=42))
+            ('Date du scan', date), ('Tables', len(lignes)), ('Version du serveur', version)], dict(A=20, B=42))
     dossier.mkdir(parents=True, exist_ok=True)
     fd, temporaire = tempfile.mkstemp(prefix='.scan-bdd-', suffix='.xlsx', dir=dossier)
     os.close(fd)
@@ -367,8 +378,8 @@ def exporter(dossier, acces, lignes, date):
 def scanner(identifiant, base_sqlite, acces, mot_de_passe, annoncer=lambda ligne: None):
     # Vérifier la destination avant de solliciter le serveur.
     dossier = dossier_resultats(identifiant, base_sqlite, acces)
-    lignes = lister_tables(acces, mot_de_passe, annoncer)
-    fichier = exporter(dossier, acces, lignes, datetime.now().replace(microsecond=0))
+    lignes, version = lister_tables(acces, mot_de_passe, annoncer)
+    fichier = exporter(dossier, acces, lignes, datetime.now().replace(microsecond=0), version)
     annoncer(t('Fichier Excel enregistré\u00a0: {fichier}', fichier=fichier.name))
     return len(lignes)
 
