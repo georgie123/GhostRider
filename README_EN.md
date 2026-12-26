@@ -113,6 +113,35 @@ The button creates `ScanPur - Nettoyage.ztxt` in the results folder. Invalid pat
 
 Open the file and run its block in a Bash terminal connected over SSH, at the root of the remote site. The block starts with a dry run, then asks you to type **CONFIRM** before it moves the files to the remote quarantine. The script uses the interface language at the time it was generated: a script generated in French asks for **CONFIRMER** instead. GhostRider keeps the cleanup batch linked to the site.
 
+Excerpt from the script generated for two files, with a fictitious site path. The `# […]` lines stand for the parts left out:
+
+```bash
+# SCANPUR CLEANUP SELECTION
+# QUARANTINE: NOTHING IS DELETED DIRECTLY
+
+CHEMIN_SITE='/home/example/sites/my-site'
+DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
+
+ELEMENTS=(
+    66dbb0975findex.php
+    media/plg_editors_tinymce/js/btEFq.php
+)
+
+# […]
+
+if [[ "$MODE_EXECUTION" == "oui" ]]; then
+    read -r -p "Type CONFIRM to move these items to quarantine: " REPONSE < /dev/tty
+    if [[ "$REPONSE" != "CONFIRM" ]]; then
+        echo "Canceled."
+        exit 0
+    fi
+
+# […]
+
+        if mv -- "$CHEMIN_RELATIF" "$DOSSIER_QUARANTAINE/$CHEMIN_RELATIF" 2>/dev/null; then
+            journaliser "[MOVED TO QUARANTINE] $CHEMIN_RELATIF"
+```
+
 Once you have run the block, go back to **Cleanups** and choose **Confirm SSH cleanup**. GhostRider uses the original selection and quarantines the matching files in the local copy. The dialog shows the site, the local copy and the files involved.
 
 To run the block later, leave the batch pending. It is still there after you close GhostRider. If you change your mind and have not run the block, choose **Cancel batch**. You can generate a new script and scan the same site again once the batch is closed.

@@ -104,6 +104,35 @@ Le bouton produit `ScanPur - Nettoyage.ztxt` dans le dossier des résultats. Les
 
 Ouvrir le fichier et exécuter son bloc dans un terminal SSH Bash à la racine du site distant. Le bloc présente une simulation et demande de saisir **CONFIRMER** avant de déplacer les fichiers dans la quarantaine distante. GhostRider conserve le lot associé au site.
 
+Extrait du script produit pour deux fichiers, avec un chemin de site fictif. Les lignes `# […]` remplacent les parties non reproduites :
+
+```bash
+# SÉLECTION NETTOYAGES SCANPUR
+# MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE
+
+CHEMIN_SITE='/home/exemple/sites/mon-site'
+DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
+
+ELEMENTS=(
+    66dbb0975findex.php
+    media/plg_editors_tinymce/js/btEFq.php
+)
+
+# […]
+
+if [[ "$MODE_EXECUTION" == "oui" ]]; then
+    read -r -p "Tapez CONFIRMER pour déplacer ces éléments en quarantaine : " REPONSE < /dev/tty
+    if [[ "$REPONSE" != "CONFIRMER" ]]; then
+        echo "Annulé."
+        exit 0
+    fi
+
+# […]
+
+        if mv -- "$CHEMIN_RELATIF" "$DOSSIER_QUARANTAINE/$CHEMIN_RELATIF" 2>/dev/null; then
+            journaliser "[DÉPLACÉ EN QUARANTAINE] $CHEMIN_RELATIF"
+```
+
 De retour dans **Nettoyages**, choisir **Confirmer le nettoyage SSH** après avoir exécuté le bloc. GhostRider reprend la sélection d’origine et met en quarantaine les fichiers correspondants de la copie locale. Le dialogue précise le site, la copie locale et les fichiers concernés.
 
 Pour exécuter le bloc plus tard, laisser le lot en attente. Il reste accessible après fermeture de GhostRider. Pour renoncer sans avoir exécuté le bloc, choisir **Annuler le lot**. Le nouveau script et le scan du même site redeviennent disponibles une fois le lot clos.
