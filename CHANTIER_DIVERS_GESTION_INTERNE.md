@@ -1,6 +1,8 @@
 # Chantier divers gestion interne
 
-**État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé. Le chantier attend l’accord de l’auteur pour commencer.**
+**Non prioritaire, décidé le 27 décembre 2026 : à faire après les autres chantiers en cours, sur demande de l’auteur.**
+
+État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé.
 
 Ce chantier porte sur le répertoire local des tests internes et des outils de travail. Il n’est pas suivi par Git et ne
 fait pas partie du programme.
@@ -111,7 +113,7 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 
 ## Tâches
 
-À commencer une fois le chantier Scan BDD enregistré sur `dev`, car il modifie aussi des tests internes.
+À commencer seulement après les chantiers Divers et Scan BDD, qui modifient aussi des tests internes.
 
 - [ ] Faire trancher les points ci-dessus par l’auteur.
 - [ ] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit. Une archive d’essai
