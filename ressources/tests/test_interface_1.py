@@ -1545,6 +1545,8 @@ def ouvrir_dialogue_nettoyage(fenetre, application_win32, application_uia, libel
         handle = dialogue.wait("visible enabled", timeout=30).handle
     except DelaiDepasse as erreur:
         raise RuntimeError(f"Le dialogue « {titre} » n’est pas apparu.") from erreur
+    # Laisser le temps de lire le dialogue avant d’y répondre.
+    pause()
     return application_uia.window(handle=handle)
 
 
@@ -1807,7 +1809,6 @@ def main(langue="fr"):
     afficher("Envoi des trois fichiers témoins au blanchiment…")
     confirmation = ouvrir_dialogue_nettoyage(fenetre_ghostrider, application_placement,
                                                application_ghostrider, libelle_interface("Envoyer au blanchiment"))
-    pause()
     verifier_selection_blanchiment(tableau, lignes_fichiers)
     afficher("Confirmation de l’envoi des trois fichiers…")
     cliquer_controle_interface(confirmation, libelle_interface("Envoyer au blanchiment"))
