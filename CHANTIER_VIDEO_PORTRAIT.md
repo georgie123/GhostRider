@@ -1,7 +1,7 @@
 # Vidéo en portrait pour téléphones et réseaux sociaux
 
-**État au 26 décembre 2026 : réseaux choisis et mise en page validée, outils prêts et essai validé, tournage à faire.** Un nouveau test
-filmé est nécessaire. Ne pas lancer le tournage sans la demande de l’utilisateur.
+**État au 26 décembre 2026 : vidéo en portrait livrée et validée par l’utilisateur.** Il reste à décider du sort
+de la version en paysage et des captures d’origine, puis à archiver ce chantier.
 
 ## Sommaire
 
@@ -144,7 +144,8 @@ Dans les outils vidéo, qui restent locaux :
 
 Essai du 26 décembre 2026, avec les images de la vidéo en paysage actuelle : toute la chaîne fonctionne,
 et les commandes du paysage donnent les mêmes images qu’avant, sauf le carton de fin, qui porte les liens.
-L’option de floutage en grande taille reste à confirmer sur de vraies captures.
+L’option de floutage en grande taille a ensuite été confirmée sur les captures du nouveau test filmé. Une erreur
+de `flouter.ps1`, sur une fenêtre cachée derrière FileZilla en plein écran, a été corrigée à cette occasion.
 
 Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne doit pas changer.
 
@@ -154,9 +155,10 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
   paysage actuelle, et faire valider la [mise en page](#mise-en-page) par l’utilisateur.
 - [x] Monter un essai complet de 55 secondes à partir de la vidéo en paysage actuelle : rythme, histoire,
   cadrages, ouverture et fin validés par l’utilisateur le 26 décembre 2026.
-- [ ] Filmer de nouveau le test, à la demande de l’utilisateur, et garder les captures d’origine.
-- [ ] Fabriquer la vidéo, contrôler toutes les images, puis la livrer.
-- [ ] Reporter la méthode dans `FABRICATION_VIDEO.md`, puis archiver ce chantier.
+- [x] Filmer de nouveau le test, à la demande de l’utilisateur, et garder les captures d’origine.
+- [x] Fabriquer la vidéo, contrôler les images, puis la livrer : 55 secondes, 27 Mo, validée le 26 décembre 2026.
+- [x] Reporter la méthode dans `FABRICATION_VIDEO.md`.
+- [ ] Archiver ce chantier, une fois les décisions restantes prises.
 
 ## Critères de recette
 
@@ -175,6 +177,6 @@ https://github.com/georgie123/GhostRider et https://hg-map.fr/. Le texte du term
 « Met les 2 fichiers infectés en quarantaine sur le serveur », dans les deux versions. La durée, de 45 à 60 secondes, et
 l’histoire en 7 étapes sont validées avec l’essai.
 
-1. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
-   portrait, puis les supprimer après accord.
-2. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
+1. **Version en paysage.** Monter ou non une nouvelle version avec les captures du nouveau tournage : textes
+   d’action, défilement et adresses de fin. L’actuelle reste en place jusqu’à la validation de la nouvelle.
+2. **Captures d’origine.** Les supprimer après accord, une fois la première décision prise.

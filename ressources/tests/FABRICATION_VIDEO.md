@@ -372,17 +372,25 @@ Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mis
 
 1. À l’étape [Flouter](#4-flouter), ajouter ``-Grand `"$v\grand`"`` aux arguments de `flouter.ps1`. Chaque image floutée est alors gardée aussi en 2880 × 1704. Donner de même `$v\grand` en troisième argument à `terminal.py`. Une image corrigée avec `masquer.py` doit l’être aussi dans `$v\grand`, avec des coordonnées doublées.
 
+   Pour gagner du temps si seul le portrait est monté, ne flouter que les images de l’étape `zone` à la fin, sans la pause SSH : les copier dans un autre dossier avec un `index.json` réduit à ces images. Tenir compte de toute erreur affichée : une image en erreur n’est pas enregistrée.
+
 2. Choisir les images de chaque étape sur les planches, puis composer le portrait. Une scène s’écrit `ETAPE:IMAGE:CADRAGE:SECONDES` ; `0123-0140` désigne une suite d’images. Les numéros ci-dessous sont à remplacer :
 
    ```powershell
    & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\portrait.py" --index "$v\brut\index.json" --images "$v\grand" --sortie "$v\portrait" --scene scan:0060:lancer:2.5 --scene scan:0062-0075:console:6 --scene diagnostics:0080:fichiers:5 --scene blanchiment:0082-0088:fichiers:4 --scene blanchiment:0090:dialogue:5 --scene script:0110:infectes:5 --scene script:0115:dialogue:4 --scene ssh:t3:ssh:3 --scene ssh:t4:ssh:1.5 --scene ssh:t5:ssh:5 --scene serveur:0207:serveur:4 --scene serveur:0209:serveur:4
    ```
 
+   Choisir avec soin trois images :
+
+   - début du scan : prendre une image où le journal est déjà rempli ;
+   - `serveur`, première image : la racine du site de test, avec une adresse et une liste de fichiers qui correspondent. Pendant un changement de dossier, FileZilla affiche déjà la nouvelle adresse avec l’ancienne liste ;
+   - `serveur`, seconde image : `media/plg_editors_tinymce/js`.
+
    Les cadrages sont mesurés dans `CADRAGES`. Si une page a défilé ou a changé, donner directement `X,Y,LARGEUR,HAUTEUR` en pixels de l’écran d’origine. Le script refuse un dossier de sortie qui contient déjà des images.
 
 3. Relire `$v\portrait` avec `relire.ps1`, puis **regarder chaque image en taille réelle** : un mot illisible en paysage peut le devenir une fois agrandi. Seules les deux adresses de `fin.png` doivent être signalées.
 
-4. Composer la musique avec `--montage "$v\portrait\montage.json" --sortie "$v\portrait.wav"`, puis assembler :
+4. Composer la musique avec `musique.py`, lancé par `interface\.buildenv` : `--montage "$v\portrait\montage.json" --sortie "$v\portrait.wav"`, puis assembler :
 
    ```powershell
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\assembler.ps1" -Images "$v\portrait" -Index "$v\portrait\montage.json" -Video "$v\portrait.mp4" -Musique "$v\portrait.wav" -Portrait
