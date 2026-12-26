@@ -38,7 +38,7 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 - [ ] À faire. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
 
 **Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev. Elle sera
-[renommée « Scan BDD »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
+[renommée « Scan BDD (en test) »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
 
 **Constat :** la page Protection (en test) comporte l’encart avertissement « Grands principes » et un bouton grisé,
 « Produire le fichier de protection ». La page Analyse BDD (en test), elle aussi en préparation, n’a ni l’un ni l’autre.
@@ -74,15 +74,15 @@ dans les deux. Analyse BDD existe uniquement dans GhostRider-Dev.
 **Changements demandés :**
 
 - « Scan » devient « Scan fichiers » ;
-- « Analyse BDD (en test) » devient « Scan BDD », sans la mention « (en test) » ;
-- Scan BDD passe juste sous Scan fichiers.
+- « Analyse BDD (en test) » devient « Scan BDD (en test) » ;
+- Scan BDD (en test) passe juste sous Scan fichiers.
 
 | Position | Menu actuel de GhostRider-Dev | Menu prévu |
 | --- | --- | --- |
 | 1 | Zone fantôme | Zone fantôme |
 | 2 | Sites | Sites |
 | 3 | Scan | **Scan fichiers** |
-| 4 | Diagnostics | **Scan BDD** |
+| 4 | Diagnostics | **Scan BDD (en test)** |
 | 5 | Nettoyages | Diagnostics |
 | 6 | Protection (en test) | Nettoyages |
 | 7 | Analyse BDD (en test) | Protection (en test) |
@@ -101,7 +101,7 @@ des changements de page iraient au mauvais endroit.
   BDD » pour les lecteurs d’écran, et textes qui citent l’onglet **Scan** (accueil et confirmation d’un site
   enregistré) ;
 - `interface/ressources/langues/en.json` : ces mêmes textes. Traductions proposées, à valider : « File scan » et
-  « DB scan » ;
+  « DB scan (testing) » ;
 - `ressources/tests/test_interface_1.py`, qui ouvre la page par son nom « Scan », et les tests internes qui vérifient
   le menu ou utilisent les numéros de pages ;
 - `ressources/DOCUMENTATION_TECHNIQUE.md`, `ressources/tests/FABRICATION_VIDEO.md` et les consignes locales ;
