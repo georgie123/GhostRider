@@ -1,5 +1,10 @@
 # Finalisation du test d’interface
 
+> **Chantier clôturé le 26 décembre 2026, à la demande de l’auteur.** Le test complet en français a
+> réussi sur `GhostRider.exe` 1.6, la vidéo est validée et la version 1.6 est publiée. Les tâches non
+> cochées n’ont pas été réalisées et ne sont plus prévues. Le reste du document décrit l’état du
+> chantier avant sa clôture.
+
 **État au 25 décembre 2026 : le test complet a réussi d’une seule traite sur `dev`,
 contrôle du serveur, quarantaine et restauration compris.**
 
@@ -27,7 +32,7 @@ Il ne remplace pas les tests prévus sur `master`.
 Mener `ressources/tests/test_interface_1.py` du premier envoi FileZilla jusqu’à
 la preuve que le site distant et la copie locale sont propres, puis remettre le
 jeu de test en état. La publication du test sur Git est traitée dans
-[son propre chantier](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_PUBLICATION_TEST_INTERFACE.md).
+[son propre chantier](2026-12-26%20-%20CHANTIER_PUBLICATION_TEST_INTERFACE.md).
 
 ## État du test
 
