@@ -1,6 +1,6 @@
 # Chantier divers gestion interne
 
-**État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé. Le tri attend l’accord de l’auteur.**
+**État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé. Le chantier attend l’accord de l’auteur pour commencer.**
 
 Ce chantier porte sur le répertoire local des tests internes et des outils de travail. Il n’est pas suivi par Git et ne
 fait pas partie du programme.
@@ -101,7 +101,8 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 ## Points à trancher
 
 - [x] **Sauvegarde.** Décidé le 27 décembre 2026 : une archive datée, sans `temporaire`, faite après chaque publication.
-- [ ] **Emplacement de l’archive.** À choisir par l’auteur, de préférence sur un autre disque ou un espace en ligne privé.
+- [x] **Emplacement de l’archive.** Décidé le 27 décembre 2026 : répertoire `_old`, à la racine de `GhostRider`, ignoré par
+  Git. Il est sur le même disque que le projet : il protège d’une suppression par erreur, pas d’une panne du disque.
 - [ ] **Anciens chantiers.** Une vingtaine de chantiers d’avant la 1.5 sont gardés localement. Proposition : les garder
   dans `notes`, car ils sont très légers.
 - [ ] **Essais de logo et de bannière.** Moins de 2 Mo. Proposition : les déplacer hors de ce répertoire, s’ils servent
@@ -113,7 +114,8 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 À commencer une fois le chantier Scan BDD enregistré sur `dev`, car il modifie aussi des tests internes.
 
 - [ ] Faire trancher les points ci-dessus par l’auteur.
-- [ ] Faire une première archive des éléments à garder avant toute modification, puis vérifier qu’elle se relit.
+- [ ] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit. Une archive d’essai
+  a été faite le 27 décembre 2026 ; la refaire, car les tests changent d’ici là.
 - [ ] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication.
 - [ ] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
   chaque différence.
