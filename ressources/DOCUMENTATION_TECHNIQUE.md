@@ -272,7 +272,7 @@ Les tests de validation sont conservés localement et ne font pas partie du dép
 
 La recette Qt requiert les dépendances de `interface/requirements.txt` et peut être lancée avec le Python de `interface/.buildenv`. Un script de validation local contrôle le binaire sur données synthétiques ; ne l'utiliser qu'après une fabrication que l'on souhaite valider.
 
-**Recette du 28 octobre 2026 traitée et livrée.** La source est `_recettes/2026-10-28/recette.ztxt`, avec ses deux captures. Les trois pages affichent le stockage sous leur titre dans une police réduite et avec un espacement commun. Les deux bandeaux de l’accueil reprennent les textes demandés ; les actions affichent « Lancer le scan » et « Enregistrer la configuration ». Les libellés de champs sont rapprochés des champs et en italique, le titre des configurations enregistrées est grisé et abaissé. Le conteneur des listes ouvertes est sans cadre ni ombre native et découpé par un masque arrondi. Les noms courants des sorties sont uniformisés en ScanPur. Le moteur, le chargeur SQLite et le lanceur restent communs aux deux modes.
+**Recette du 28 octobre 2026 traitée et livrée.** Les trois pages affichent le stockage sous leur titre dans une police réduite et avec un espacement commun. Les deux bandeaux de l’accueil reprennent les textes demandés ; les actions affichent « Lancer le scan » et « Enregistrer la configuration ». Les libellés de champs sont rapprochés des champs et en italique, le titre des configurations enregistrées est grisé et abaissé. Le conteneur des listes ouvertes est sans cadre ni ombre native et découpé par un masque arrondi. Les noms courants des sorties sont uniformisés en ScanPur. Le moteur, le chargeur SQLite et le lanceur restent communs aux deux modes.
 
 La suite complète valide **56 tests**, dont la sélection au clavier dans une liste ouverte et les scénarios de revue/quarantaine des quatre moteurs. Les captures des trois pages et listes ouvertes sont produites à 100 %, 125 % et 150 %, à largeurs 1600 et 850 pixels logiques, sans débordement horizontal ; leur rendu a été contrôlé.
 
@@ -608,27 +608,27 @@ Les trois entrées du 30 octobre (organisation des sorties, chemins et message d
 
 La recette du 31 octobre, archivée localement, est livrée et validée. Cette livraison ne comporte ni historique d’exécutions ni action de blanchiment.
 
-La [recette du 6 novembre 2026](../_recettes/2026-11-06/recette.ztxt) est réalisée et livrée le 9 novembre. Aucun autre chantier n’est ajouté à cette occasion.
+La recette du 6 novembre 2026 est réalisée et livrée le 9 novembre. Aucun autre chantier n’est ajouté à cette occasion.
 
 Les évolutions de la recette du 6 novembre et leurs corrections de sélection, de tri et de copie sont intégrées dans `interface/dist/GhostRider.exe`, fabriqué et validé le 9 novembre 2026 ; voir [Validation](#validation) pour les contrôles et leurs limites.
 
-La [recette du 11 novembre 2026](../_recettes/2026-11-11/recette.ztxt) est réalisée et livrée. Le bouton Nettoyer était alors désactivé.
+La recette du 11 novembre 2026 est réalisée et livrée. Le bouton Nettoyer était alors désactivé.
 
 Les évolutions embarquées du chantier du 11 novembre sont intégrées et validées dans `interface/dist/GhostRider.exe`. Les moteurs CMS et le résolveur BDD utilisent le nouveau suffixe dans les sources autonomes ; ils ne sont pas embarqués dans l’interface ScanPur.
 
-La [recette du 12 novembre 2026](../_recettes/2026-11-12/recette.ztxt) et le chantier configurations et nettoyages sont réalisés et livrés. Le bouton produit les deux fichiers de commandes depuis la sélection de Nettoyages, sans nettoyage automatique ni exécution SSH.
+La recette du 12 novembre 2026 et le chantier configurations et nettoyages sont réalisés et livrés. Le bouton produit les deux fichiers de commandes depuis la sélection de Nettoyages, sans nettoyage automatique ni exécution SSH.
 
 La recette du 12 novembre est intégrée et validée dans `interface/dist/GhostRider.exe` : `interface/fenetre.py`, `interface/stockage.py`, `interface/analyses.py`, `interface/commandes_ssh.py` et le retour optionnel de contenu des générateurs dans `modules/sp_scan.py`. Voir [Validation](#validation).
 
-La [recette du 13 novembre 2026](../_recettes/2026-11-13/recette.ztxt) et son chantier sont réalisés et livrés le 14 novembre 2026. Aucune modification ne reste en attente de fabrication pour cette recette.
+La recette du 13 novembre 2026 et son chantier sont réalisés et livrés le 14 novembre 2026. Aucune modification ne reste en attente de fabrication pour cette recette.
 
 **15 novembre 2026 — renommage du fichier de fabrication validé.** `interface/fabriquer.ps1` utilise désormais `interface/GhostRider.spec`. La fabrication a réussi et le nouvel `interface/dist/GhostRider.exe` a passé la validation du binaire déplacé seul : scan ciblé, exports Excel, sortie unique de quarantaine `.ztxt`, retrait de l'ancien `.sh`, préservation des sources et des données existantes, blanchiment isolé suivi d'un second scan, démarrage Qt hors écran et création ou évolution additive des bases de test. Les interactions de la fenêtre native ne sont pas automatisées.
 
-La [recette du 16 novembre 2026](../_recettes/2026-11-16/recette.ztxt) est réalisée et livrée en version 1.1.
+La recette du 16 novembre 2026 est réalisée et livrée en version 1.1.
 
-La [recette du 17 novembre 2026](../_recettes/2026-11-17/recette.ztxt) est réalisée et livrée en version 1.2. Aucune modification ne reste en attente de fabrication pour cette recette.
+La recette du 17 novembre 2026 est réalisée et livrée en version 1.2. Aucune modification ne reste en attente de fabrication pour cette recette.
 
-La [recette du 18 novembre 2026](../_recettes/2026-11-18/recette.ztxt) est réalisée et livrée en version 1.3. Aucune modification de cette recette ne reste en attente de fabrication.
+La recette du 18 novembre 2026 est réalisée et livrée en version 1.3. Aucune modification de cette recette ne reste en attente de fabrication.
 
 **21 novembre 2026 — listes du bloc Détails intégrées et validées.** `interface/dist/GhostRider.exe` (version 1.3) embarque les modifications de `interface/listes_recherche.py` et `interface/fenetre.py` décrites dans [Base de connaissance](#base-de-connaissance). Sources : 140 tests, 138 réussis et 2 ignorés pour les privilèges de liens symboliques. Binaire seul : démarrage, scan intégré, exports et préservation des données validés ; 9 tests d’interaction sur les modules compilés et 4 captures vérifiées. Le contrôle interactif Windows a expiré ; les interactions sont simulées par QTest. Le seul exécutable conservé est celui de `interface/dist/`.
 
