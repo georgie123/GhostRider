@@ -3,7 +3,7 @@
 > **Chantier clôturé le 26 décembre 2026.** GhostRider 1.6, en français et en anglais, est publié :
 > [release `v1.6`](https://github.com/georgie123/GhostRider/releases/tag/v1.6). Le test complet en français
 > a réussi sur `GhostRider.exe` ; celui en anglais est facultatif et n’a pas été exécuté. Les points
-> laissés à l’auteur sur les README sont repris dans le [chantier divers](../CHANTIER_DIVERS.md).
+> laissés à l’auteur sur les README sont repris dans le [chantier divers](https://github.com/georgie123/GhostRider/blob/dev/CHANTIER_DIVERS.md).
 
 ## Sommaire
 
@@ -294,7 +294,7 @@ fichier doublerait sa longueur et compliquerait son sommaire.
   règles de la section [Scripts SSH et SQL](#scripts-ssh-et-sql).
 - [x] Faire relire les textes sensibles : blanchiment, confirmation du
   nettoyage SSH, annulation d’un lot et restauration. Validés par l’auteur le 25 décembre 2026.
-- [ ] Repris dans le [chantier divers](../CHANTIER_DIVERS.md). Vérifier avec l’auteur que le README français décrit bien l’interface
+- [ ] Repris dans le [chantier divers](https://github.com/georgie123/GhostRider/blob/dev/CHANTIER_DIVERS.md). Vérifier avec l’auteur que le README français décrit bien l’interface
   livrée. Voir les écarts relevés dans [README en anglais](#readme-en-anglais).
 - [x] Rédiger `README_EN.md` une fois `en.json` validé.
 - [x] Produire les cinq captures en anglais.

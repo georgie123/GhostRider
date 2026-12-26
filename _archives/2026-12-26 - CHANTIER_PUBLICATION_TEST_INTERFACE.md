@@ -2,7 +2,7 @@
 
 > **Chantier clôturé le 26 décembre 2026.** Le test est publié sur `dev` et `master`, et le
 > test complet a réussi avec `GhostRider.exe` 1.6. Les améliorations du déroulement sont suivies
-> dans la [finalisation du test](../CHANTIER_FINALISATION_TEST_INTERFACE.md).
+> dans la [finalisation du test](https://github.com/georgie123/GhostRider/blob/dev/CHANTIER_FINALISATION_TEST_INTERFACE.md).
 
 ## Sommaire
 

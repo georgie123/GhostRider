@@ -2,7 +2,7 @@
 
 Cette documentation présente l’organisation technique du projet et les principaux traitements des quatre moteurs. Elle est enrichie au fil des évolutions. Les procédures utilisateur se trouvent dans le [guide de l'interface](../README.md) et le [guide autonome](MODE_AUTONOME.md).
 
-Les idées et développements futurs validés par l’utilisateur sont suivis dans la section [Développements prévus](../README.md#développements-prévus). Les entrées y sont retirées dès leur réalisation. Pour éviter les doublons, renvoyer à cette section depuis la documentation technique.
+Les idées et développements futurs validés par l’utilisateur sont suivis dans la section [Road map](../README.md#road-map). Les entrées y sont retirées dès leur réalisation. Pour éviter les doublons, renvoyer à cette section depuis la documentation technique.
 
 ## Sommaire
 
