@@ -119,7 +119,8 @@ Repris du [chantier multilingue](https://github.com/georgie123/GhostRider/blob/m
   affichée « Répertoire du diagnostic » ; la sélection automatique du site, lorsqu’un seul diagnostic est
   disponible, n’est pas décrite.
 - [ ] Relire `README_EN.md`.
-- [ ] Choisir le README affiché en premier sur GitHub : le français, comme aujourd’hui, ou l’anglais.
+- [x] Choisir le README affiché en premier sur GitHub. Décidé le 26 décembre 2026 : le français, comme aujourd’hui.
+  L’anglais reste accessible par le lien en haut de la page. À revoir si les rapports sont un jour traduits.
 
 ## Règles de travail
 
