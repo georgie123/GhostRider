@@ -140,7 +140,6 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 - Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
 - Produire un script SSH de protection des répertoires et fichiers.
 - Produire un script d'analyse BDD selon le type d'outil analysé.
-- Rendre l'interface multilingue après la version 1.5, d'abord en français (par défaut) et en anglais, avec un choix de la langue dans le menu, et proposer ce README en anglais. Les rapports, le journal du scan et le mode autonome restent en français.
 
 ## Licence
 
