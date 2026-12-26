@@ -1,10 +1,9 @@
 # Interface multilingue de GhostRider
 
-**État au 25 décembre 2026 : l’interface et le script SSH de nettoyage sont traduits et testés
-dans les sources de `dev`.** Les textes anglais sont validés par l’auteur. `README_EN.md` et ses
-captures sont rédigés, et `README.md` renvoie vers la version anglaise. `GhostRider-Dev.exe` 1.6 est validé par l’auteur le 26 décembre 2026, `dev` est repris dans `master` en local et `GhostRider.exe` 1.6 est fabriqué. Le test complet en français a réussi sur `GhostRider.exe` ; celui en anglais est facultatif. Restent la publication et le nettoyage du chantier. Le chantier est
-réalisé et testé dans `GhostRider-Dev`, sur l’édition de développement (`dev`), avant
-toute reprise dans `master`. Ses maquettes restent locales : elles ne s’affichent pas sur GitHub. L’entrée de la road map du README est retirée depuis le 26 décembre 2026.
+> **Chantier clôturé le 26 décembre 2026.** GhostRider 1.6, en français et en anglais, est publié :
+> [release `v1.6`](https://github.com/georgie123/GhostRider/releases/tag/v1.6). Le test complet en français
+> a réussi sur `GhostRider.exe` ; celui en anglais est facultatif et n’a pas été exécuté. Les points
+> laissés à l’auteur sur les README sont repris dans le [chantier divers](../CHANTIER_DIVERS.md).
 
 ## Sommaire
 
@@ -83,10 +82,10 @@ existantes. Traduire uniquement leur affichage.
 
 | Texte | Emplacement | Effet d’une traduction à la source |
 |---|---|---|
-| `Fichier suspect`, `Chemin destination blanchiment` | `COLONNES` dans [analyses.py](interface/analyses.py), écrit par `sp_scan.py` | Classeur de gestion refusé à la lecture et à la mise à jour après copie |
-| `Type`, `Catégorie`, `Chemin` | `COLONNES_RAPPORT` dans [analyses.py](interface/analyses.py), écrit par `sp_scan.py` | Rapport refusé à la lecture |
-| `Chemin destination blanchiment` | `_creer_vue_resultats` dans [fenetre.py](interface/fenetre.py) | Colonne à masquer introuvable, page Nettoyages en erreur |
-| `RAPPORT DE SCANPUR - ` | `lire_date_scan` dans [analyses.py](interface/analyses.py) | Date du scan indisponible |
+| `Fichier suspect`, `Chemin destination blanchiment` | `COLONNES` dans [analyses.py](../interface/analyses.py), écrit par `sp_scan.py` | Classeur de gestion refusé à la lecture et à la mise à jour après copie |
+| `Type`, `Catégorie`, `Chemin` | `COLONNES_RAPPORT` dans [analyses.py](../interface/analyses.py), écrit par `sp_scan.py` | Rapport refusé à la lecture |
+| `Chemin destination blanchiment` | `_creer_vue_resultats` dans [fenetre.py](../interface/fenetre.py) | Colonne à masquer introuvable, page Nettoyages en erreur |
+| `RAPPORT DE SCANPUR - ` | `lire_date_scan` dans [analyses.py](../interface/analyses.py) | Date du scan indisponible |
 
 ### Fichiers et dossiers
 
@@ -114,7 +113,7 @@ désormais le bouton lui-même, dans `ouverture_demandee`.
 
 ### Script SSH
 
-`blocNettoyageAColler` dans [sp_scan.py](modules/sp_scan.py) adapte le script
+`blocNettoyageAColler` dans [sp_scan.py](../modules/sp_scan.py) adapte le script
 en recherchant des phrases françaises exactes, puis demande de saisir
 `CONFIRMER`. Traduire ces phrases sans revoir leur recherche laisserait dans le
 script des consignes inadaptées ou la question sans lecture du terminal. Voir
@@ -175,24 +174,6 @@ La lecture, la mise à jour des classeurs et la colonne masquée ne changent pas
 **Sélecteur.** Une liste « Français / English » en bas du menu. Le choix
 s’applique aussitôt : le contenu de la fenêtre est recréé, sans perdre la page, les sélections,
 les saisies ni le journal. La liste est désactivée pendant un scan ou une copie.
-
-### Aperçu de l’interface en anglais
-
-Ces images sont les maquettes préparées avant la traduction de
-GhostRider. Les textes suivent le [vocabulaire validé](#décisions).
-Le nom du site et les chemins sont des données : ils ne sont pas traduits.
-
-**Zone fantôme, avec le choix de la langue en bas du menu :**
-
-<p align="center">
-  <img src="ressources/images/chantier-multilingue/apercu-interface-ghost-zone-en.png" alt="Maquette de la page Zone fantôme en anglais, avec la liste English en bas du menu" width="800">
-</p>
-
-**Nettoyages :**
-
-<p align="center">
-  <img src="ressources/images/chantier-multilingue/apercu-interface-cleanups-en.png" alt="Maquette de la page Nettoyages en anglais, avec un fichier coché" width="800">
-</p>
 
 ## Scripts SSH et SQL
 
@@ -264,23 +245,6 @@ fichier doublerait sa longueur et compliquerait son sommaire.
 - **Mises à jour.** Toute modification de fond du README français doit être
   reportée dans la version anglaise.
 
-### Aperçu sur GitHub
-
-Ces images sont des maquettes, et non des captures de GitHub. Les textes anglais
-sont provisoires et suivent le [vocabulaire validé](#décisions).
-
-**`README.md`, affiché à l’accueil du dépôt :**
-
-<p align="center">
-  <img src="ressources/images/chantier-multilingue/apercu-readme-fr.png" alt="Maquette du début du README français, avec le lien English sous le titre" width="800">
-</p>
-
-**`README_EN.md`, ouvert par le lien « English » :**
-
-<p align="center">
-  <img src="ressources/images/chantier-multilingue/apercu-readme-en.png" alt="Maquette du début du README anglais, avec le lien Français sous le titre" width="800">
-</p>
-
 ## Tâches
 
 ### 1. Préparer
@@ -330,7 +294,7 @@ sont provisoires et suivent le [vocabulaire validé](#décisions).
   règles de la section [Scripts SSH et SQL](#scripts-ssh-et-sql).
 - [x] Faire relire les textes sensibles : blanchiment, confirmation du
   nettoyage SSH, annulation d’un lot et restauration. Validés par l’auteur le 25 décembre 2026.
-- [ ] Vérifier avec l’auteur que le README français décrit bien l’interface
+- [ ] Repris dans le [chantier divers](../CHANTIER_DIVERS.md). Vérifier avec l’auteur que le README français décrit bien l’interface
   livrée. Voir les écarts relevés dans [README en anglais](#readme-en-anglais).
 - [x] Rédiger `README_EN.md` une fois `en.json` validé.
 - [x] Produire les cinq captures en anglais.
@@ -384,8 +348,8 @@ tests du scénario utilisateur `test_interface_1.py`, sans rapport avec les lang
 - [x] Fabriquer `GhostRider-Dev.exe` 1.6, avec l’accord de l’auteur. Contrôles réussis.
 - [x] Fabriquer `GhostRider.exe` après la validation du test de `dev` et la fusion avec `master`.
 - [x] Retirer l’entrée de la road map du README.
-- [ ] Supprimer les maquettes de `ressources/images/chantier-multilingue/`.
-- [ ] Retirer des consignes locales, dans les deux répertoires, la règle
+- [x] Supprimer les maquettes.
+- [x] Retirer des consignes locales, dans les deux répertoires, la règle
   imposant de mettre à jour ce chantier.
 
 ## Modifications par fichier
