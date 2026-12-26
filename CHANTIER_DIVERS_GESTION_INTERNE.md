@@ -16,7 +16,7 @@ fait pas partie du programme.
   - [Deux copies qui divergent](#deux-copies-qui-divergent)
   - [Aucune sauvegarde](#aucune-sauvegarde)
 - [Organisation proposée](#organisation-proposée)
-- [Points à trancher](#points-à-trancher)
+- [Décisions prises](#décisions-prises)
 - [Tâches](#tâches)
 - [Contrôles](#contrôles)
 
@@ -100,22 +100,22 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 - Faire écrire les captures et les journaux des tests dans `temporaire`.
 - Ne plus y copier d’exécutable : l’historique Git et les publications suffisent.
 
-## Points à trancher
+## Décisions prises
 
 - [x] **Sauvegarde.** Décidé le 27 décembre 2026 : une archive datée, sans `temporaire`, faite après chaque publication.
 - [x] **Emplacement de l’archive.** Décidé le 27 décembre 2026 : répertoire `_old`, à la racine de `GhostRider`, ignoré par
   Git. Il est sur le même disque que le projet : il protège d’une suppression par erreur, pas d’une panne du disque.
-- [ ] **Anciens chantiers.** Une vingtaine de chantiers d’avant la 1.5 sont gardés localement. Proposition : les garder
-  dans `notes`, car ils sont très légers.
-- [ ] **Essais de logo et de bannière.** Moins de 2 Mo. Proposition : les déplacer hors de ce répertoire, s’ils servent
-  encore.
-- [ ] **Contrôles de la version 1.5.** Proposition : garder seulement le bilan écrit, dans `notes`.
+- [x] **Anciens chantiers.** Décidé le 27 décembre 2026 : garder dans `notes` la vingtaine de chantiers d’avant la 1.5, très
+  légers.
+- [x] **Essais de logo et de bannière.** Décidé le 27 décembre 2026 : les déplacer hors de ce répertoire s’ils servent
+  encore. Le demander à l’auteur au moment du rangement, avec leur nouvel emplacement.
+- [x] **Contrôles de la version 1.5.** Décidé le 27 décembre 2026 : garder seulement le bilan écrit, dans `notes`.
 
 ## Tâches
 
 À commencer seulement après les chantiers Divers et Scan BDD, qui modifient aussi des tests internes.
 
-- [ ] Faire trancher les points ci-dessus par l’auteur.
+- [x] Faire trancher les points ci-dessus par l’auteur.
 - [ ] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit. Une archive d’essai
   a été faite le 27 décembre 2026 ; la refaire, car les tests changent d’ici là.
 - [ ] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication.
