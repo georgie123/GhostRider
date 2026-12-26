@@ -169,12 +169,11 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 
 Déjà pris le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
 [mise en page](#mise-en-page) est validée. Les deux versions se terminent par les adresses
-https://github.com/georgie123/GhostRider et https://hg-map.fr/.
+https://github.com/georgie123/GhostRider et https://hg-map.fr/. Le texte du terminal reste
+« Met les 2 fichiers infectés en quarantaine sur le serveur », dans les deux versions.
 
-1. **Texte du terminal.** « Met les 2 fichiers infectés en quarantaine sur le serveur » laisse croire que
-   GhostRider agit seul. Proposition : « Le script met les 2 fichiers infectés en quarantaine ».
-2. **Durée.** Proposition : 45 à 60 secondes.
-3. **Histoire courte.** Proposition : les 7 étapes ci-dessus.
-4. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
+1. **Durée.** Proposition : 45 à 60 secondes.
+2. **Histoire courte.** Proposition : les 7 étapes ci-dessus.
+3. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
    portrait, puis les supprimer après accord.
-5. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
+4. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
