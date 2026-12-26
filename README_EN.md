@@ -16,6 +16,12 @@ GhostRider does not replace an AI either, but it organizes the analysis and save
 
 Sorting suspicious, infected and whitelisted files step by step helps you trace the vulnerabilities and origins of the attacks, and GhostRider will suggest a fix.
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=xcC_SsI0SfU"><img src="ressources/images/video.png" alt="Watch the GhostRider demo video on YouTube" width="640"></a>
+</p>
+
+Watch the videos (in French): [the full cleanup of a hacked Joomla site](https://www.youtube.com/watch?v=xcC_SsI0SfU) (2 min 45 s), or [the short version](https://www.youtube.com/shorts/uOWasUPTF10) (60 seconds).
+
 ## Contents
 
 - [Getting started](#getting-started)

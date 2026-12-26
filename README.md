@@ -16,6 +16,12 @@ GhostRider ne remplace pas une IA, mais il va organiser l'analyse et économiser
 
 Un tri progressif des fichiers suspects/infectés/blanchis permettra de remonter les failles et origines des attaques, et GhostRider proposera une correction.
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=xcC_SsI0SfU"><img src="ressources/images/video.png" alt="Voir sur YouTube la vidéo de démonstration de GhostRider" width="640"></a>
+</p>
+
+En vidéo : [le nettoyage complet d'un site Joomla piraté](https://www.youtube.com/watch?v=xcC_SsI0SfU) (2 min 45), ou [la version courte](https://www.youtube.com/shorts/uOWasUPTF10) (60 secondes).
+
 ## Sommaire
 
 - [Démarrer](#démarrer)
