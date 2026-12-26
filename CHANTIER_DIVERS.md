@@ -8,6 +8,8 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
   - [« ? » seul à la ligne dans le dialogue de restauration](#---seul-à-la-ligne-dans-le-dialogue-de-restauration)
   - [Encart « Grands principes » et bouton grisé dans Analyse BDD](#encart--grands-principes--et-bouton-grisé-dans-analyse-bdd)
   - [Renommer Scan et Analyse BDD, et déplacer Analyse BDD](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd)
+  - [Passer en version 1.6.1](#passer-en-version-161)
+  - [Refaire les captures des README](#refaire-les-captures-des-readme)
 - [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
 - [Règles de travail](#règles-de-travail)
 
@@ -105,20 +107,51 @@ des changements de page iraient au mauvais endroit.
 - `ressources/tests/test_interface_1.py`, qui ouvre la page par son nom « Scan », et les tests internes qui vérifient
   le menu ou utilisent les numéros de pages ;
 - `ressources/DOCUMENTATION_TECHNIQUE.md`, `ressources/tests/FABRICATION_VIDEO.md` et les consignes locales ;
-- `README.md`, par l’auteur, puis `README_EN.md` : titre « Scan », sommaire et capture de la page.
+- `README.md`, par l’auteur, puis `README_EN.md` : titre « Scan » et sommaire. Les captures sont
+  traitées [à part](#refaire-les-captures-des-readme).
 
 **Contrôles :** tests internes pour les deux éditions, puis essai du menu, des messages et des passages d’une page à
 l’autre, en français et en anglais.
+
+### Passer en version 1.6.1
+
+- [ ] À faire. Décidé le 26 décembre 2026 : ce sont de petites modifications, et la 1.6 est déjà publiée.
+
+**Où :** `interface/__init__.py`, constante `VERSION`, affichée dans le menu et reprise dans les propriétés Windows.
+
+**Point d’attention :** `VERSION_WINDOWS` ajoute toujours deux zéros. Avec 1.6.1, elle donnerait cinq nombres, alors que
+Windows en attend quatre. La compléter jusqu’à quatre nombres : 1.6.1.0.
+
+**À modifier :** `interface/__init__.py`, `ressources/DOCUMENTATION_TECHNIQUE.md` et les consignes locales, qui indiquent
+la version 1.6. `ressources/tests/test_interface_1.py` lit déjà correctement un numéro comme 1.6.1.0.
+
+**Contrôles :** version affichée dans le menu et propriétés Windows des deux exécutables.
+
+### Refaire les captures des README
+
+- [ ] À faire après la validation des corrections de l’interface. Demandé le 26 décembre 2026.
+
+**Constat :** le menu est visible sur les dix captures, qui montrent toutes l’ancien nom « Scan ». Les cinq captures
+françaises datent en plus de la version 1.5 et ne montrent pas la liste de choix de la langue.
+
+**À refaire :**
+
+- les cinq captures françaises, dans `ressources/images/` ;
+- les cinq captures anglaises, dans `ressources/images/en/`.
+
+Garder les mêmes noms de fichiers, la même largeur et le même site de démonstration, sans donnée personnelle. Les vidéos
+publiées et leur vignette ne changent pas.
+
+**Contrôles :** affichage des deux README, nom des pages et version visibles sur chaque capture.
 
 ## Points laissés à l’auteur sur les README
 
 Repris du [chantier multilingue](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_MULTILINGUE.md), clôturé le 26 décembre 2026.
 
-- [ ] Vérifier que `README.md` décrit bien l’interface livrée. Corrigé le 26 décembre 2026 : les titres « Accueil » et
-  « Configurations » sont devenus « Zone fantôme » et « Sites ». Écarts restants : la mention « Répertoire des
-  diagnostics » est affichée « Répertoire du diagnostic » ; la sélection automatique du site, lorsqu’un seul diagnostic est
-  disponible, n’est pas décrite.
-- [ ] Relire `README_EN.md`.
+- [x] Vérifier que `README.md` décrit bien l’interface livrée. Corrigé le 26 décembre 2026 : les titres « Accueil » et
+  « Configurations » sont devenus « Zone fantôme » et « Sites » ; la mention « Répertoire du diagnostic » est reprise de
+  l’interface ; la sélection automatique du site, lorsqu’un seul diagnostic est disponible, est décrite.
+- [x] Relire `README_EN.md`. Relu le 26 décembre 2026 : libellés conformes à l’interface, deux phrases corrigées.
 - [x] Choisir le README affiché en premier sur GitHub. Décidé le 26 décembre 2026 : le français, comme aujourd’hui.
   L’anglais reste accessible par le lien en haut de la page. À revoir si les rapports sont un jour traduits.
 
