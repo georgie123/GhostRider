@@ -8,8 +8,10 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
   - [« ? » seul à la ligne dans le dialogue de restauration](#---seul-à-la-ligne-dans-le-dialogue-de-restauration)
   - [Encart « Grands principes » et bouton grisé dans Analyse BDD](#encart--grands-principes--et-bouton-grisé-dans-analyse-bdd)
   - [Renommer Scan et Analyse BDD, et déplacer Analyse BDD](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd)
+  - [Remplacer le nom ScanPur par Scan fichiers](#remplacer-le-nom-scanpur-par-scan-fichiers)
   - [Passer en version 1.6.1](#passer-en-version-161)
   - [Refaire les captures des README](#refaire-les-captures-des-readme)
+  - [Yeux du fantôme dans la vidéo en portrait](#yeux-du-fantôme-dans-la-vidéo-en-portrait)
 - [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
 - [Règles de travail](#règles-de-travail)
 
@@ -18,6 +20,9 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
 ### « ? » seul à la ligne dans le dialogue de restauration
 
 - [ ] À corriger. Noté le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
+
+**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
+à l’essayer.
 
 **Où :** page Nettoyages, bloc « Quarantaine locale », bouton **Restaurer le fichier**.
 
@@ -38,6 +43,9 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 ### Encart « Grands principes » et bouton grisé dans Analyse BDD
 
 - [ ] À faire. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
+
+**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
+à l’essayer.
 
 **Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev. Elle sera
 [renommée « Scan BDD (en test) »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
@@ -69,6 +77,11 @@ Le titre du bloc, la liste des sites et la page Protection ne changent pas.
 ### Renommer Scan et Analyse BDD, et déplacer Analyse BDD
 
 - [ ] À faire. Demandé le 26 décembre 2026.
+
+**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
+à l’essayer.
+Reste aussi le titre « Scan » de `README.md` et de `README_EN.md`, à changer avec les
+[captures](#refaire-les-captures-des-readme).
 
 **Où :** menu et titres des pages. « Scan » est commun à GhostRider et à GhostRider-Dev : son nouveau nom apparaîtra
 dans les deux. Analyse BDD existe uniquement dans GhostRider-Dev.
@@ -113,9 +126,74 @@ des changements de page iraient au mauvais endroit.
 **Contrôles :** tests internes pour les deux éditions, puis essai du menu, des messages et des passages d’une page à
 l’autre, en français et en anglais.
 
+### Remplacer le nom ScanPur par Scan fichiers
+
+- [ ] À faire. Demandé le 27 décembre 2026, pendant l’essai de GhostRider-Dev 1.6.1.
+
+**Constat :** la page s’appelle maintenant « Scan fichiers », mais l’ancien nom « ScanPur » ou « Scan pur » reste visible dans
+l’interface, les fichiers produits et la documentation. Il ne s’accorde plus non plus avec « Scan BDD ».
+
+**Correction demandée :** remplacer ce nom par « Scan fichiers » partout où l’utilisateur le voit.
+
+| Où | Aujourd’hui | Prévu |
+| --- | --- | --- |
+| Pages Diagnostics et Nettoyages | « Résultats ScanPur — cochez les fichiers… » | « Résultats de Scan fichiers — cochez les fichiers… » |
+| Messages d’erreur sur les classeurs | « Classeur de gestion ScanPur absent. » | « Classeur de gestion de Scan fichiers absent. » |
+| Dossier des résultats | `ScanPur` | `Scan fichiers` |
+| Rapports | `ScanPur - Rapport Analyse.xlsx` et `.txt` | `Scan fichiers - Rapport Analyse.xlsx` et `.txt` |
+| Onglet du classeur | `Scan pur` | `Scan fichiers` |
+| Classeur de gestion | `_Fichiers Suspects Gestion ScanPur.xlsx` | `_Fichiers Suspects Gestion Scan fichiers.xlsx` |
+| Dossiers des fichiers suspects | `… Arborescence - ScanPur`, `… Cumul - ScanPur` | `… Arborescence - Scan fichiers`, `… Cumul - Scan fichiers` |
+| Fichiers IOC, archives et cache | `ScanPur - IOC.json`, etc. | `Scan fichiers - IOC.json`, etc. |
+| Script de nettoyage | `ScanPur - Nettoyage.ztxt` | `Scan fichiers - Nettoyage.ztxt` |
+| Titre dans ce script | « SÉLECTION NETTOYAGES SCANPUR » | « SÉLECTION NETTOYAGES SCAN FICHIERS » |
+
+En anglais, l’interface dira « File scan ». Les fichiers et les dossiers gardent leur nom français.
+
+**Points d’attention :**
+
+- **Résultats existants.** Avec les nouveaux noms, les diagnostics déjà produits ne seront plus trouvés. Proposition : laisser
+  les anciens dossiers intacts et relancer le scan des sites concernés.
+- **Les deux éditions.** GhostRider 1.6 et GhostRider-Dev partagent la même zone fantôme. Jusqu’à la publication de la
+  nouvelle version, chacune ne verra que ses propres résultats.
+- **Espaces dans les noms.** « Scan fichiers » contient une espace, contrairement à « ScanPur ». Vérifier les chemins et les
+  commandes du script SSH, et n’utiliser qu’un nom sans espace pour ses délimiteurs internes.
+- **Lots de quarantaine en cours.** Vérifier qu’un nettoyage commencé avec l’ancien script peut encore être confirmé et
+  restauré.
+- Les scans Joomla, LimeSurvey et OwnCloud ne changent pas.
+
+**Noms techniques conservés.** Décidé le 27 décembre 2026 : `scans/ScanPur.py`, qui sert aussi à lancer le mode autonome, les
+modules `sp_…` et les noms dans le code ne changent pas. La commande de lancement reste donc la même.
+
+Cette différence de noms doit être documentée, pour que personne ne la prenne pour un oubli :
+
+- dans `ressources/DOCUMENTATION_TECHNIQUE.md`, au début de la partie sur ScanPur : « **Scan fichiers** est le nom affiché
+  dans l’interface et dans les fichiers produits. **ScanPur** est son nom technique : programme `scans/ScanPur.py`, modules
+  `sp_…` et noms dans le code. Il est conservé volontairement, pour ne pas changer la commande de lancement. » ;
+- dans `ressources/MODE_AUTONOME.md`, avant la commande : préciser que `ScanPur.py` lance le même scan que la page Scan
+  fichiers et produit les mêmes fichiers ;
+- dans les consignes locales : utiliser « Scan fichiers » dans tout texte visible, et « ScanPur » seulement pour les noms
+  techniques.
+
+**À modifier :**
+
+- `modules/sp_scan.py` : noms des sorties, onglet et textes du script ;
+- `interface/analyses.py`, `blanchiment.py`, `commandes_ssh.py`, `quarantaine.py` et `fenetre.py`, puis `en.json` ;
+- `ressources/tests/test_interface_1.py`, son guide et les tests internes ;
+- `ressources/MODE_AUTONOME.md`, `ressources/DOCUMENTATION_TECHNIQUE.md` et les consignes locales, avec l’explication des noms
+  techniques ci-dessus ;
+- `README.md`, par l’auteur, puis `README_EN.md`.
+
+**Contrôles :** explication des noms techniques présente dans les deux documents, recherche de « ScanPur » et « Scan pur »
+dans les textes visibles, scan complet, blanchiment, production du
+script, confirmation et restauration, en français et en anglais, puis un lancement en mode autonome.
+
 ### Passer en version 1.6.1
 
 - [ ] À faire. Décidé le 26 décembre 2026 : ce sont de petites modifications, et la 1.6 est déjà publiée.
+
+**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
+à l’essayer.
 
 **Où :** `interface/__init__.py`, constante `VERSION`, affichée dans le menu et reprise dans les propriétés Windows.
 
@@ -143,6 +221,27 @@ Garder les mêmes noms de fichiers, la même largeur et le même site de démons
 publiées et leur vignette ne changent pas.
 
 **Contrôles :** affichage des deux README, nom des pages et version visibles sur chaque capture.
+
+### Yeux du fantôme dans la vidéo en portrait
+
+- [ ] À faire pour la prochaine vidéo. Demandé le 26 décembre 2026, position du regard validée sur une image d’essai.
+
+**Avancement :** `portrait.py` et le guide sont modifiés le 26 décembre 2026. Reste à vérifier sur la prochaine vidéo.
+
+**Constat :** dans les scènes de la vidéo en portrait, le fantôme est placé en bas de l’image. Ses pupilles sont coupées
+par le bord et presque invisibles.
+
+**Correction demandée :** remonter les pupilles en haut du blanc des yeux, comme si le fantôme regardait le texte affiché
+au-dessus de lui.
+
+**À modifier :** l’outil vidéo local `portrait.py`, fonction `fond`, pour les scènes seulement. Dessiner une variante de
+`Fantome.svg` avec les pupilles en (24 ; 26,3) et (40 ; 26,3), au lieu de (26 ; 32) et (42 ; 32). Ne pas changer le titre et
+la fin, où les yeux sont entiers, ni `Fantome.svg`, utilisé par l’interface. Indiquer ce choix dans
+[FABRICATION_VIDEO.md](ressources/tests/FABRICATION_VIDEO.md#version-en-portrait).
+
+La vidéo déjà publiée ne change pas.
+
+**Contrôles :** une image de scène, une image du titre et une image de la fin.
 
 ## Points laissés à l’auteur sur les README
 
