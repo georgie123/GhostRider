@@ -1,6 +1,6 @@
 # Vidéo en portrait pour téléphones et réseaux sociaux
 
-**État au 26 décembre 2026 : réseaux choisis et mise en page validée, outils prêts, tournage à faire.** Un nouveau test
+**État au 26 décembre 2026 : réseaux choisis et mise en page validée, outils prêts et essai validé, tournage à faire.** Un nouveau test
 filmé est nécessaire. Ne pas lancer le tournage sans la demande de l’utilisateur.
 
 ## Sommaire
@@ -152,6 +152,8 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 
 - [x] Produire trois images fixes (Diagnostics, un dialogue, le terminal SSH) à partir de la vidéo en
   paysage actuelle, et faire valider la [mise en page](#mise-en-page) par l’utilisateur.
+- [x] Monter un essai complet de 55 secondes à partir de la vidéo en paysage actuelle : rythme, histoire,
+  cadrages, ouverture et fin validés par l’utilisateur le 26 décembre 2026.
 - [ ] Filmer de nouveau le test, à la demande de l’utilisateur, et garder les captures d’origine.
 - [ ] Fabriquer la vidéo, contrôler toutes les images, puis la livrer.
 - [ ] Reporter la méthode dans `FABRICATION_VIDEO.md`, puis archiver ce chantier.
@@ -170,10 +172,9 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 Déjà pris le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
 [mise en page](#mise-en-page) est validée. Les deux versions se terminent par les adresses
 https://github.com/georgie123/GhostRider et https://hg-map.fr/. Le texte du terminal reste
-« Met les 2 fichiers infectés en quarantaine sur le serveur », dans les deux versions.
+« Met les 2 fichiers infectés en quarantaine sur le serveur », dans les deux versions. La durée, de 45 à 60 secondes, et
+l’histoire en 7 étapes sont validées avec l’essai.
 
-1. **Durée.** Proposition : 45 à 60 secondes.
-2. **Histoire courte.** Proposition : les 7 étapes ci-dessus.
-3. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
+1. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
    portrait, puis les supprimer après accord.
-4. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
+2. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
