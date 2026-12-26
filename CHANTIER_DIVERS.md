@@ -43,11 +43,11 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 **Correction proposée :** aligner Analyse BDD sur Protection, avec la même présentation :
 
-- l’encart « Grands principes » en haut de la page, au-dessus du bloc « Site à analyser ». Texte à valider :
+- l’encart « Grands principes » en haut de la page, au-dessus du bloc « Site à analyser ». Texte validé :
   « Cette fonctionnalité est en cours de préparation. L’analyse de la base de données est désactivée dans l’attente de
   sa réalisation. Aucune analyse ni modification de base de données n’est effectuée automatiquement. » ;
-- un bouton grisé sous la liste des sites, avec l’infobulle « Fonctionnalité en cours de préparation. ». Libellé à
-  valider : « Lancer l’analyse BDD ». Il reste toujours désactivé et ne lance aucun traitement.
+- un bouton grisé sous la liste des sites, avec l’infobulle « Fonctionnalité en cours de préparation. ». Libellé
+  validé : « Lancer l’analyse BDD ». Il reste toujours désactivé et ne lance aucun traitement.
 
 Le titre du bloc, la liste des sites et la page Protection ne changent pas.
 
