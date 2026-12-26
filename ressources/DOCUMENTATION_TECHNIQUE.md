@@ -565,6 +565,8 @@ Aucune modification n'est en attente pour `GhostRider.exe` ni pour `GhostRider-D
 
 ### Historique des recettes livrées
 
+**26 décembre 2026 — publication stable de GhostRider 1.6.** La [release `v1.6`](https://github.com/georgie123/GhostRider/releases/tag/v1.6) a été publiée à 12 h 14 UTC comme dernière version. Le tag pointe sur `030d4db`, fusion de `dev` dans `master`. Le `GhostRider.exe` téléchargé anonymement est identique, octet par octet, à celui qui a réussi le test complet en français ; son SHA-256 est `d6bb1dc7d0b68d70c4659ed0171cc63f2e45e2305796bfee19b4c3f2767db838`. L’édition de développement reste distribuée localement.
+
 **26 décembre 2026 — GhostRider 1.6 fabriqué, interface en français et en anglais.** Après la validation de `GhostRider-Dev.exe` 1.6 par l'utilisateur, `dev` a été repris dans `master` en local, en avance rapide, et `GhostRider.exe` provient du commit commun `8a1a7eb`. Les changements sont ceux de l'entrée suivante. Le test complet de l'interface en français a réussi le même jour sur cet exécutable, nettoyage SSH et contrôle du serveur compris. Le test complet en anglais, facultatif, n'a pas été exécuté.
 
 - Validations des sources en profil `stable` : 310 tests exécutés. Les tests qui demandent les configurations locales ou le scénario utilisateur ont été rejoués dans leur environnement ; aucun échec ne subsiste, 4 tests sont ignorés.

@@ -1,9 +1,8 @@
 # Publication du test d’interface sur Git
 
-**État au 25 décembre 2026 : parties 1 à 3 réalisées sur `dev`, test complet réussi en
-réel. Publié sur `dev`. Reste la reprise dans `master`.** Les améliorations du
-déroulement sont suivies dans la
-[finalisation du test](CHANTIER_FINALISATION_TEST_INTERFACE.md).
+> **Chantier clôturé le 26 décembre 2026.** Le test est publié sur `dev` et `master`, et le
+> test complet a réussi avec `GhostRider.exe` 1.6. Les améliorations du déroulement sont suivies
+> dans la [finalisation du test](../CHANTIER_FINALISATION_TEST_INTERFACE.md).
 
 ## Sommaire
 
@@ -118,7 +117,7 @@ noms `_Site de test`, `_Site de test - Diagnostics` et `_Fichiers blanchis`. Seu
   `ressources/tests/.gitignore`.
 - [x] Relire la différence, puis enregistrer dans Git : publié sur `dev` le
   25 décembre 2026, commit `ce8f537`.
-- [ ] À la fusion de `dev`, reprendre la même version dans `master` et y
+- [x] À la fusion de `dev`, reprendre la même version dans `master` et y
   rejouer le test avec `GhostRider.exe`.
 
 ## Critères de recette

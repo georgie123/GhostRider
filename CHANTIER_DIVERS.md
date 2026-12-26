@@ -1,11 +1,12 @@
 # Chantier divers
 
-Petites corrections à faire dans une prochaine version, trop courtes pour avoir leur propre chantier.
+Petites corrections à faire dans une prochaine version et points à trancher, trop courts pour avoir leur propre chantier.
 
 ## Sommaire
 
 - [Corrections à faire](#corrections-à-faire)
   - [« ? » seul à la ligne dans le dialogue de restauration](#---seul-à-la-ligne-dans-le-dialogue-de-restauration)
+- [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
 - [Règles de travail](#règles-de-travail)
 
 ## Corrections à faire
@@ -30,7 +31,18 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 **Contrôles :** tests internes des langues, puis affichage du dialogue en français et en anglais.
 
+## Points laissés à l’auteur sur les README
+
+Repris du [chantier multilingue](<_archives/2026-12-26 - CHANTIER_MULTILINGUE.md>), clôturé le 26 décembre 2026.
+
+- [ ] Vérifier que `README.md` décrit bien l’interface livrée. Écarts relevés : les titres « Accueil » et
+  « Configurations » désignent les pages Zone fantôme et Sites ; la mention « Répertoire des diagnostics » est
+  affichée « Répertoire du diagnostic » ; la sélection automatique du site, lorsqu’un seul diagnostic est
+  disponible, n’est pas décrite.
+- [ ] Relire `README_EN.md`.
+- [ ] Choisir le README affiché en premier sur GitHub : le français, comme aujourd’hui, ou l’anglais.
+
 ## Règles de travail
 
-- Ces corrections touchent l’exécutable : les regrouper avec la prochaine fabrication, sur `dev`.
+- Les corrections de l’interface touchent l’exécutable : les regrouper avec la prochaine fabrication, sur `dev`.
 - Cocher une correction une fois livrée et validée. Archiver ce fichier quand tout est coché.

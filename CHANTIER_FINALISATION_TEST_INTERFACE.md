@@ -27,7 +27,7 @@ Il ne remplace pas les tests prévus sur `master`.
 Mener `ressources/tests/test_interface_1.py` du premier envoi FileZilla jusqu’à
 la preuve que le site distant et la copie locale sont propres, puis remettre le
 jeu de test en état. La publication du test sur Git est traitée dans
-[son propre chantier](CHANTIER_PUBLICATION_TEST_INTERFACE.md).
+[son propre chantier](<_archives/2026-12-26 - CHANTIER_PUBLICATION_TEST_INTERFACE.md>).
 
 ## État du test
 
@@ -128,11 +128,11 @@ Dans cet ordre :
   les consignes locales.
 - [x] Faire viser `GhostRider` par le guide vidéo, `controler.py` et les tests
   internes, qui visent `GhostRider-Dev`.
-- [ ] Faire suivre `FABRICATION_VIDEO.md` par Git, après la livraison de la vidéo en cours.
+- [x] Faire suivre `FABRICATION_VIDEO.md` par Git, après la livraison de la vidéo en cours.
 - [x] Exécuter le test complet en français sur `GhostRider.exe` 1.6 : réussi le 26 décembre 2026.
   Le test en anglais est facultatif, par décision de l’auteur.
 - [x] Faire la vidéo en français : validée par l’auteur le 26 décembre 2026. La vidéo en anglais est reportée.
-- [ ] Publier la release 1.6.
+- [x] Publier la release 1.6 : en ligne depuis le 26 décembre 2026.
 
 ## Critères de recette
 

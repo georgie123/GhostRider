@@ -23,7 +23,7 @@ sans la demande de l’utilisateur.
 Produire, à partir du même test filmé, une seconde vidéo en portrait, courte et lisible
 sur un téléphone, à publier sur les réseaux sociaux. La vidéo en paysage reste la
 version complète. Sa méthode est décrite dans
-[FABRICATION_VIDEO.md](../GhostRider/ressources/tests/FABRICATION_VIDEO.md), qui reste la référence pour
+[FABRICATION_VIDEO.md](ressources/tests/FABRICATION_VIDEO.md), qui reste la référence pour
 tout ce qui est commun : tournage, floutage, cartons et musique.
 
 La vidéo est d’abord en français. L’anglais est reporté, comme pour la version en paysage.
@@ -56,11 +56,11 @@ demande un nouveau test filmé.**
 | Milieu | Partie utile de l’écran, agrandie |
 | Bas | Fond uni, sans information : les réseaux y affichent leurs boutons et leur légende |
 
-- Reprendre les [textes d’action](../GhostRider/ressources/tests/FABRICATION_VIDEO.md#textes-daction) déjà
+- Reprendre les [textes d’action](ressources/tests/FABRICATION_VIDEO.md#textes-daction) déjà
   validés. Ils sont indispensables ici : beaucoup de vidéos sont regardées sans le son.
 - Cadrer sur une largeur d’environ 1350 pixels de l’écran d’origine, pour garder des textes
   lisibles. Un dialogue est toujours montré en entier.
-- Remplacer le [défilement des pages](../GhostRider/ressources/tests/FABRICATION_VIDEO.md#défilement-des-pages)
+- Remplacer le [défilement des pages](ressources/tests/FABRICATION_VIDEO.md#défilement-des-pages)
   par un cadrage direct sur la partie utile.
 - Garder le style des cartons : fond blanc, bleu de l’interface, fantôme géant. Les
   redessiner en hauteur, sans étirer ceux de la version en paysage.
@@ -82,7 +82,7 @@ ni les enregistrements de Zone fantôme et de Sites.
 
 ## Confidentialité
 
-Les [règles de confidentialité](../GhostRider/ressources/tests/FABRICATION_VIDEO.md#règles-de-confidentialité)
+Les [règles de confidentialité](ressources/tests/FABRICATION_VIDEO.md#règles-de-confidentialité)
 s’appliquent sans exception. Deux précautions s’ajoutent :
 
 - **Un mot illisible en paysage peut devenir lisible une fois agrandi.** Contrôler de nouveau
@@ -95,8 +95,8 @@ s’appliquent sans exception. Deux précautions s’ajoutent :
 
 ### 1. Préalables
 
-- [ ] Livrer la vidéo en paysage en cours.
-- [ ] Ajouter les textes d’action et le défilement à la version en paysage.
+- [x] Livrer la vidéo en paysage en cours.
+- [x] Ajouter les textes d’action et le défilement à la version en paysage.
 - [ ] Prendre les [décisions](#décisions-à-prendre) ci-dessous.
 - [ ] Vérifier, au moment du chantier, la durée, le poids et les zones cachées acceptés par
   chaque réseau choisi. Ces règles changent.
