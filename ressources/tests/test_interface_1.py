@@ -1529,6 +1529,12 @@ def verifier_serveur_nettoye(copie):
             )
         afficher("Serveur vérifié : les deux témoins nettoyés sont absents et les trois fichiers blanchis sont présents.",
                  "green")
+        # Montrer les dossiers d’où les deux témoins ont disparu.
+        for relatif in FICHIERS_A_NETTOYER:
+            chemin = "/".join((REPERTOIRE_DISTANT, REPERTOIRE_A_SELECTIONNER, *Path(relatif).parent.parts))
+            lire_noms_distants(fenetre, champ_distant, chemin)
+            afficher(f"{Path(relatif).name} a disparu de {chemin}.", "green")
+            pause()
         fenetre.close()
         fenetre.wait_not("exists", timeout=30)
     finally:
