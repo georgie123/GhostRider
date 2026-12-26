@@ -100,8 +100,8 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 
 ## Points à trancher
 
-- [ ] **Sauvegarde.** Proposition : un dépôt Git privé, séparé, sans `temporaire`. Autre possibilité : une simple archive
-  copiée ailleurs après chaque publication.
+- [x] **Sauvegarde.** Décidé le 27 décembre 2026 : une archive datée, sans `temporaire`, faite après chaque publication.
+- [ ] **Emplacement de l’archive.** À choisir par l’auteur, de préférence sur un autre disque ou un espace en ligne privé.
 - [ ] **Anciens chantiers.** Une vingtaine de chantiers d’avant la 1.5 sont gardés localement. Proposition : les garder
   dans `notes`, car ils sont très légers.
 - [ ] **Essais de logo et de bannière.** Moins de 2 Mo. Proposition : les déplacer hors de ce répertoire, s’ils servent
@@ -113,7 +113,8 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 À commencer une fois le chantier Scan BDD enregistré sur `dev`, car il modifie aussi des tests internes.
 
 - [ ] Faire trancher les points ci-dessus par l’auteur.
-- [ ] Faire une archive des éléments à garder avant toute modification.
+- [ ] Faire une première archive des éléments à garder avant toute modification, puis vérifier qu’elle se relit.
+- [ ] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication.
 - [ ] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
   chaque différence.
 - [ ] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins.
