@@ -1,7 +1,7 @@
 # Vidéo en portrait pour téléphones et réseaux sociaux
 
-**État au 26 décembre 2026 : à prévoir, rien n’est commencé.** Ne pas lancer ce chantier
-sans la demande de l’utilisateur.
+**État au 26 décembre 2026 : réseaux choisis et mise en page validée, fabrication non commencée.** Un nouveau test
+filmé est nécessaire. Ne pas lancer le tournage sans la demande de l’utilisateur.
 
 ## Sommaire
 
@@ -9,6 +9,7 @@ sans la demande de l’utilisateur.
 - [Pourquoi un montage à part](#pourquoi-un-montage-à-part)
 - [Principe proposé](#principe-proposé)
   - [Mise en page](#mise-en-page)
+  - [Règles de LinkedIn et de Facebook](#règles-de-linkedin-et-de-facebook)
   - [Histoire racontée](#histoire-racontée)
 - [Confidentialité](#confidentialité)
 - [Tâches](#tâches)
@@ -21,7 +22,7 @@ sans la demande de l’utilisateur.
 ## Objectif
 
 Produire, à partir du même test filmé, une seconde vidéo en portrait, courte et lisible
-sur un téléphone, à publier sur les réseaux sociaux. La vidéo en paysage reste la
+sur un téléphone, à publier sur **LinkedIn et Facebook**. La vidéo en paysage reste la
 version complète. Sa méthode est décrite dans
 [FABRICATION_VIDEO.md](ressources/tests/FABRICATION_VIDEO.md), qui reste la référence pour
 tout ce qui est commun : tournage, floutage, cartons et musique.
@@ -36,15 +37,15 @@ lus. Tourner ou réduire la vidéo existante ne suffit donc pas : il faut **cadr
 partie utile de chaque écran**.
 
 Les images floutées actuelles sont enregistrées en 1440 × 852, une taille insuffisante pour
-zoomer. Il faut repartir des captures d’origine. Conséquence :
-**si les captures d’origine sont supprimées après la vidéo en paysage, la version portrait
-demande un nouveau test filmé.**
+zoomer. Il faut repartir des captures d’origine. Celles de la vidéo en paysage validée ont été
+supprimées après sa livraison : **la version portrait demande un nouveau test filmé.**
 
 ## Principe proposé
 
-- **Un seul test filmé** donne les deux vidéos. L’utilisateur n’intervient pas une fois de plus.
+- **Un nouveau test filmé**, une seule fois. Il peut aussi donner une nouvelle version en paysage,
+  avec les textes d’action et le défilement. L’actuelle est conservée jusqu’à la décision de l’utilisateur.
 - **Format :** MP4 de 1080 × 1920 (9:16).
-- **Durée :** 45 à 60 secondes, contre environ 3 minutes en paysage.
+- **Durée :** 45 à 60 secondes, contre 2 min 40 s en paysage.
 - **Nom :** `GhostRider - Test interface - Portrait.mp4`, dans `ressources/videos` de `GhostRider`.
 
 ### Mise en page
@@ -54,31 +55,59 @@ demande un nouveau test filmé.**
 | Haut | Fantôme et nom GhostRider, en petit |
 | Texte | Action en cours, en grand, sur deux lignes au plus |
 | Milieu | Partie utile de l’écran, agrandie |
-| Bas | Fond uni, sans information : les réseaux y affichent leurs boutons et leur légende |
+| Bas | Fantôme géant, en simple décor : Facebook y affiche ses boutons et sa légende |
+
+Le texte et la partie utile tiennent dans une zone de 950 × 980 pixels environ, placée à 270 pixels du
+haut. L’image peut se prolonger plus bas, mais sans rien d’indispensable.
+
+Mise en page validée par l’utilisateur le 26 décembre 2026, sur trois images d’essai :
+
+- fond blanc, bande bleue de 18 pixels en haut, marges de 65 pixels à gauche et à droite ;
+- fantôme et nom GhostRider à 270 pixels du haut, puis le texte d’action en Segoe UI Semibold, 76 pixels
+  au plus, réduit si nécessaire pour tenir sur deux lignes ;
+- partie utile sur 950 pixels de large, dans un cadre à coins arrondis, à partir de 600 pixels du haut ;
+- Diagnostics : la liste des fichiers seule, sans la colonne des chemins ;
+- dialogue : la fenêtre seule, en entier ;
+- terminal SSH : seulement les lignes de la mise en quarantaine et du bilan, sans les chemins du compte.
 
 - Reprendre les [textes d’action](ressources/tests/FABRICATION_VIDEO.md#textes-daction) déjà
   validés. Ils sont indispensables ici : beaucoup de vidéos sont regardées sans le son.
-- Cadrer sur une largeur d’environ 1350 pixels de l’écran d’origine, pour garder des textes
-  lisibles. Un dialogue est toujours montré en entier.
+- Cadrer sur une largeur de 1000 à 1450 pixels environ de l’écran d’origine, selon le contenu, pour
+  garder des textes lisibles. Un dialogue est toujours montré en entier.
 - Remplacer le [défilement des pages](ressources/tests/FABRICATION_VIDEO.md#défilement-des-pages)
   par un cadrage direct sur la partie utile.
 - Garder le style des cartons : fond blanc, bleu de l’interface, fantôme géant. Les
   redessiner en hauteur, sans étirer ceux de la version en paysage.
 
+### Règles de LinkedIn et de Facebook
+
+Relevées le 26 décembre 2026, à revérifier avant la publication.
+
+| Point | LinkedIn | Facebook (Reels) | Choix pour la vidéo |
+|---|---|---|---|
+| Format | De 1:2,4 à 2,4:1 | 9:16, 1080 × 1920 | 1080 × 1920 |
+| Durée | De 3 secondes à 10 minutes au moins | 90 secondes au plus selon plusieurs guides, non confirmé par Facebook | 45 à 60 secondes |
+| Images par seconde | De 10 à 60 | Non relevé | 30 |
+| Poids | De 75 Ko à 5 Go | 4 Go selon des guides | Très en dessous |
+| Zones à laisser vides | Non publiées dans les pages consultées | 14 % en haut, 35 % en bas, 6 % de chaque côté, conseillés pour les publicités | Celles de Facebook |
+
+La même vidéo sert aux deux réseaux. Sources : [aide de LinkedIn](https://www.linkedin.com/help/linkedin/answer/a548372)
+et [recommandations de Meta](https://www.facebook.com/business/ads-guide/update/image/instagram-reels).
+
 ### Histoire racontée
 
 La version courte garde seulement ce qui fait comprendre l’utilité de GhostRider :
 
-1. un site contient 5 fichiers suspects ;
+1. un carton d’ouverture annonce un site infecté, sans donner de nombre ;
 2. GhostRider analyse sa copie locale ;
 3. il affiche les 5 fichiers trouvés ;
 4. 3 fichiers sains sont blanchis ;
 5. un script de nettoyage est produit pour les 2 fichiers infectés ;
 6. l’utilisateur l’exécute lui-même sur le serveur ;
-7. les 2 fichiers ont disparu.
+7. FileZilla montre pendant quelques secondes que les 2 fichiers ont disparu du serveur.
 
-Ne pas montrer les suppressions et l’envoi dans FileZilla, les passages dans l’Explorateur
-ni les enregistrements de Zone fantôme et de Sites.
+Ne pas montrer les autres passages dans FileZilla, dont les suppressions et l’envoi, ni les passages
+dans l’Explorateur, ni les enregistrements de Zone fantôme et de Sites.
 
 ## Confidentialité
 
@@ -96,10 +125,11 @@ s’appliquent sans exception. Deux précautions s’ajoutent :
 ### 1. Préalables
 
 - [x] Livrer la vidéo en paysage en cours.
-- [x] Ajouter les textes d’action et le défilement à la version en paysage.
-- [ ] Prendre les [décisions](#décisions-à-prendre) ci-dessous.
-- [ ] Vérifier, au moment du chantier, la durée, le poids et les zones cachées acceptés par
-  chaque réseau choisi. Ces règles changent.
+- [x] Ajouter les textes d’action et le défilement aux outils. La vidéo en paysage validée a été
+  montée avant et ne les contient pas.
+- [x] Choisir les réseaux et relever [leurs règles](#règles-de-linkedin-et-de-facebook).
+- [ ] Prendre les [décisions](#décisions-à-prendre) restantes.
+- [ ] Revérifier les règles des deux réseaux juste avant la publication.
 
 ### 2. Outils
 
@@ -109,15 +139,20 @@ Dans les outils vidéo, qui restent locaux :
 - [ ] Montage : choisir les images de l’histoire courte et le cadrage de chacune, à partir de
   la position des fenêtres notée dans `index.json`.
 - [ ] `cartons.ps1` : ajouter un modèle en 1080 × 1920.
-- [ ] `assembler.ps1` : accepter la taille 1080 × 1920.
+- [ ] `assembler.ps1` : accepter la taille 1080 × 1920 et produire 30 images par seconde. Les 10 actuelles
+  sont le minimum accepté par LinkedIn. Augmenter aussi le débit, réglé pour la version en paysage.
+- [ ] `terminal.py` : préparer le terminal SSH dans une taille suffisante pour le portrait.
+- [ ] `relire.ps1`, `masquer.py` et `controler.py` : accepter les nouvelles tailles, pour contrôler
+  la confidentialité sur les images finales.
 - [ ] `musique.py` : vérifier que la musique convient à une durée d’une minute.
 
 Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne doit pas changer.
 
 ### 3. Essai puis vidéo
 
-- [ ] Produire trois images fixes (Diagnostics, un dialogue, le terminal SSH) et les faire
-  valider par l’utilisateur sur son téléphone **avant** de monter la vidéo.
+- [x] Produire trois images fixes (Diagnostics, un dialogue, le terminal SSH) à partir de la vidéo en
+  paysage actuelle, et faire valider la [mise en page](#mise-en-page) par l’utilisateur.
+- [ ] Filmer de nouveau le test, à la demande de l’utilisateur, et garder les captures d’origine.
 - [ ] Fabriquer la vidéo, contrôler toutes les images, puis la livrer.
 - [ ] Reporter la méthode dans `FABRICATION_VIDEO.md`, puis archiver ce chantier.
 
@@ -132,12 +167,13 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 
 ## Décisions à prendre
 
-1. **Réseaux visés.** Ils fixent la durée et les zones à laisser vides.
+Déjà pris le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
+[mise en page](#mise-en-page) est validée.
+
+1. **Fin de la vidéo.** Proposition : un carton avec le nom GhostRider et l’adresse de sa page GitHub,
+   où l’on peut le télécharger. Autre choix : le site de l’auteur.
 2. **Durée.** Proposition : 45 à 60 secondes.
-3. **Histoire courte.** Proposition : les 7 étapes ci-dessus, sans FileZilla, sauf si l’on
-   veut y montrer la disparition des 2 fichiers.
-4. **Captures d’origine.** Proposition : pour la prochaine vidéo en paysage, garder les
-   captures non floutées sur le poste jusqu’à la livraison de la version portrait, puis les
-   supprimer après accord.
-5. **Fin de la vidéo.** Proposition : un carton avec le nom GhostRider et l’adresse où le
-   trouver, à choisir par l’utilisateur.
+3. **Histoire courte.** Proposition : les 7 étapes ci-dessus.
+4. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
+   portrait, puis les supprimer après accord.
+5. **Version en paysage.** Proposition : décider après le nouveau tournage s’il faut la remplacer.
