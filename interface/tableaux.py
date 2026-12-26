@@ -1,5 +1,5 @@
 """Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal, QRectF
+from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QComboBox, QBoxLayout, QWidget,
 )
 from interface.composants import liste_deroulante
+from interface.langues import t
 
 LIGNES_PAR_PAGE = 10
 TAILLES_PAGE = (10, 25, 50, 100)
@@ -187,21 +188,22 @@ class ModelePagine(QAbstractTableModel):
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
-            return self.colonnes[section]
+            # Les colonnes gardent leur nom français : il identifie celles des classeurs.
+            return t(self.colonnes[section])
 
 
 class TableauPagine(QFrame):
     def __init__(self, titre, colonnes, parent=None, cochable=False):
         super().__init__(parent)
         self.setObjectName('carte')
-        self.contexte_selection = 'blanchiment' if cochable else None
+        self.phrase_selection = t('{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment.')
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         disposition = QVBoxLayout(self)
         disposition.setContentsMargins(20, 18, 20, 20)
         disposition.setSpacing(12)
         label = QLabel(titre); label.setObjectName('section')
         disposition.addWidget(label)
-        self.etat = QLabel('Choisissez un site pour consulter son diagnostic.')
+        self.etat = QLabel(t('Choisissez un site pour consulter son diagnostic.'))
         self.etat.setObjectName('aide')
         self.etat.setWordWrap(True)
         self.etat.setTextFormat(Qt.TextFormat.PlainText)
@@ -217,7 +219,8 @@ class TableauPagine(QFrame):
             selection.addStretch()
             disposition.addLayout(selection)
         self.vue = QTableView()
-        self.vue.setAccessibleName(titre + (' — sélection pour blanchiment' if cochable else ' — lecture seule'))
+        self.vue.setAccessibleName((t('{titre} — sélection pour blanchiment') if cochable
+                                    else t('{titre} — lecture seule')).format(titre=titre))
         self.vue.setModel(self.modele)
         self.vue.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.vue.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -248,19 +251,19 @@ class TableauPagine(QFrame):
         controles.setSpacing(6)
         controles.addStretch()
         self.taille_page = liste_deroulante()
-        self.taille_page.setAccessibleName(titre + ' — lignes par page')
-        self.taille_page.setToolTip('Nombre de lignes par page')
+        self.taille_page.setAccessibleName(t('{titre} — lignes par page', titre=titre))
+        self.taille_page.setToolTip(t('Nombre de lignes par page'))
         self.taille_page.setStyleSheet('QComboBox { font-size: 12px; padding: 6px; padding-right: 24px; }')
         for taille in TAILLES_PAGE:
             self.taille_page.addItem(str(taille), taille)
-        controles.addWidget(QLabel('Lignes :'))
+        controles.addWidget(QLabel(t('Lignes :')))
         controles.addWidget(self.taille_page)
-        self.precedent = QPushButton('Précédent')
+        self.precedent = QPushButton(t('Précédent'))
         self.precedent.setStyleSheet('font-size: 12px; padding: 8px;')
-        self.precedent.setAccessibleName(titre + ' — page précédente')
-        self.suivant = QPushButton('Suivant')
+        self.precedent.setAccessibleName(t('{titre} — page précédente', titre=titre))
+        self.suivant = QPushButton(t('Suivant'))
         self.suivant.setStyleSheet('font-size: 12px; padding: 8px;')
-        self.suivant.setAccessibleName(titre + ' — page suivante')
+        self.suivant.setAccessibleName(t('{titre} — page suivante', titre=titre))
         self.pagination = QLabel()
         self.pagination.setObjectName('aide')
         self.pagination.setStyleSheet('font-size: 12px;')
@@ -294,19 +297,49 @@ class TableauPagine(QFrame):
         self.etat.style().polish(self.etat)
         self.actualiser()
 
+    def relever(self):
+        """Tri, page, cases et lignes surlignées, à rétablir dans un tableau identique."""
+        modele = self.modele
+        debut = modele.page * modele.taille_page
+        surlignees = {tuple(modele.lignes[debut + index.row()]) for index in self.vue.selectionModel().selectedRows()}
+        return dict(taille=modele.taille_page, tri=(modele.colonne_tri, modele.ordre_tri), page=modele.page,
+                    coches=set(modele.coches), surlignees=surlignees)
+
+    def retablir(self, releve):
+        modele = self.modele
+        self.taille_page.setCurrentIndex(self.taille_page.findData(releve['taille']))
+        # Les cases d'abord : le tri peut porter sur elles.
+        modele.coches = releve['coches'] & {tuple(ligne) for ligne in modele.originales}
+        self.vue.horizontalHeader().setSortIndicator(*releve['tri'])
+        modele.sort(*releve['tri'])
+        modele.aller(releve['page'])
+        debut = modele.page * modele.taille_page
+        for rang in range(modele.rowCount()):
+            if tuple(modele.lignes[debut + rang]) in releve['surlignees']:
+                self.vue.selectionModel().select(modele.index(rang, 0), QItemSelectionModel.SelectionFlag.Select
+                                                 | QItemSelectionModel.SelectionFlag.Rows)
+
     def actualiser(self):
         modele = self.modele
         if modele.cochable:
-            action = 'Décocher' if modele.page_visible_cochee() else 'Cocher'
-            self.tout_cocher.setText(action + ' toutes les cases visibles')
-            self.tout_cocher.setToolTip(action + ' uniquement les lignes de la page affichée de ce tableau.')
-            self.tout_cocher.setAccessibleName(self.titre_selection + ' — ' + action.lower() + ' la page affichée')
+            if modele.page_visible_cochee():
+                libelle = t('Décocher toutes les cases visibles')
+                bulle = t('Décocher uniquement les lignes de la page affichée de ce tableau.')
+                nom = t('{titre} — décocher la page affichée')
+            else:
+                libelle = t('Cocher toutes les cases visibles')
+                bulle = t('Cocher uniquement les lignes de la page affichée de ce tableau.')
+                nom = t('{titre} — cocher la page affichée')
+            self.tout_cocher.setText(libelle)
+            self.tout_cocher.setToolTip(bulle)
+            self.tout_cocher.setAccessibleName(nom.format(titre=self.titre_selection))
             self.tout_cocher.setEnabled(bool(modele.rowCount()))
             if modele.lignes and self.etat.objectName() != 'erreur':
-                self.etat.setText(f'{len(modele.lignes)} ligne(s) - {len(modele.selection())} sélectionnée(s) pour {self.contexte_selection}.')
+                self.etat.setText(self.phrase_selection.format(total=len(modele.lignes),
+                                                               selection=len(modele.selection())))
         self.precedent.setEnabled(modele.page > 0)
         self.suivant.setEnabled(modele.page + 1 < modele.nombre_pages)
-        self.pagination.setText('Page ' + str(modele.page + 1 if modele.nombre_pages else 0)
-                                + ' / ' + str(modele.nombre_pages) + ' · ' + str(len(modele.lignes)) + ' lignes')
+        self.pagination.setText(t('Page {page} / {pages} · {total} lignes',
+            page=modele.page + 1 if modele.nombre_pages else 0, pages=modele.nombre_pages, total=len(modele.lignes)))
         self.vue.setVisible(bool(modele.lignes))
         self.vue.setFixedHeight(self.vue.horizontalHeader().sizeHint().height() + max(1, modele.rowCount()) * 40 + 4)

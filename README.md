@@ -1,5 +1,7 @@
 # <img src="interface/ressources/Fantome.svg" alt="Fantôme bleu de GhostRider" width="40" height="40" align="top"> &nbsp;GhostRider
 
+**Français** · [English](README_EN.md)
+
 GhostRider permet d'organiser le nettoyage, la surveillance et la protection de sites web.
 
 Il fonctionne à partir de copies locales de vos sites web, en produisant des commandes de nettoyage et de protection à vérifier puis exécuter manuellement sur vos serveurs distants.
@@ -53,7 +55,7 @@ Choisir le **Répertoire de blanchiment** dans cette zone, par exemple `_Fichier
 
 Cliquer sur **Ajouter un site**, renseigner **Nom du site (personnalisable)** et choisir sa copie locale dans la zone fantôme, par exemple `_Site de test`. Ce sont les deux seuls champs obligatoires, présentés sur la même ligne.
 
-Sous **Détails**, renseigner si nécessaire **Type d'outil** (Joomla, OwnCloud ou LimeSurvey) et **Version** à gauche, puis **Hébergeur** (Siteground, Alwaysdata ou Infomaniak) et **Accès SSH** (Oui ou Non) à droite. Le type d'outil et l'hébergeur proposent **Non renseigné/Non disponible** par défaut ; la version indique **Non renseignée/Non disponible** lorsqu'elle est vide. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
+Sous **Détails**, renseigner si nécessaire **Outil** et **Version** à gauche, puis **Hébergeur**, **Formule** et **Accès SSH** (Oui ou Non) à droite. Choisir l'outil avant sa version et l'hébergeur avant sa formule. La saisie dans une liste filtre ses propositions ; un champ vide indique **Non renseigné** ou **Non renseignée**. Ces champs sont facultatifs et décrivent le site : le scan lancé par l'interface reste ScanPur, et **Accès SSH = Non** n'empêche pas la production des commandes. Cliquer sur **Enregistrer la configuration**.
 
 Chaque site utilise les dossiers communs de la *zone fantôme*.
 
@@ -102,6 +104,35 @@ Le bouton produit `ScanPur - Nettoyage.ztxt` dans le dossier des résultats. Les
 
 Ouvrir le fichier et exécuter son bloc dans un terminal SSH Bash à la racine du site distant. Le bloc présente une simulation et demande de saisir **CONFIRMER** avant de déplacer les fichiers dans la quarantaine distante. GhostRider conserve le lot associé au site.
 
+Extrait du script produit pour deux fichiers. Les lignes `# […]` remplacent les parties non reproduites :
+
+```bash
+# SÉLECTION NETTOYAGES SCANPUR
+# MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE
+
+CHEMIN_SITE="$PWD"
+DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
+
+ELEMENTS=(
+    66dbb0975findex.php
+    media/plg_editors_tinymce/js/btEFq.php
+)
+
+# […]
+
+if [[ "$MODE_EXECUTION" == "oui" ]]; then
+    read -r -p "Tapez CONFIRMER pour déplacer ces éléments en quarantaine : " REPONSE < /dev/tty
+    if [[ "$REPONSE" != "CONFIRMER" ]]; then
+        echo "Annulé."
+        exit 0
+    fi
+
+# […]
+
+        if mv -- "$CHEMIN_RELATIF" "$DOSSIER_QUARANTAINE/$CHEMIN_RELATIF" 2>/dev/null; then
+            journaliser "[DÉPLACÉ EN QUARANTAINE] $CHEMIN_RELATIF"
+```
+
 De retour dans **Nettoyages**, choisir **Confirmer le nettoyage SSH** après avoir exécuté le bloc. GhostRider reprend la sélection d’origine et met en quarantaine les fichiers correspondants de la copie locale. Le dialogue précise le site, la copie locale et les fichiers concernés.
 
 Pour exécuter le bloc plus tard, laisser le lot en attente. Il reste accessible après fermeture de GhostRider. Pour renoncer sans avoir exécuté le bloc, choisir **Annuler le lot**. Le nouveau script et le scan du même site redeviennent disponibles une fois le lot clos.
@@ -138,7 +169,6 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 - Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
 - Produire un script SSH de protection des répertoires et fichiers.
 - Produire un script d'analyse BDD selon le type d'outil analysé.
-- Rendre l'interface multilingue après la version 1.5, d'abord en français (par défaut) et en anglais, avec un choix de la langue dans le menu, et proposer ce README en anglais. Les rapports, le journal du scan et le mode autonome restent en français.
 
 ## Licence
 

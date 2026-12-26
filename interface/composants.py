@@ -1,7 +1,22 @@
 """Composants visuels communs aux pages et aux tableaux."""
-from PySide6.QtCore import Qt, QRectF, QSize
+from PySide6.QtCore import QCoreApplication, QLibraryInfo, QRectF, QSize, Qt, QTranslator
 from PySide6.QtGui import QPainterPath, QRegion
 from PySide6.QtWidgets import QComboBox, QListView, QStyledItemDelegate, QStyle, QLabel, QSizePolicy
+
+from interface.langues import langue, t
+
+_traduction_qt = None
+
+
+def traduire_qt():
+    """Textes propres à Qt, comme OK ou Copier, dans la langue courante."""
+    global _traduction_qt
+    application = QCoreApplication.instance()
+    if _traduction_qt is not None:
+        application.removeTranslator(_traduction_qt)
+    _traduction_qt = QTranslator(application)
+    if _traduction_qt.load('qtbase_' + langue(), QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        application.installTranslator(_traduction_qt)
 
 
 class SelectionListe(QStyledItemDelegate):
@@ -26,8 +41,14 @@ class ListeDeroulante(QComboBox):
         popup.setMask(QRegion(contour.toFillPolygon().toPolygon()))
 
 
-def liste_deroulante():
-    liste = ListeDeroulante()
+class ChoixLangue(ListeDeroulante):
+    def wheelEvent(self, evenement):
+        # Le choix s'applique aussitôt : la molette ne doit pas le modifier au passage.
+        evenement.ignore()
+
+
+def liste_deroulante(classe=ListeDeroulante):
+    liste = classe()
     vue = QListView(liste)
     vue.setItemDelegate(SelectionListe(vue))
     vue.setSpacing(2)
@@ -44,7 +65,7 @@ class CheminAbrege(QLabel):
         self.setWordWrap(False)
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setToolTip(self.complet)
-        self.setAccessibleName('Chemin de stockage de vos paramètres : ' + self.complet)
+        self.setAccessibleName(t('Chemin de stockage de vos paramètres : {chemin}', chemin=self.complet))
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setMinimumWidth(0)
         self.actualiser()

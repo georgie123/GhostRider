@@ -1466,18 +1466,88 @@ def listeBash(elements):
     )
 
 
-def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES SCANPUR'):
-    """Réutiliser le gabarit autonome ; seule son enveloppe interactive change."""
+# Textes du script de nettoyage destinés à l'utilisateur, traduits à la demande de l'interface.
+# Les commandes, les chemins et les noms du dossier de quarantaine et du journal n'y figurent pas.
+MOT_CONFIRMATION_SSH = 'CONFIRMER'
+QUESTION_SSH = 'Tapez {mot} pour déplacer ces éléments en quarantaine :'
+FIN_SIMULATION_AUTONOME = 'Aucune modification effectuée. Relancez avec --executer pour appliquer.'
+FIN_SIMULATION_COLLAGE = 'Fin de la simulation. Confirmation requise pour appliquer.'
+ENTETE_SSH = (
+    'Se placer à la racine du site dans un terminal Bash connecté en SSH.',
+    'Prérequis : Bash, commandes usuelles (mv, cp, mkdir, chmod, date, dirname, cat),',
+    'droits sur les fichiers du site et écriture dans le répertoire personnel ($HOME).',
+    'Copier-coller le bloc complet ci-dessous. Simulation puis confirmation {mot}.',
+    'Aucun fichier auxiliaire, Python ou GhostRider nécessaire sur le serveur.',
+)
+TEXTES_GABARIT_SSH = (
+    'SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE',
+    'PAR ScanPur.py',
+    'MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE',
+    "ERREUR : impossible d'accéder à",
+    'MODE :',
+    'APPLICATION RÉELLE',
+    'SIMULATION (aucune modification)',
+    'Site :',
+    'élément(s) à traiter :',
+    'Annulé.',
+    'QUARANTAINE -',
+    '[IGNORÉ - CHEMIN NON AUTORISÉ]',
+    '[IGNORÉ - INTROUVABLE]',
+    '[DÉPLACÉ EN QUARANTAINE]',
+    '[DÉPLACÉ APRÈS AJUSTEMENT CHMOD]',
+    '[ÉCHEC]',
+    '[SERA DÉPLACÉ EN QUARANTAINE]',
+    'RÉSUMÉ',
+    'Éléments traités :',
+    'Éléments ignorés :',
+    'Erreurs :',
+    'Quarantaine :',
+    'Journal :',
+    'Éléments encore bloqués :',
+)
+AUTRES_TEXTES_SSH = (
+    'SÉLECTION NETTOYAGES SCANPUR',
+    '[IGNORÉ - CHEMIN OU LIEN NON AUTORISÉ]',
+    'Terminal interactif requis. Aucune modification.',
+    'Aucune cible sélectionnée pour ce traitement. Aucune modification.',
+)
+
+
+def texteSSH(texte, traduire=None, **valeurs):
+    """Traduction sans caractère actif en Bash ; à défaut, le texte français."""
+    traduit = traduire(texte) if traduire is not None else texte
+    if set(traduit) & (set('"$`\\\'\n\r') - set(texte)):
+        traduit = texte
+    return traduit.format(**valeurs) if valeurs else traduit
+
+
+def traduireGabaritSSH(gabarit, traduire):
+    """Traduire avant l'insertion des fichiers, dont les noms ne doivent jamais changer."""
+    mot = texteSSH(MOT_CONFIRMATION_SSH, traduire)
+    remplacements = {texte: texteSSH(texte, traduire) for texte in TEXTES_GABARIT_SSH}
+    # La question et la comparaison avec la réponse reçoivent le même mot.
+    remplacements[QUESTION_SSH.format(mot=MOT_CONFIRMATION_SSH)] = texteSSH(QUESTION_SSH, traduire, mot=mot)
+    remplacements['"' + MOT_CONFIRMATION_SSH + '"'] = '"' + mot + '"'
+    remplacements[FIN_SIMULATION_AUTONOME] = texteSSH(FIN_SIMULATION_COLLAGE, traduire)
+    # Un seul passage, textes longs en premier : une traduction n'est jamais retraduite.
+    motif = '|'.join(re.escape(texte) for texte in sorted(remplacements, key=len, reverse=True))
+    return re.sub(motif, lambda trouve: remplacements[trouve[0]], gabarit)
+
+
+def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES SCANPUR', traduire=None):
+    """Réutiliser le gabarit autonome ; seule son enveloppe interactive change.
+
+    `traduire` est fournie par l'interface ; sans elle, le script reste en français.
+    """
     nom = ('ScanPur - Nettoyage.ztxt', 'ScanPur - Htaccess.ztxt')[int(htaccess)]
-    entete = ('# Se placer à la racine du site dans un terminal Bash connecté en SSH.\n'
-              '# Prérequis : Bash, commandes usuelles (mv, cp, mkdir, chmod, date, dirname, cat),\n'
-              '# droits sur les fichiers du site et écriture dans le répertoire personnel ($HOME).\n'
-              '# Copier-coller le bloc complet ci-dessous. Simulation puis confirmation CONFIRMER.\n'
-              '# Aucun fichier auxiliaire, Python ou GhostRider nécessaire sur le serveur.\n')
+    mot = texteSSH(MOT_CONFIRMATION_SSH, traduire)
+    entete = ''.join('# ' + texteSSH(ligne, traduire).replace('{mot}', mot) + '\n' for ligne in ENTETE_SSH)
     if not elements:
-        return entete + "( printf '%s\\n' 'Aucune cible sélectionnée pour ce traitement. Aucune modification.' )\n"
+        return entete + "( printf '%s\\n' '" + texteSSH(AUTRES_TEXTES_SSH[3], traduire) + "' )\n"
     generateur = genererScriptSSHHtaccess if htaccess else genererScriptSSH
-    script = generateur(Path(nom), elements, titre, retourner_contenu=True)
+    # Le script .htaccess n'est pas produit par l'interface : il reste en français.
+    options = {} if htaccess else {'traduire': traduire}
+    script = generateur(Path(nom), elements, texteSSH(titre, traduire), retourner_contenu=True, **options)
     # Le script est fourni sur stdin : la réponse humaine doit venir du terminal.
     script = script.replace(' REPONSE\n', ' REPONSE < /dev/tty\n')
     # Ne jamais suivre un lien du site vers une autre arborescence sur le serveur.
@@ -1485,15 +1555,15 @@ def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES 
         journaliser "[IGNORÉ - CHEMIN OU LIEN NON AUTORISÉ] $CHEMIN_RELATIF"
         continue
     fi
-'''
+'''.replace(AUTRES_TEXTES_SSH[1], texteSSH(AUTRES_TEXTES_SSH[1], traduire))
     marqueur = 'for CHEMIN_RELATIF in "${ELEMENTS[@]}"; do\n    if'
     script = script.replace(marqueur, 'for CHEMIN_RELATIF in "${ELEMENTS[@]}"; do\n' + garde + '    if')
     script = script.replace('mkdir -p "$DOSSIER_QUARANTAINE"\n',
                             'mkdir -p "$DOSSIER_QUARANTAINE" || return 1\n')
     # Les consignes autonomes de relance d'un fichier .sh ne concernent pas le collage.
     script = '\n'.join(l for l in script.splitlines() if not l.startswith('# USAGE '))
-    script = script.replace('Aucune modification effectuée. Relancez avec --executer pour appliquer.',
-                            'Fin de la simulation. Confirmation requise pour appliquer.')
+    if traduire is None or htaccess:
+        script = script.replace(FIN_SIMULATION_AUTONOME, FIN_SIMULATION_COLLAGE)
     delimiteur = 'SCANPUR_' + uuid.uuid4().hex
     protection = '''chemin_autorise() {
     local P="$1" PARTIE CUMUL=""
@@ -1512,7 +1582,7 @@ def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES 
             + 'traiter_selection() {\n' + script + '\n}\n'
             + 'traiter_selection || exit 1\n'
             + 'if [[ ! -r /dev/tty ]]; then\n'
-            + '    echo "Terminal interactif requis. Aucune modification."; exit 1\nfi\n'
+            + '    echo "' + texteSSH(AUTRES_TEXTES_SSH[2], traduire) + '"; exit 1\nfi\n'
             + 'traiter_selection --executer\n' + delimiteur + '\n)\n')
 
 
@@ -1520,7 +1590,7 @@ def genererScriptSSH(
     cheminSortie,
     elements,
     titreLot,
-    *, retourner_contenu=False,
+    *, retourner_contenu=False, traduire=None,
 ):
     gabarit = '''#!/bin/bash
 # SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE __DATE_GENERATION__ PAR ScanPur.py
@@ -1655,6 +1725,8 @@ if [[ ${#ELEMENTS_BLOQUES[@]} -gt 0 ]]; then
 fi
 '''
 
+    if traduire is not None:
+        gabarit = traduireGabaritSSH(gabarit, traduire)
     gabarit = gabarit.replace('ScanPur.py', globals().get('NOM_PROGRAMME', 'ScanPur') + '.py').replace('ScanPur', globals().get('NOM_SCAN', 'ScanPur'))
     contenu = gabarit.replace(
         '__DATE_GENERATION__',
