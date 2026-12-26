@@ -22,6 +22,7 @@
   - [6. Monter la vidéo](#6-monter-la-vidéo)
   - [7. Contrôler et livrer](#7-contrôler-et-livrer)
   - [8. Nettoyer après validation](#8-nettoyer-après-validation)
+- [Version en portrait](#version-en-portrait)
 - [Cas d’arrêt](#cas-darrêt)
 - [Difficultés rencontrées](#difficultés-rencontrées)
 - [Adapter les outils](#adapter-les-outils)
@@ -35,7 +36,7 @@ Un fichier MP4 dans `ressources/videos` de `GhostRider`, qui remplit toutes ces 
 - la vidéo est un enchaînement de captures fixes, avec un [texte d’action](#textes-daction) en bas et une musique d’ambiance discrète : environ 2 min 30, 15 Mo, 1440 × 912 ;
 - elle a été contrôlée image par image avant la livraison.
 
-Une version en portrait, pour les téléphones et les réseaux sociaux, est prévue dans [son propre chantier](../../CHANTIER_VIDEO_PORTRAIT.md). Ne pas la fabriquer tant que l’utilisateur ne la demande pas.
+Une version courte en portrait, pour LinkedIn et Facebook, se fabrique à partir du même tournage : voir [Version en portrait](#version-en-portrait). Ne pas la fabriquer tant que l’utilisateur ne la demande pas.
 
 ## Langue de la vidéo
 
@@ -116,6 +117,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 | `relire.ps1` | Cherche les mots sensibles et les lignes internes restants |
 | `planche.ps1` | Réunit plusieurs images numérotées pour le contrôle visuel |
 | `terminal.py` | Prépare les cinq images du nettoyage SSH à partir d’une capture du terminal |
+| `portrait.py` | Compose les images, les cartons et le montage de la version en portrait |
 | `masquer.py` | Masque à la main une zone oubliée d’une image floutée |
 | `cartons.ps1` | Crée les cartons de titre, de nettoyage SSH, de contrôle sur le serveur et de fin |
 | `monter.py` | Écarte la préparation du test, puis calcule l’ordre, la durée et le texte de chaque image |
@@ -137,6 +139,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 - La musique d’ambiance est celle de `musique.py`, choisie par l’utilisateur : la même dans les deux langues, à faible volume. Elle est entièrement synthétisée, donc sans licence ni auteur à citer. Ne pas la remplacer par un morceau existant sans vérifier sa licence.
 - Dans un chemin, seul le nom d’utilisateur est masqué : `C:\Users\█████\_Zone fantôme`.
 - Les cartons sont dans la langue de la vidéo. Ils ont un fond blanc, des bandeaux et un titre bleus. Sur tous les cartons, le fantôme GhostRider est géant, coupé par le bord droit : un seul de ses yeux est visible. Le texte est à gauche. Ne pas utiliser de fond gris uni.
+- Le carton de fin affiche les adresses https://github.com/georgie123/GhostRider et https://hg-map.fr/, en paysage comme en portrait.
 - Le carton de titre affiche seulement « GhostRider », la version et la date. Ne pas y écrire « Test d’interface ».
 
 ### Textes d’action
@@ -363,6 +366,30 @@ Après son accord, vérifier le contenu du dossier, puis supprimer les captures 
 Remove-Item -Recurse "$v\brut"
 ```
 
+## Version en portrait
+
+Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mise en page et son histoire sont décrites dans [son chantier](../../CHANTIER_VIDEO_PORTRAIT.md). Elle demande les captures d’origine : la prévoir **avant** de les supprimer.
+
+1. À l’étape [Flouter](#4-flouter), ajouter ``-Grand `"$v\grand`"`` aux arguments de `flouter.ps1`. Chaque image floutée est alors gardée aussi en 2880 × 1704. Donner de même `$v\grand` en troisième argument à `terminal.py`. Une image corrigée avec `masquer.py` doit l’être aussi dans `$v\grand`, avec des coordonnées doublées.
+
+2. Choisir les images de chaque étape sur les planches, puis composer le portrait. Une scène s’écrit `ETAPE:IMAGE:CADRAGE:SECONDES` ; `0123-0140` désigne une suite d’images. Les numéros ci-dessous sont à remplacer :
+
+   ```powershell
+   & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\portrait.py" --index "$v\brut\index.json" --images "$v\grand" --sortie "$v\portrait" --scene scan:0060:lancer:2.5 --scene scan:0062-0075:console:6 --scene diagnostics:0080:fichiers:5 --scene blanchiment:0082-0088:fichiers:4 --scene blanchiment:0090:dialogue:5 --scene script:0110:infectes:5 --scene script:0115:dialogue:4 --scene ssh:t3:ssh:3 --scene ssh:t4:ssh:1.5 --scene ssh:t5:ssh:5 --scene serveur:0207:serveur:4 --scene serveur:0209:serveur:4
+   ```
+
+   Les cadrages sont mesurés dans `CADRAGES`. Si une page a défilé ou a changé, donner directement `X,Y,LARGEUR,HAUTEUR` en pixels de l’écran d’origine. Le script refuse un dossier de sortie qui contient déjà des images.
+
+3. Relire `$v\portrait` avec `relire.ps1`, puis **regarder chaque image en taille réelle** : un mot illisible en paysage peut le devenir une fois agrandi. Seules les deux adresses de `fin.png` doivent être signalées.
+
+4. Composer la musique avec `--montage "$v\portrait\montage.json" --sortie "$v\portrait.wav"`, puis assembler :
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\assembler.ps1" -Images "$v\portrait" -Index "$v\portrait\montage.json" -Video "$v\portrait.mp4" -Musique "$v\portrait.wav" -Portrait
+   ```
+
+5. Contrôler le MP4 comme la version en paysage, puis le ranger sous le nom `GhostRider - Test interface - Portrait.mp4`, sans remplacer un fichier existant.
+
 ## Cas d’arrêt
 
 | Situation | Conduite |
@@ -404,6 +431,7 @@ En cas de changement de poste, d’écran ou d’interface, vérifier :
 - `flouter.ps1` : la taille 2880 × 1704, soit l’écran sans la barre des tâches, et la zone contrôlée dans la barre de titre ;
 - `etapes.py` : les fonctions du test et les libellés de GhostRider utilisés pour dater les étapes, et la vitesse du défilement ;
 - `relire.ps1` et `assembler.ps1` : la taille des images, 1440 × 852 ;
+- `portrait.py` : les parties utiles des écrans (`CADRAGES`), les textes d’ouverture et de fin et la mise en page ;
 - `cartons.ps1` et `assembler.ps1` : la taille finale, 1440 × 912 avec le bandeau.
 
 Après une modification, essayer sur une image de FileZilla, une de l’Explorateur, une de la console et une page de GhostRider avant de traiter une capture complète. Mettre ce guide à jour lorsque la méthode ou les outils changent.

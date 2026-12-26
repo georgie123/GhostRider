@@ -1,6 +1,6 @@
 # Vidéo en portrait pour téléphones et réseaux sociaux
 
-**État au 26 décembre 2026 : réseaux choisis et mise en page validée, fabrication non commencée.** Un nouveau test
+**État au 26 décembre 2026 : réseaux choisis et mise en page validée, outils prêts, tournage à faire.** Un nouveau test
 filmé est nécessaire. Ne pas lancer le tournage sans la demande de l’utilisateur.
 
 ## Sommaire
@@ -135,16 +135,16 @@ s’appliquent sans exception. Deux précautions s’ajoutent :
 
 Dans les outils vidéo, qui restent locaux :
 
-- [ ] `flouter.ps1` : enregistrer aussi les images floutées en taille d’origine.
-- [ ] Montage : choisir les images de l’histoire courte et le cadrage de chacune, à partir de
-  la position des fenêtres notée dans `index.json`.
-- [ ] `cartons.ps1` : ajouter un modèle en 1080 × 1920.
-- [ ] `assembler.ps1` : accepter la taille 1080 × 1920 et produire 30 images par seconde. Les 10 actuelles
-  sont le minimum accepté par LinkedIn. Augmenter aussi le débit, réglé pour la version en paysage.
-- [ ] `terminal.py` : préparer le terminal SSH dans une taille suffisante pour le portrait.
-- [ ] `relire.ps1`, `masquer.py` et `controler.py` : accepter les nouvelles tailles, pour contrôler
-  la confidentialité sur les images finales.
-- [ ] `musique.py` : vérifier que la musique convient à une durée d’une minute.
+- [x] `flouter.ps1` et `terminal.py` : enregistrer aussi les images en 2880 × 1704.
+- [x] `portrait.py`, nouvel outil : choisir les images et leur cadrage, composer chaque image et les
+  cartons en 1080 × 1920, puis calculer le montage. `cartons.ps1` reste réservé au paysage.
+- [x] `assembler.ps1` : option `-Portrait`, en 1080 × 1920 et 30 images par seconde.
+- [x] `relire.ps1` et `masquer.py` : accepter toutes les tailles d’image.
+- [x] `musique.py` : essayé sans changement sur une vidéo de 55 secondes.
+
+Essai du 26 décembre 2026, avec les images de la vidéo en paysage actuelle : toute la chaîne fonctionne,
+et les commandes du paysage donnent les mêmes images qu’avant, sauf le carton de fin, qui porte les liens.
+L’option de floutage en grande taille reste à confirmer sur de vraies captures.
 
 Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne doit pas changer.
 
@@ -168,10 +168,11 @@ Conserver les commandes actuelles : la fabrication de la vidéo en paysage ne do
 ## Décisions à prendre
 
 Déjà pris le 26 décembre 2026 : la vidéo est destinée à **LinkedIn et Facebook**, et la
-[mise en page](#mise-en-page) est validée.
+[mise en page](#mise-en-page) est validée. Les deux versions se terminent par les adresses
+https://github.com/georgie123/GhostRider et https://hg-map.fr/.
 
-1. **Fin de la vidéo.** Proposition : un carton avec le nom GhostRider et l’adresse de sa page GitHub,
-   où l’on peut le télécharger. Autre choix : le site de l’auteur.
+1. **Texte du terminal.** « Met les 2 fichiers infectés en quarantaine sur le serveur » laisse croire que
+   GhostRider agit seul. Proposition : « Le script met les 2 fichiers infectés en quarantaine ».
 2. **Durée.** Proposition : 45 à 60 secondes.
 3. **Histoire courte.** Proposition : les 7 étapes ci-dessus.
 4. **Captures d’origine.** Proposition : les garder sur le poste jusqu’à la validation de la version
