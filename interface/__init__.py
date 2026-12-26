@@ -4,12 +4,18 @@ import os
 from pathlib import Path
 import sys
 
-VERSION = '1.6'
-VERSION_WINDOWS = tuple(map(int, VERSION.split('.'))) + (0, 0)
-PAGES_COMMUNES = ('Zone fantôme', 'Sites', 'Scan', 'Diagnostics', 'Nettoyages')
+VERSION = '1.6.1'
+# Windows attend toujours quatre nombres.
+VERSION_WINDOWS = (tuple(map(int, VERSION.split('.'))) + (0, 0, 0))[:4]
+# Identifiant et titre de chaque page, dans l'ordre du menu.
+PAGES = {
+    'zone': 'Zone fantôme', 'sites': 'Sites', 'scan_fichiers': 'Scan fichiers', 'scan_bdd': 'Scan BDD (en test)',
+    'diagnostics': 'Diagnostics', 'nettoyages': 'Nettoyages', 'protection': 'Protection (en test)',
+}
+PAGES_EN_TEST = ('scan_bdd', 'protection')
 PROFILS = {
-    'stable': ('GhostRider', PAGES_COMMUNES),
-    'dev': ('GhostRider-Dev', PAGES_COMMUNES + ('Protection (en test)', 'Analyse BDD (en test)')),
+    'stable': ('GhostRider', tuple(page for page in PAGES if page not in PAGES_EN_TEST)),
+    'dev': ('GhostRider-Dev', tuple(PAGES)),
 }
 
 if getattr(sys, 'frozen', False):

@@ -40,7 +40,7 @@ def produire_commandes(identifiant, base, lignes):
         cibles = []
         for ligne in dict.fromkeys(tuple(ligne) for ligne in lignes):
             if ligne not in presentes:
-                raise ValueError(t('La sélection a changé ; actualisez les résultats.'))
+                raise ValueError(t('La sélection a changé\u00a0; actualisez les résultats.'))
             try:
                 relatif = cible_relative(ligne[0])
                 if relatif.rsplit('/', 1)[-1] == '.htaccess':
@@ -55,7 +55,7 @@ def produire_commandes(identifiant, base, lignes):
         try:
             destination = publier_script(identifiant, base, numero)
         except (OSError, ValueError, sqlite3.Error) as exc:
-            raise ValueError(t('Lot conservé. Utilisez « Ouvrir le dossier du script » pour réessayer. {erreur}', erreur=exc)) from exc
+            raise ValueError(t('Lot conservé. Utilisez «\u00a0Ouvrir le dossier du script\u00a0» pour réessayer. {erreur}', erreur=exc)) from exc
         resultat['dossier'] = destination.parent
         resultat['produits'].append(destination)
     except (OSError, ValueError, sqlite3.Error) as exc:

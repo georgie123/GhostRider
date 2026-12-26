@@ -76,7 +76,7 @@ class Stockage:
             ):
                 presents = {r['name'] for r in c.execute('PRAGMA table_info(' + table + ')')}
                 if not attendus <= presents:
-                    raise ValueError(t('Base SQLite incompatible : table {table} ou champs requis absents. '
+                    raise ValueError(t('Base SQLite incompatible\u00a0: table {table} ou champs requis absents. '
                                      'La base est conservée.', table=table))
             if c.execute('SELECT COUNT(*) FROM configuration').fetchone()[0] > 1:
                 raise ValueError(t('La base contient plusieurs configurations. Aucune ligne n’a été '
@@ -84,7 +84,7 @@ class Stockage:
             if c.execute('''SELECT COUNT(*) FROM sites s LEFT JOIN configuration c
                             ON c.id=s.configuration_id WHERE c.id IS NULL''').fetchone()[0]:
                 raise ValueError(t('Des sites ne sont pas rattachés aux paramètres de la zone fantôme. '
-                                 'Corrigez leur association dans la base ; les données sont conservées.'))
+                                 'Corrigez leur association dans la base\u00a0; les données sont conservées.'))
             colonnes = {r['name'] for r in c.execute('PRAGMA table_info(sites)')}
             if 'hebergeur' not in colonnes:
                 c.execute('ALTER TABLE sites ADD COLUMN hebergeur TEXT')
@@ -110,6 +110,18 @@ class Stockage:
                          etat TEXT NOT NULL CHECK (etat IN ('attente','application','confirme','annule')))''')
             c.execute('''CREATE UNIQUE INDEX IF NOT EXISTS lot_nettoyage_unique
                          ON lots_nettoyage(site_id) WHERE etat IN ('attente','application')''')
+            c.execute('''CREATE TABLE IF NOT EXISTS bases_donnees (
+id INTEGER PRIMARY KEY AUTOINCREMENT,
+site_id INTEGER NOT NULL REFERENCES sites(id),
+nom_affiche TEXT,
+outil TEXT,
+type_base TEXT NOT NULL DEFAULT 'mysql' CHECK (type_base IN ('mysql', 'postgresql')),
+serveur TEXT,
+port INTEGER,
+nom_base TEXT,
+utilisateur TEXT,
+mot_de_passe_chiffre BLOB,
+prefixe_tables TEXT)''')
 
     @staticmethod
     def _etendre_hebergeurs(c):
@@ -120,13 +132,13 @@ class Stockage:
                                  flags=re.IGNORECASE)
         if not nombre:
             if re.search(r'CHECK\s*\(\s*hebergeur\b', sql, re.IGNORECASE):
-                raise ValueError(t('Base SQLite incompatible : contrainte hébergeur personnalisée. La base est conservée.'))
+                raise ValueError(t('Base SQLite incompatible\u00a0: contrainte hébergeur personnalisée. La base est conservée.'))
             return
         # Un schéma enrichi avec des références entrantes nécessite une migration dédiée.
         for table in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
             nom = '"' + table[0].replace('"', '""') + '"'
             if any(r['table'] == 'sites' for r in c.execute('PRAGMA foreign_key_list(' + nom + ')')):
-                raise ValueError(t('Base SQLite incompatible avec la migration des hébergeurs : '
+                raise ValueError(t('Base SQLite incompatible avec la migration des hébergeurs\u00a0: '
                                  'une table référence sites. La base est conservée.'))
         objets = c.execute("SELECT sql FROM sqlite_master WHERE tbl_name='sites' "
                            "AND type IN ('index','trigger') AND sql IS NOT NULL").fetchall()
@@ -144,7 +156,7 @@ class Stockage:
         if sequence:
             c.execute("UPDATE sqlite_sequence SET seq=? WHERE name='sites'", (sequence[0],))
         if c.execute('PRAGMA foreign_key_check').fetchone():
-            raise ValueError(t('Migration des hébergeurs annulée : références SQLite incompatibles.'))
+            raise ValueError(t('Migration des hébergeurs annulée\u00a0: références SQLite incompatibles.'))
 
     def configuration(self):
         with self.connexion() as c:
@@ -250,6 +262,33 @@ class Stockage:
                          (*valeurs, identifiant)).rowcount != 1:
                 raise ValueError(t('Le site à modifier n’existe plus.'))
             return identifiant
+
+    def bases(self, site_id):
+        with self.connexion() as c:
+            return [dict(r) for r in c.execute('SELECT * FROM bases_donnees WHERE site_id=? ORDER BY id', (site_id,))]
+
+    def enregistrer_base(self, identifiant, site_id, acces):
+        """Ajouter ou modifier une base ; sans la clé mot_de_passe_chiffre, le mot de passe enregistré est conservé."""
+        champs = ('nom_affiche', 'outil', 'type_base', 'serveur', 'port', 'nom_base', 'utilisateur', 'prefixe_tables')
+        if acces.get('port') is not None and not 1 <= acces['port'] <= 65535:
+            raise ValueError(t('Le port doit être un nombre compris entre 1 et 65535.'))
+        valeurs = {champ: (acces.get(champ) or '').strip() or None if champ != 'port' else acces.get('port') for champ in champs}
+        if 'mot_de_passe_chiffre' in acces:
+            valeurs['mot_de_passe_chiffre'] = acces['mot_de_passe_chiffre']
+        with self.connexion() as c:
+            if identifiant is None:
+                return c.execute('INSERT INTO bases_donnees(site_id,' + ','.join(valeurs) + ') VALUES (?' + ',?' * len(valeurs) + ')',
+                                 (site_id, *valeurs.values())).lastrowid
+            if c.execute('UPDATE bases_donnees SET ' + ','.join(champ + '=?' for champ in valeurs) + ' WHERE id=? AND site_id=?',
+                         (*valeurs.values(), identifiant, site_id)).rowcount != 1:
+                raise ValueError(t('La base à modifier n’existe plus.'))
+            return identifiant
+
+    def retirer_base(self, identifiant):
+        with self.connexion() as c:
+            # Effacer aussi du fichier les octets du mot de passe retiré.
+            c.execute('PRAGMA secure_delete=ON')
+            c.execute('DELETE FROM bases_donnees WHERE id=?', (identifiant,))
 
     def verifier_scan(self, identifiant):
         # Même lecture et mêmes contrôles du moteur, sans démarrer une analyse.

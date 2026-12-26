@@ -315,7 +315,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 1. Créer les cartons. Reprendre la version affichée en bas à gauche de GhostRider dans les captures :
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.6" -Langue $l
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.6.1" -Langue $l
    ```
 
    Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.
@@ -383,6 +383,8 @@ Remove-Item -Recurse "$v\brut"
 ## Version en portrait
 
 Elle dure de 45 à 60 secondes, en 1080 × 1920 et 30 images par seconde. Sa mise en page et son histoire sont décrites dans [son chantier archivé](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_VIDEO_PORTRAIT.md). Elle demande les captures d’origine : la prévoir **avant** de les supprimer.
+
+Dans les scènes, le fantôme placé en bas de l’image lève les yeux vers le texte : `portrait.py` remonte ses pupilles, sinon coupées par le bord. Le titre et la fin gardent le fantôme habituel.
 
 1. À l’étape [Flouter](#4-flouter), ajouter ``-Grand `"$v\grand`"`` aux arguments de `flouter.ps1`. Chaque image floutée est alors gardée aussi en 2880 × 1704. Donner de même `$v\grand` en troisième argument à `terminal.py`. Une image corrigée avec `masquer.py` doit l’être aussi dans `$v\grand`, avec des coordonnées doublées.
 

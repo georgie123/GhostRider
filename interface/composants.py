@@ -19,6 +19,17 @@ def traduire_qt():
         application.installTranslator(_traduction_qt)
 
 
+def texte(contenu, nom=None):
+    label = QLabel(contenu)
+    label.setWordWrap(True)
+    label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    if nom:
+        label.setObjectName(nom)
+    return label
+
+
 class SelectionListe(QStyledItemDelegate):
     def paint(self, peintre, option, index):
         option.state &= ~QStyle.StateFlag.State_HasFocus

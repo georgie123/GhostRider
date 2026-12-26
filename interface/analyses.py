@@ -23,12 +23,12 @@ RAPPORT_TEXTE = 'ScanPur - Rapport Analyse.txt'
 MESSAGES_GESTION = dict(
     absent='Classeur de gestion ScanPur absent.',
     verrouille='Le classeur de gestion ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
-    illisible='Impossible de lire le classeur de gestion ScanPur : {erreur}',
+    illisible='Impossible de lire le classeur de gestion ScanPur\u00a0: {erreur}',
 )
 MESSAGES_RAPPORT = dict(
     absent='Classeur Rapport ScanPur absent.',
     verrouille='Le classeur Rapport ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
-    illisible='Impossible de lire le classeur Rapport ScanPur : {erreur}',
+    illisible='Impossible de lire le classeur Rapport ScanPur\u00a0: {erreur}',
 )
 MOIS_FR = ('janv', 'févr', 'mars', 'avr', 'mai', 'juin',
            'juil', 'août', 'sept', 'oct', 'nov', 'déc')

@@ -9,6 +9,18 @@ from PySide6.QtWidgets import (
 from interface.composants import liste_deroulante
 from interface.langues import t
 
+class Cellule(str):
+    """Texte affiché à droite, trié d'après sa valeur ; une valeur absente reste en premier."""
+    def __new__(cls, texte, valeur):
+        cellule = super().__new__(cls, texte)
+        cellule.valeur = (valeur is not None, valeur or 0)
+        return cellule
+
+
+def cle_tri(cellule):
+    return cellule.valeur if isinstance(cellule, Cellule) else cellule.casefold()
+
+
 LIGNES_PAR_PAGE = 10
 TAILLES_PAGE = (10, 25, 50, 100)
 
@@ -70,7 +82,7 @@ class ModelePagine(QAbstractTableModel):
         self.lignes = list(self.originales)
         if self.colonne_tri >= 0:
             self.lignes.sort(key=lambda ligne: (tuple(ligne) in self.coches) if self.cochable and self.colonne_tri == 0
-                             else ligne[self.colonne_tri - int(self.cochable)].casefold(),
+                             else cle_tri(ligne[self.colonne_tri - int(self.cochable)]),
                              reverse=self.ordre_tri == Qt.SortOrder.DescendingOrder)
 
     def remplacer(self, lignes):
@@ -128,6 +140,8 @@ class ModelePagine(QAbstractTableModel):
             return
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
             return ligne[index.column() - int(self.cochable)]
+        if role == Qt.ItemDataRole.TextAlignmentRole and isinstance(ligne[index.column() - int(self.cochable)], Cellule):
+            return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
     def flags(self, index):
         resultat = super().flags(index)

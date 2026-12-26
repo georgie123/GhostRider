@@ -58,7 +58,7 @@ def copier_selection(identifiant, base, lignes):
             if not destination.resolve().is_relative_to(blanchis):
                 raise ValueError(t('Destination hors du répertoire de blanchiment.'))
             if not Path(affichee).is_absolute() or Path(affichee) != destination:
-                raise ValueError(t('Destination différente des paramètres de la zone fantôme ; actualisez les résultats.'))
+                raise ValueError(t('Destination différente des paramètres de la zone fantôme\u00a0; actualisez les résultats.'))
             if not depart.is_file():
                 raise ValueError(t('Fichier suspect absent ou non valide.'))
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -81,12 +81,12 @@ def copier_selection(identifiant, base, lignes):
                     temporaire.chmod(stat.S_IWRITE | stat.S_IREAD)
                     temporaire.unlink()
                 except OSError as exc:
-                    resultat['erreurs'].append(t('Nettoyage du fichier temporaire {chemin} : {erreur}', chemin=temporaire, erreur=exc))
+                    resultat['erreurs'].append(t('Nettoyage du fichier temporaire {chemin}\u00a0: {erreur}', chemin=temporaire, erreur=exc))
     if reussies:
         try:
             retirer_lignes(sortie / CLASSEUR, reussies)
         except Exception as exc:
-            resultat['erreurs'].append(t('Copies réalisées, mais mise à jour du classeur de gestion échouée : {erreur}', erreur=exc))
+            resultat['erreurs'].append(t('Copies réalisées, mais mise à jour du classeur de gestion échouée\u00a0: {erreur}', erreur=exc))
     return resultat
 
 

@@ -77,7 +77,7 @@ TRADUCTIONS = {}
 # Textes de GhostRider recherchés par le test. Le texte français sert de clé de traduction.
 LIBELLES = (
     "Zone fantôme", "Enregistrer la zone fantôme", "Sites", "Site à modifier", "Enregistrer la configuration",
-    "Scan", "Site à analyser", "Lancer le scan", "Scan en cours : {site}", "Scan terminé.",
+    "Scan fichiers", "Site à analyser", "Lancer le scan", "Scan en cours : {site}", "Scan terminé.",
     "Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.",
     "Scan interrompu ou en erreur (code {code}).", "Impossible de démarrer le scan : {erreur}",
     "Le scan n’a pas terminé correctement. Consultez les messages et le journal.", "Journal complet : {chemin}",
@@ -200,7 +200,7 @@ def langue_au_demarrage():
 
 
 def version_executable(executable):
-    """Lit la version dans les propriétés Windows du fichier, par exemple 1.6 pour 1.6.0.0."""
+    """Lit la version dans les propriétés Windows du fichier, par exemple 1.6.1 pour 1.6.1.0."""
     import win32api
 
     try:
@@ -1759,7 +1759,7 @@ def main(langue="fr"):
     choisir_site_interface(fenetre_ghostrider, libelle_interface("Site à modifier"), preparation[2])
     cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Enregistrer la configuration"))
     pause()
-    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Scan"))
+    cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Scan fichiers"))
     pause()
     choisir_site_interface(fenetre_ghostrider, libelle_interface("Site à analyser"), preparation[2])
     cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Lancer le scan"))
