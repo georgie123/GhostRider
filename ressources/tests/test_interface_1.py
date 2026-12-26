@@ -1610,6 +1610,8 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
         if hashlib.sha256((copie / relatif).read_bytes()).digest() != empreintes[relatif]:
             raise RuntimeError(f"Le nettoyage a modifié un fichier blanchi : {relatif}.")
     afficher("Les deux témoins sont en quarantaine locale et les trois fichiers blanchis sont intacts.", "green")
+    # Laisser voir le résultat du nettoyage avant de préparer la prochaine recette.
+    pause()
 
     def lire_lot_en_quarantaine(relatif):
         titre = libelle_interface("{titre} — lecture seule", titre=libelle_interface("Quarantaine locale"))
