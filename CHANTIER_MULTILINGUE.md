@@ -2,7 +2,7 @@
 
 **État au 25 décembre 2026 : l’interface et le script SSH de nettoyage sont traduits et testés
 dans les sources de `dev`.** Les textes anglais sont validés par l’auteur. `README_EN.md` et ses
-captures sont rédigés, et `README.md` renvoie vers la version anglaise. `GhostRider-Dev.exe` 1.6 est validé par l’auteur le 26 décembre 2026, `dev` est repris dans `master` en local et `GhostRider.exe` 1.6 est fabriqué. Restent les tests complets sur `GhostRider.exe`, la publication et le nettoyage du chantier. Le chantier est
+captures sont rédigés, et `README.md` renvoie vers la version anglaise. `GhostRider-Dev.exe` 1.6 est validé par l’auteur le 26 décembre 2026, `dev` est repris dans `master` en local et `GhostRider.exe` 1.6 est fabriqué. Le test complet en français a réussi sur `GhostRider.exe` ; celui en anglais est facultatif. Restent la publication et le nettoyage du chantier. Le chantier est
 réalisé et testé dans `GhostRider-Dev`, sur l’édition de développement (`dev`), avant
 toute reprise dans `master`. Ses maquettes restent locales : elles ne s’affichent pas sur GitHub. L’entrée de la road map du README est retirée depuis le 26 décembre 2026.
 

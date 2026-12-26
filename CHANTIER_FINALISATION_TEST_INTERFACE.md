@@ -6,7 +6,7 @@ contrôle du serveur, quarantaine et restauration compris.**
 Cet essai a duré environ six minutes, pause SSH comprise, sur un seul écran, avec `GhostRider-Dev.exe` en
 version 1.5 fabriqué avant l’interface bilingue. **Décision de l’auteur : les prochains
 tests complets se font sur `master`, après la fusion de `dev`**, avec `GhostRider.exe`
-1.6, en français puis en anglais. Depuis le 25 décembre au soir, le script
+1.6, en français. Le test en anglais est facultatif. Depuis le 25 décembre au soir, le script
 lit une configuration locale et attend `OUI` avant d’agir.
 
 Le même soir, à la demande de l’auteur, un essai filmé en français avec
@@ -129,9 +129,10 @@ Dans cet ordre :
 - [x] Faire viser `GhostRider` par le guide vidéo, `controler.py` et les tests
   internes, qui visent `GhostRider-Dev`.
 - [ ] Faire suivre `FABRICATION_VIDEO.md` par Git, après la livraison de la vidéo en cours.
-- [ ] Exécuter le test complet en français, puis en anglais.
-- [ ] Faire la vidéo en français. La vidéo en anglais est reportée.
-- [ ] Ne publier la release 1.6 qu’après la réussite des deux tests.
+- [x] Exécuter le test complet en français sur `GhostRider.exe` 1.6 : réussi le 26 décembre 2026.
+  Le test en anglais est facultatif, par décision de l’auteur.
+- [x] Faire la vidéo en français : validée par l’auteur le 26 décembre 2026. La vidéo en anglais est reportée.
+- [ ] Publier la release 1.6.
 
 ## Critères de recette
 

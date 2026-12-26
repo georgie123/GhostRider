@@ -565,7 +565,7 @@ Aucune modification n'est en attente pour `GhostRider.exe` ni pour `GhostRider-D
 
 ### Historique des recettes livrées
 
-**26 décembre 2026 — GhostRider 1.6 fabriqué, interface en français et en anglais.** Après la validation de `GhostRider-Dev.exe` 1.6 par l'utilisateur, `dev` a été repris dans `master` en local, en avance rapide, et `GhostRider.exe` provient du commit commun `8a1a7eb`. Les changements sont ceux de l'entrée suivante. Les tests complets de l'interface, en français puis en anglais, restent à faire avant la publication.
+**26 décembre 2026 — GhostRider 1.6 fabriqué, interface en français et en anglais.** Après la validation de `GhostRider-Dev.exe` 1.6 par l'utilisateur, `dev` a été repris dans `master` en local, en avance rapide, et `GhostRider.exe` provient du commit commun `8a1a7eb`. Les changements sont ceux de l'entrée suivante. Le test complet de l'interface en français a réussi le même jour sur cet exécutable, nettoyage SSH et contrôle du serveur compris. Le test complet en anglais, facultatif, n'a pas été exécuté.
 
 - Validations des sources en profil `stable` : 310 tests exécutés. Les tests qui demandent les configurations locales ou le scénario utilisateur ont été rejoués dans leur environnement ; aucun échec ne subsiste, 4 tests sont ignorés.
 - Validations de l'exécutable : version 1.6.0.0, profil, 302 textes anglais, absence de bibliothèques OpenSSL d'autres logiciels ; 24 tests des langues et de la quarantaine avec les modules extraits de l'exécutable ; exécutable déplacé seul pour le scan, les exports, le blanchiment et les bases absente ou existante ; menu de cinq pages, version, changement de langue et fermeture contrôlés dans la fenêtre Windows.
