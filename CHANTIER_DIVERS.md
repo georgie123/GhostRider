@@ -33,7 +33,7 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 ## Points laissés à l’auteur sur les README
 
-Repris du [chantier multilingue](<_archives/2026-12-26 - CHANTIER_MULTILINGUE.md>), clôturé le 26 décembre 2026.
+Repris du [chantier multilingue](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_MULTILINGUE.md), clôturé le 26 décembre 2026.
 
 - [ ] Vérifier que `README.md` décrit bien l’interface livrée. Écarts relevés : les titres « Accueil » et
   « Configurations » désignent les pages Zone fantôme et Sites ; la mention « Répertoire des diagnostics » est

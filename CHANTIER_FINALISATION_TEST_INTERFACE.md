@@ -27,7 +27,7 @@ Il ne remplace pas les tests prévus sur `master`.
 Mener `ressources/tests/test_interface_1.py` du premier envoi FileZilla jusqu’à
 la preuve que le site distant et la copie locale sont propres, puis remettre le
 jeu de test en état. La publication du test sur Git est traitée dans
-[son propre chantier](<_archives/2026-12-26 - CHANTIER_PUBLICATION_TEST_INTERFACE.md>).
+[son propre chantier](https://github.com/georgie123/GhostRider/blob/master/_archives/2026-12-26%20-%20CHANTIER_PUBLICATION_TEST_INTERFACE.md).
 
 ## État du test
 
