@@ -83,7 +83,7 @@ Le début du scan vide la sélection **Blanchir** ; les résultats sont recharg�
 
 ### Consulter les résultats
 
-Choisir un site dans la carte **Résultats**, dont la liste affiche initialement **Choisissez un site**. La mention **Répertoire des diagnostics** indique le dossier commun du site. La page consulte les deux classeurs de résultats du scan, dans cet ordre :
+Choisir un site dans la carte **Résultats**. Si un seul site dispose de diagnostics, il est sélectionné automatiquement ; sinon, la liste affiche d'abord **Choisissez un site**. La mention **Répertoire du diagnostic** indique le dossier commun du site. La page consulte les deux classeurs de résultats du scan, dans cet ordre :
 
 - **Gestion des fichiers suspects** : **Blanchir**, **Fichier suspect** et **Chemin destination blanchiment**, depuis le classeur de gestion des fichiers suspects. Seules les cases sont modifiables.
 - **Rapport** : **Type**, **Catégorie** et **Chemin**, depuis le rapport Excel, en lecture seule.

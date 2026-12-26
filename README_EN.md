@@ -44,7 +44,7 @@ Download [GhostRider.exe](https://github.com/georgie123/GhostRider/releases/late
 
 This is the only file you need. The first time it opens, it creates a local SQLite database to store your settings.
 
-Run the executable. Your antivirus will probably block GhostRider, so you may have to insist a little.
+Run the executable. Your antivirus will probably block GhostRider, so you may need to allow it manually.
 
 The screenshots in this guide show the main edition of GhostRider with a demo site.
 
@@ -68,7 +68,7 @@ Choose the **Whitelist folder** inside this zone, for example `_Whitelisted file
 
 Click **Add a site**, fill in **Site name (customizable)** and choose its local copy in the phantom zone, for example `_Test site`. These are the only two required fields, shown on the same row.
 
-Under **Details**, you can also fill in **Tool** and **Version** on the left, then **Host**, **Plan** and **SSH access** (Yes or No) on the right. Choose the tool before its version, and the host before its plan. Type in a list to filter its entries. These fields are optional and describe the site: the interface always runs the ScanPur scan, and setting **SSH access** to **No** does not prevent commands from being generated. Click **Save settings**.
+Under **Details**, you can also fill in **Tool** and **Version** on the left, then **Host**, **Plan** and **SSH access** (Yes or No) on the right. Choose the tool before its version, and the host before its plan. Type in a list to filter its entries. An empty field shows **Not specified**, or a prompt to choose the tool or host first. These fields are optional and describe the site: the interface always runs the ScanPur scan, and setting **SSH access** to **No** does not prevent commands from being generated. Click **Save settings**.
 
 All sites use the shared folders of the *phantom zone*.
 
