@@ -101,6 +101,7 @@ et « CMS headless ».
 - 27 décembre 2026 : dans `outils_web`, décrire seulement les bases de données. Les répertoires et les fichiers des outils n’en
   font pas partie.
 - 27 décembre 2026 : commencer par Joomla uniquement, pour tester le modèle. Les autres outils restent au catalogue.
+- 27 décembre 2026 : relever [les 181 versions de Joomla](#relever-les-structures) du catalogue, branches 2 à 6.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -319,8 +320,24 @@ Pour chaque version, en local et sans aucun site réel :
 Utiliser toujours la même version de serveur pour un SGBD et la noter dans l’origine du relevé : la description d’une table peut
 changer d’une version de serveur à l’autre.
 
-Pour le test, relever d’abord Joomla. Les versions à relever sont à [trancher](#questions-à-trancher). Si la première et
-la dernière version d’une branche ont la même structure, celles du milieu peuvent être déduites en attendant leur relevé.
+Relever d’abord les 181 versions de Joomla :
+
+| Branche | Versions | Dernière |
+| --- | --- | --- |
+| 2 | 7 | 2.5.28 |
+| 3 | 89 | 3.10.12 |
+| 4 | 42 | 4.4.14 |
+| 5 | 32 | 5.4.10 |
+| 6 | 11 | 6.2.0 |
+
+Commencer par les branches 5 et 6, les plus simples à installer, puis remonter vers les anciennes.
+
+**Anciennes versions, proposition :** les installer entièrement demanderait de vieux PHP. Exécuter plutôt les scripts SQL officiels
+fournis dans l’archive de chaque version, qui créent les tables sans PHP. Vérifier sur au moins une version par branche que le
+résultat est identique à celui d’une installation complète.
+
+Toutes les versions de Joomla étant relevées, aucune structure n’est déduite. Pour les prochains outils, si la première et la
+dernière version d’une branche ont la même structure, celles du milieu pourront être déduites en attendant leur relevé.
 
 ## Fichiers blanchis
 
@@ -469,20 +486,19 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Outils web | Quelles versions de Joomla relever pour le test ? | Les branches 5 et 6 en entier, soit 43 versions |
-| 2 | Outils web | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
-| 3 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 4 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 5 | Outils web | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 6 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 7 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 8 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 9 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 10 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 11 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 12 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 13 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 14 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Outils web | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
+| 2 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 3 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 4 | Outils web | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
+| 5 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 6 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 7 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 8 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 9 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 10 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 11 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 12 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 13 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -510,6 +526,8 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
   conclure qu’une différence est anormale.
 - **Scan BDD :** l’utilisateur y choisit « MySQL / MariaDB » en un seul type. Pour comparer avec `outils_web`, utiliser le
   serveur réellement reconnu à la connexion.
+- **Anciens scripts SQL :** un serveur récent peut les refuser, par exemple pour une date par défaut `0000-00-00`. Régler la session pour les
+  accepter, et noter ce réglage dans l’origine du relevé.
 - **SGBD incohérent :** une structure peut être relevée pour un SGBD absent de `branches_sgbd`. Le signaler et compléter le relevé.
 - **Blanchiments perdus :** dans l’interface, blanchir un fichier remplace celui d’un autre site qui a le même chemin. Le répertoire
   actuel est donc peut-être incomplet. La base n’a pas ce défaut, car elle distingue les fichiers par leur empreinte. La correction
@@ -528,7 +546,8 @@ Les premières réflexions sur les effets dans le scan et la signature des verdi
 - [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
 - [ ] Écrire le script SQL de création, avec la vue de lecture.
 - [ ] Reprendre le catalogue et les règles existantes.
-- [ ] Écrire l’outil de relevé, puis relever les premières versions.
+- [ ] Écrire l’outil de relevé.
+- [ ] Relever les branches 5 et 6 de Joomla, puis les branches 4, 3 et 2.
 - [ ] Remesurer le volume avec de vraies structures.
 - [ ] Relever les configurations par défaut.
 - [ ] Examiner le répertoire de blanchiment : nombre, tailles et fichiers sensibles.
