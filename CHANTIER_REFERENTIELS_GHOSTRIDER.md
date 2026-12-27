@@ -104,6 +104,7 @@ et « CMS headless ».
 - 27 décembre 2026 : relever [les 181 versions de Joomla](#relever-les-structures) du catalogue, branches 2 à 6.
 - 27 décembre 2026 : relever Joomla sur MySQL, MariaDB et PostgreSQL. Une version qui n’accepte pas un de ces SGBD est notée comme
   telle, sans relevé.
+- 27 décembre 2026 : traiter une [extension](#catalogue) comme un outil rattaché à son outil parent, sans table séparée.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -264,6 +265,9 @@ avec les structures, car elles valent pour toutes les versions.
 **Outil parent :** une extension est un outil rattaché à un autre, avec ses propres versions et structures. Le cas existe déjà :
 WooCommerce est une extension de WordPress. Les règles Joomla citent aussi des tables d’extensions, comme `fabrik_lists` et
 `kunena_categories`.
+
+Pour le test, créer la fiche de cinq extensions de Joomla et y rattacher leurs règles : Fabrik, SP Page Builder, Kunena, Akeeba Backup
+et JCE. Relever leurs versions et leurs structures plus tard : certaines sont payantes ou n’ont pas toutes leurs archives en ligne.
 
 ### Structures
 
@@ -488,18 +492,17 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Outils web | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
-| 2 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 3 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 4 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 5 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 6 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 7 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 8 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 9 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 10 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 11 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 12 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 2 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 3 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 4 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 5 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 6 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 7 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 8 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 9 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 10 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 11 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -546,7 +549,7 @@ Les premières réflexions sur les effets dans le scan et la signature des verdi
 - [ ] Relever à la main deux versions de Joomla pour vérifier le modèle.
 - [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
 - [ ] Écrire le script SQL de création, avec la vue de lecture.
-- [ ] Reprendre le catalogue et les règles existantes.
+- [ ] Reprendre le catalogue et les règles existantes, en rattachant les règles des extensions à leur propre fiche.
 - [ ] Écrire l’outil de relevé.
 - [ ] Relever les branches 5 et 6 de Joomla, puis les branches 4, 3 et 2.
 - [ ] Remesurer le volume avec de vraies structures.
