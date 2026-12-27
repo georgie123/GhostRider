@@ -28,6 +28,7 @@ Il réunit depuis le 27 décembre 2026 les anciens chantiers « base de référe
 - [Tables du schéma `outils_web`](#tables-du-schéma-outils_web)
   - [Schéma](#schéma)
   - [Catalogue](#catalogue)
+  - [Types de sites](#types-de-sites)
   - [Structures](#structures)
   - [Vue de lecture](#vue-de-lecture)
   - [Règles de protection](#règles-de-protection)
@@ -105,6 +106,7 @@ et « CMS headless ».
 - 27 décembre 2026 : relever Joomla sur MySQL, MariaDB et PostgreSQL. Une version qui n’accepte pas un de ces SGBD est notée comme
   telle, sans relevé.
 - 27 décembre 2026 : traiter une [extension](#catalogue) comme un outil rattaché à son outil parent, sans table séparée.
+- 27 décembre 2026 : regrouper les 38 catégories en [12 types de sites](#types-de-sites), en gardant la catégorie d’origine.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -253,8 +255,8 @@ avec les structures, car elles valent pour toutes les versions.
 
 | Table | Contenu | Unicité |
 | --- | --- | --- |
-| `types_sites` | CMS, forum, e-commerce, etc. | Nom |
-| `outils` | Outil, type de site, langage, site officiel, présence d’une base de données, outil parent | Nom |
+| `types_sites` | Les 12 [types de sites](#types-de-sites) | Nom |
+| `outils` | Outil, type de site, catégorie d’origine, langage, site officiel, présence d’une base de données, outil parent | Nom |
 | `outils_branches` | Branches de chaque outil | Outil et branche |
 | `outils_versions` | Version, branche, date de publication | Outil et version |
 | `sgbd` | MySQL, MariaDB, PostgreSQL, etc. | Code |
@@ -268,6 +270,26 @@ WooCommerce est une extension de WordPress. Les règles Joomla citent aussi des 
 
 Pour le test, créer la fiche de cinq extensions de Joomla et y rattacher leurs règles : Fabrik, SP Page Builder, Kunena, Akeeba Backup
 et JCE. Relever leurs versions et leurs structures plus tard : certaines sont payantes ou n’ont pas toutes leurs archives en ligne.
+
+### Types de sites
+
+| Type de site | Outils | Catégories d’origine |
+| --- | --- | --- |
+| Frameworks web | 34 | Framework web, Micro-framework web, Plateforme low-code web, Générateur de site / framework web |
+| CMS et blogs | 33 | CMS, CMS / blog, CMS headless, CMS sans base de données, CMS / PIM / DXP |
+| Bibliothèques front-end | 10 | Framework front-end, Bibliothèque front-end, Éditeur web, Gestion des cookies |
+| Générateurs de sites statiques | 9 | Générateur de site statique |
+| Gestion et facturation | 9 | Gestion de projet, CRM, ERP / CRM, Facturation, Gestion d'adhérents, Gestion de parc / helpdesk, Dossier médical |
+| E-commerce | 7 | E-commerce, E-commerce (extension WordPress) |
+| Forums et réseaux sociaux | 6 | Forum, Réseau social |
+| Fichiers et médias | 5 | Cloud / partage de fichiers, Galerie photo, Collections / patrimoine, Partage de texte |
+| Wikis et documentation | 4 | Wiki, Wiki / documentation |
+| Messagerie et marketing | 4 | Webmail, Lettres d'information, Marketing automation, Statistiques web |
+| Formation et questionnaires | 3 | Plateforme d'apprentissage (LMS), Questionnaires en ligne |
+| Administration | 1 | Administration de bases de données |
+
+La catégorie d’origine reste dans `outils`, car elle est plus précise que le type. LimeSurvey est ainsi de type « Formation et
+questionnaires », avec la catégorie « Questionnaires en ligne ».
 
 ### Structures
 
@@ -492,17 +514,16 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 2 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 3 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 4 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 5 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 6 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 7 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 8 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 9 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 10 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 11 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 2 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 3 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 4 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 5 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 6 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 7 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 8 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 9 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 10 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -562,7 +583,7 @@ Les premières réflexions sur les effets dans le scan et la signature des verdi
 
 ## Contrôles
 
-- **Catalogue :** mêmes nombres que dans le fichier JSON.
+- **Catalogue :** mêmes nombres que dans le fichier JSON, et chacun des 125 outils a un type de site.
 - **Empreintes :** deux relevés de la même version donnent la même empreinte ; un seul champ modifié en donne une autre.
 - **Partage :** ajouter une version sans changement ne crée ni structure ni définition.
 - **SGBD :** un même outil installé sur deux SGBD a deux structures distinctes pour la même version.
