@@ -39,6 +39,7 @@ Il réunit depuis le 27 décembre 2026 les anciens chantiers « base de référe
   - [Tables du schéma `fichiers_blanchis`](#tables-du-schéma-fichiers_blanchis)
   - [Provenance](#provenance)
   - [Contenu des fichiers](#contenu-des-fichiers)
+  - [Chargement](#chargement)
   - [Retirer un fichier](#retirer-un-fichier)
 - [Fichiers infectés](#fichiers-infectés)
   - [Fichiers concernés](#fichiers-concernés)
@@ -87,7 +88,7 @@ récupération et de sécurité sont décrites pour la suite, mais leur dévelop
 | Modèles Joomla, LimeSurvey et OwnCloud de `configs/` | 66 tables figées ou exclues, 23 champs sensibles | Directe |
 | Structures des tables | Rien | À relever |
 | Configurations par défaut | Rien | À relever |
-| Répertoire de blanchiment du poste de l’auteur | Fichiers déjà blanchis, sans provenance ni motif | À reprendre |
+| Répertoire de blanchiment du poste de l’auteur | Fichiers déjà blanchis, sans provenance ni motif | Chargement manuel, plus tard |
 | Quarantaine confirmée du poste de l’auteur | Fichiers infectés, par site et par lot | À reprendre |
 
 Le catalogue compte 1 804 branches et 38 catégories d’outils. Certaines catégories se recoupent, comme « CMS », « CMS / blog »
@@ -110,6 +111,8 @@ et « CMS headless ».
 - 27 décembre 2026 : regrouper les 38 catégories en [12 types de sites](#types-de-sites), en gardant la catégorie d’origine.
 - 27 décembre 2026 : PostgreSQL remplace la base Access comme source du catalogue. Après la reprise, le catalogue est modifié
   seulement dans PostgreSQL. La base Access est gardée en archive.
+- 27 décembre 2026 : charger les [fichiers blanchis](#chargement) plus tard, manuellement. Aucune reprise automatique du répertoire de
+  blanchiment.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -414,6 +417,13 @@ nouvelle liste de motifs et de rechercher leur provenance plus tard.
   plus tard par erreur. En cas de doute, traiter le fichier comme sensible.
 - **Fichier trop gros :** au-delà de la [taille maximale](#taille-maximale), garder seulement l’empreinte.
 
+### Chargement
+
+L’auteur charge les fichiers blanchis lui-même, plus tard. Le schéma est donc créé vide.
+
+- Un fichier chargé sans provenance ni motif reste accepté : ces informations peuvent être ajoutées ensuite.
+- Le répertoire de blanchiment actuel reste en place, et les scans continuent de s’en servir.
+
 ### Retirer un fichier
 
 Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le risque principal de ce schéma.
@@ -517,15 +527,14 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 2 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 3 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 4 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 5 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 6 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 7 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 8 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 9 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 2 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 3 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 4 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 5 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 6 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 7 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 8 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -585,8 +594,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - [ ] Relever les branches 5 et 6 de Joomla, puis les branches 4, 3 et 2.
 - [ ] Remesurer le volume avec de vraies structures.
 - [ ] Relever les configurations par défaut.
-- [ ] Examiner le répertoire de blanchiment : nombre, tailles et fichiers sensibles.
-- [ ] Reprendre les fichiers déjà blanchis, puis rechercher leur provenance dans les archives officielles de Joomla.
+- [ ] Charger les fichiers blanchis, manuellement et plus tard.
 - [ ] Examiner les quarantaines confirmées : nombre, tailles et fichiers sensibles.
 - [ ] Essayer le chiffrement, l’ajout et la récupération avec un fichier inoffensif.
 - [ ] Mettre à jour la documentation technique.
