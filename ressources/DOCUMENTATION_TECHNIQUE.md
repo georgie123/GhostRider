@@ -598,7 +598,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/scan_bdd.py` : type et version du serveur dans le journal et le classeur.
 - `interface/__init__.py` : version 1.7, et 1.7.0.0 dans les propriétés Windows.
 
-Validation sur Windows : 336 tests pour chaque édition, sans échec. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés dans la base du site de test et l'essai sur PostgreSQL.
+Validation sur Windows : 336 tests pour chaque édition, sans échec. Exécutable : version et profil, pilotes des bases embarqués, 50 tests avec les modules extraits, scan et exports de l'exécutable déplacé seul, menu et changement de langue dans la fenêtre Windows. Un lot de nettoyage créé avec l'ancien script reste confirmable et restaurable. SHA-256 de `GhostRider-Dev.exe` : `845570b6593c88feac3daf5d9703f004bfe5d35041978157c2a4bb727d0ad341`. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés dans la base du site de test et l'essai sur PostgreSQL.
 
 ### Historique des recettes livrées
 

@@ -1,7 +1,7 @@
 # Chantier scan BDD
 
-**État au 26 décembre 2026 : développement terminé et `GhostRider-Dev.exe` 1.6.1 fabriqué. Restent l’essai de
-l’interface et les essais sur de vraies bases.**
+**État au 27 décembre 2026 : remarques du premier essai corrigées et `GhostRider-Dev.exe` 1.7 fabriqué. Restent l’essai
+de l’interface, la comparaison des nombres de la base du site de test et l’essai sur PostgreSQL.**
 
 ## Sommaire
 
@@ -350,8 +350,7 @@ La même page, une fois le scan terminé. L’encart « Grands principes » rest
 
 ## Tâches
 
-Avancement au 26 décembre 2026 : les tâches de développement sont écrites dans les sources et essayées hors Windows, avec
-des bases fictives MariaDB et PostgreSQL. Elles seront cochées une fois l’interface validée.
+Avancement au 27 décembre 2026 : les tâches de développement sont terminées et intégrées à `GhostRider-Dev.exe` 1.7. Elles seront cochées une fois l’interface validée.
 
 - [x] Vérifier que l’hébergeur du site de test accepte les connexions extérieures à sa base, et autoriser l’adresse IP du
   poste si besoin. Connexion réussie le 27 décembre 2026, confirmée par l’auteur.
@@ -371,6 +370,8 @@ Relevées par l’auteur pendant l’essai de `GhostRider-Dev.exe` 1.6.1, le 27 
 ### Encart séparé pour les bases de données
 
 - [ ] À corriger.
+
+**Avancement :** corrigé dans `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026. Reste à l’essayer.
 
 **Où :** page Sites de GhostRider-Dev.
 
@@ -397,6 +398,8 @@ GhostRider.
 
 - [ ] À corriger.
 
+**Avancement :** corrigé dans `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026. Reste à l’essayer.
+
 **Où :** page Sites de GhostRider-Dev, bloc « Bases de données », sous le nom d’une base incomplète.
 
 **Constat :** le texte « À compléter avant un scan : Serveur, Nom de la base, Utilisateur » ne dit pas de quel scan il
@@ -414,6 +417,8 @@ s’agit. Ces champs ne servent pas à Scan fichiers.
 ### Indiquer le type et la version du serveur
 
 - [ ] À corriger.
+
+**Avancement :** corrigé dans `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026. Reste à l’essayer.
 
 **Où :** page Scan BDD de GhostRider-Dev, journal du scan et fichier `Scan BDD - Tables.xlsx`.
 
@@ -453,7 +458,7 @@ Le fichier est à l’emplacement prévu, avec les colonnes prévues. Il ne cont
 
 Reste à vérifier dans l’outil d’administration de la base :
 
-- [ ] Type et version du serveur, avec `SELECT VERSION()`.
+- [ ] Type et version du serveur, avec `SELECT VERSION()` : les comparer à la ligne « Serveur » du journal.
 - [ ] Liste des tables : confirmer que la base n’en contient que deux, et que l’utilisateur a bien accès à toutes.
 - [ ] Nombres d’enregistrements, avec un `SELECT COUNT(*)` par table.
 - [ ] Champs texte de `j4_users` : 10 relevés, alors que 9 étaient attendus pour Joomla 4, nombre à confirmer lui aussi.

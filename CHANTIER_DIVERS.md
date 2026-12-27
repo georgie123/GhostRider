@@ -9,7 +9,7 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
   - [Encart « Grands principes » et bouton grisé dans Analyse BDD](#encart--grands-principes--et-bouton-grisé-dans-analyse-bdd)
   - [Renommer Scan et Analyse BDD, et déplacer Analyse BDD](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd)
   - [Remplacer le nom ScanPur par Scan fichiers](#remplacer-le-nom-scanpur-par-scan-fichiers)
-  - [Passer en version 1.6.1](#passer-en-version-161)
+  - [Passer en version 1.7](#passer-en-version-17)
   - [Refaire les captures des README](#refaire-les-captures-des-readme)
   - [Yeux du fantôme dans la vidéo en portrait](#yeux-du-fantôme-dans-la-vidéo-en-portrait)
 - [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
@@ -21,8 +21,8 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
 
 - [ ] À corriger. Noté le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
 
-**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
-à l’essayer.
+**Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
+l’essayer.
 
 **Où :** page Nettoyages, bloc « Quarantaine locale », bouton **Restaurer le fichier**.
 
@@ -44,8 +44,8 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 - [ ] À faire. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
 
-**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
-à l’essayer.
+**Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
+l’essayer.
 
 **Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev. Elle sera
 [renommée « Scan BDD (en test) »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
@@ -78,10 +78,10 @@ Le titre du bloc, la liste des sites et la page Protection ne changent pas.
 
 - [ ] À faire. Demandé le 26 décembre 2026.
 
-**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
-à l’essayer.
-Reste aussi le titre « Scan » de `README.md` et de `README_EN.md`, à changer avec les
-[captures](#refaire-les-captures-des-readme).
+**Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
+l’essayer.
+Les titres et les textes de `README.md` et de `README_EN.md` sont changés ; leurs
+[captures](#refaire-les-captures-des-readme) restent à refaire.
 
 **Où :** menu et titres des pages. « Scan » est commun à GhostRider et à GhostRider-Dev : son nouveau nom apparaîtra
 dans les deux. Analyse BDD existe uniquement dans GhostRider-Dev.
@@ -129,6 +129,12 @@ l’autre, en français et en anglais.
 ### Remplacer le nom ScanPur par Scan fichiers
 
 - [ ] À faire. Demandé le 27 décembre 2026, pendant l’essai de GhostRider-Dev 1.6.1.
+
+**Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
+l’essayer.
+Dans le script de nettoyage, le nom du journal et la mention d’origine disent aussi « Scan fichiers » ; les commandes sont
+identiques. Les anciens dossiers `ScanPur` restent intacts : relancer le scan du site de test pour le retrouver dans
+Diagnostics et Nettoyages.
 
 **Constat :** la page s’appelle maintenant « Scan fichiers », mais l’ancien nom « ScanPur » ou « Scan pur » reste visible dans
 l’interface, les fichiers produits et la documentation. Il ne s’accorde plus non plus avec « Scan BDD ».
@@ -188,20 +194,21 @@ Cette différence de noms doit être documentée, pour que personne ne la prenne
 dans les textes visibles, scan complet, blanchiment, production du
 script, confirmation et restauration, en français et en anglais, puis un lancement en mode autonome.
 
-### Passer en version 1.6.1
+### Passer en version 1.7
 
-- [ ] À faire. Décidé le 26 décembre 2026 : ce sont de petites modifications, et la 1.6 est déjà publiée.
+- [ ] À faire. Décidé le 27 décembre 2026, avec l’ajout du scan BDD et le nouveau nom des fichiers. La 1.6.1, prévue la
+  veille, n’a jamais été publiée.
 
-**Avancement :** code écrit et `GhostRider-Dev.exe` 1.6.1 fabriqué le 26 décembre 2026, sans nouvel échec aux tests internes. Reste
-à l’essayer.
+**Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
+l’essayer.
 
 **Où :** `interface/__init__.py`, constante `VERSION`, affichée dans le menu et reprise dans les propriétés Windows.
 
-**Point d’attention :** `VERSION_WINDOWS` ajoute toujours deux zéros. Avec 1.6.1, elle donnerait cinq nombres, alors que
-Windows en attend quatre. La compléter jusqu’à quatre nombres : 1.6.1.0.
+**Point d’attention :** `VERSION_WINDOWS` ajoute toujours deux zéros. Avec trois nombres, elle en donnerait cinq, alors que
+Windows en attend quatre. Elle est maintenant complétée jusqu’à quatre nombres : 1.7.0.0.
 
 **À modifier :** `interface/__init__.py`, `ressources/DOCUMENTATION_TECHNIQUE.md` et les consignes locales, qui indiquent
-la version 1.6. `ressources/tests/test_interface_1.py` lit déjà correctement un numéro comme 1.6.1.0.
+la version 1.6. `ressources/tests/test_interface_1.py` lit déjà correctement ce numéro.
 
 **Contrôles :** version affichée dans le menu et propriétés Windows des deux exécutables.
 
