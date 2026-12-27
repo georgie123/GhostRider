@@ -68,6 +68,7 @@ et « CMS headless ».
   Leur liste est ouverte, MySQL et MariaDB sont séparés, et les SGBD acceptés sont notés pour chaque branche.
 - 27 décembre 2026 : décrire seulement les bases de données. Les répertoires et les fichiers des outils ne font pas partie du
   chantier.
+- 27 décembre 2026 : commencer par Joomla uniquement, pour tester le modèle. Les autres outils restent au catalogue.
 
 ## Stocker les structures par version
 
@@ -263,20 +264,19 @@ Pour chaque version, en local et sans aucun site réel :
 Utiliser toujours la même version de serveur pour un SGBD et la noter dans l’origine du relevé : la description d’une table peut
 changer d’une version de serveur à l’autre.
 
-Commencer par la dernière version de chaque branche de Joomla, LimeSurvey et OwnCloud, puis relever les autres. Si la première et
+Commencer par la dernière version de chaque branche de Joomla, puis relever les autres. Si la première et
 la dernière version d’une branche ont la même structure, celles du milieu peuvent être déduites en attendant leur relevé.
 
 ## Questions à trancher
 
 | N° | Question | Proposition |
 | --- | --- | --- |
-| 1 | Par quels outils commencer ? | Joomla, LimeSurvey et OwnCloud, déjà analysés par GhostRider |
-| 2 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
-| 3 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
-| 4 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 5 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 6 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 7 | Où héberger la base ? | À discuter quand le modèle sera validé |
+| 1 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
+| 2 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
+| 3 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 4 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 5 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
+| 6 | Où héberger la base ? | À discuter quand le modèle sera validé |
 
 ## Règles à respecter
 
