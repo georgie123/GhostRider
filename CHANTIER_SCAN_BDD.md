@@ -46,7 +46,7 @@ et ne modifie jamais la base. Il se connecte, liste toutes les tables dans un fi
 l’interface.
 
 Le chantier s’arrête là. La recherche de contenus suspects dans les tables et les corrections n’en font pas partie. La
-recherche fait l’objet d’un [chantier séparé](CHANTIER_SCAN_BDD_CONTENUS.md), à discuter.
+recherche fait l’objet d’un [chantier séparé](CHANTIER_SCAN_BDD_CONTENUS.md).
 
 ## Point de départ
 

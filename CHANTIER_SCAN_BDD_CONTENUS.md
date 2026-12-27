@@ -1,6 +1,7 @@
 # Chantier scan BDD : recherche de fragments suspects
 
-**État au 27 décembre 2026 : à discuter, rien n’est développé. Les choix marqués « Proposition » ne sont pas validés.**
+**État au 27 décembre 2026 : les [dix décisions de départ](#décisions-prises) sont prises, rien n’est développé. Les points
+marqués « Proposition » restent à confirmer.**
 
 Suite du [chantier scan BDD](CHANTIER_SCAN_BDD.md), qui s’arrête à la liste des tables, des types de champs et des index.
 
@@ -11,7 +12,8 @@ Suite du [chantier scan BDD](CHANTIER_SCAN_BDD.md), qui s’arrête à la liste 
   - [Ce que le scan BDD sait déjà](#ce-que-le-scan-bdd-sait-déjà)
   - [Ce que font les analyseurs du mode autonome](#ce-que-font-les-analyseurs-du-mode-autonome)
   - [Ce que les motifs actuels détectent](#ce-que-les-motifs-actuels-détectent)
-- [Questions à trancher](#questions-à-trancher)
+- [Décisions prises](#décisions-prises)
+- [Points à préciser pendant le développement](#points-à-préciser-pendant-le-développement)
 - [Champs à inspecter](#champs-à-inspecter)
 - [Où faire la recherche](#où-faire-la-recherche)
 - [Lecture des tables](#lecture-des-tables)
@@ -19,6 +21,7 @@ Suite du [chantier scan BDD](CHANTIER_SCAN_BDD.md), qui s’arrête à la liste 
   - [Familles de fragments](#familles-de-fragments)
   - [Contenus codés](#contenus-codés)
   - [Limiter les fausses alertes](#limiter-les-fausses-alertes)
+  - [Domaines d’un site](#domaines-dun-site)
 - [Données personnelles et secrets](#données-personnelles-et-secrets)
 - [Résultats](#résultats)
   - [Fichier Excel](#fichier-excel)
@@ -78,23 +81,39 @@ seulement sur les fichiers. Essai du 27 décembre 2026, avec les deux listes ré
 **Conséquence :** réutiliser les listes existantes ne suffit pas. Une base piratée contient surtout du HTML et du JavaScript
 injectés dans des articles, des modules ou des réglages. Il faut une liste propre aux bases de données.
 
-## Questions à trancher
+## Décisions prises
 
-| N° | Question | Proposition |
-| --- | --- | --- |
-| 1 | Où chercher les fragments : sur le serveur ou dans GhostRider ? | [Dans GhostRider](#où-faire-la-recherche) |
-| 2 | Inspecter toutes les tables, ou celles que l’utilisateur coche ? | Toutes cochées au départ, avec la possibilité d’en retirer |
-| 3 | Lancer la recherche avec la liste des tables, ou par un second bouton ? | Un second bouton, car elle est bien plus longue |
-| 4 | Inspecter aussi les champs binaires ? | Non au départ, mais le signaler dans la [couverture](#couverture) |
-| 5 | Que faire d’une table trop lente ? | Passer à la suivante et la noter comme partielle, au lieu d’abandonner tout le scan |
-| 6 | Que faire d’une valeur très longue ? | La lire en entier jusqu’à une limite, à fixer après des mesures, et signaler le dépassement |
-| 7 | Quelles [familles de fragments](#familles-de-fragments) retenir pour la première version ? | Les six premières |
-| 8 | Comment reconnaître le domaine du site et les domaines de confiance ? | Un champ facultatif par site |
-| 9 | Montrer un extrait du contenu suspect ? | Oui, court, avec les secrets masqués |
-| 10 | Tenir compte de l’outil du site, par exemple des tables sensibles de Joomla ? | Non au départ, pour garder un scan valable partout |
+- 27 décembre 2026 (question 1) : chercher les fragments [dans GhostRider](#où-faire-la-recherche), après une seule lecture de
+  chaque table.
+- 27 décembre 2026 (question 2) : toutes les tables sont cochées au départ dans « Tables de la base ». L’utilisateur peut en
+  décocher, et les tables décochées sont indiquées dans la [couverture](#couverture).
+- 27 décembre 2026 (question 3) : lancer la recherche par un second bouton, « Chercher les contenus suspects », une fois les
+  tables listées. « Lancer le scan BDD » continue de lister les tables seulement.
+- 27 décembre 2026 (question 4) : ne pas inspecter les champs binaires au départ. Indiquer leur nombre pour chaque table dans
+  la [couverture](#couverture).
+- 27 décembre 2026 (question 5) : si une table est trop lente, garder ses alertes, la marquer « Partielle » et passer à la
+  suivante. Si trois tables de suite sont trop lentes, arrêter la recherche et garder les résultats obtenus. La liste des
+  tables garde sa règle actuelle : abandon si une requête dure plus de 45 secondes.
+- 27 décembre 2026 (question 6) : lire toutes les valeurs en entier, sans limite de longueur. Les plus longues sont lues par
+  [morceaux](#lecture-des-tables).
+- 27 décembre 2026 (question 7) : chercher les neuf [familles de fragments](#familles-de-fragments) dès la première version.
+  Les alertes faibles, comme les mots de spam, sont classées après les autres.
+- 27 décembre 2026 (question 8) : ajouter deux champs dans la page Sites, « Domaine du site », obligatoire, et « Domaines de
+  confiance », facultatif. Voir [Domaines d’un site](#domaines-dun-site).
+- 27 décembre 2026 (question 9) : montrer un extrait d’environ 150 caractères autour du fragment, avec les
+  [secrets masqués](#données-personnelles-et-secrets).
+- 27 décembre 2026 (question 10) : ne pas tenir compte de l’outil du site au départ. La même recherche s’applique à toutes les
+  bases. Des règles propres à un outil pourront venir en complément.
 
-La question 5 change une règle décidée pour la liste des tables : « le scan est abandonné si une requête dure plus de
-45 secondes ». Elle garderait son sens pour la description de la base, pas pour la lecture d’une table.
+## Points à préciser pendant le développement
+
+Les dix questions de départ sont tranchées. Restent des réglages, à fixer avec des mesures et des exemples :
+
+- longueur minimale des [champs à inspecter](#champs-à-inspecter) ;
+- décodage du [Base64](#contenus-codés) et importance d’un code HTML affiché comme du texte ;
+- nom de la [catégorie](#familles-de-fragments) pour le HTML et le JavaScript ;
+- nombre de [mots de spam](#limiter-les-fausses-alertes) différents nécessaires pour une alerte ;
+- nombre maximal d’alertes par table et par fragment dans le [fichier Excel](#fichier-excel).
 
 ## Champs à inspecter
 
@@ -102,6 +121,8 @@ La question 5 change une règle décidée pour la liste des tables : « le scan 
   domaines fondés sur du texte.
 - **Famille JSON :** `json`, et `jsonb` sur PostgreSQL. MariaDB enregistre un champ `JSON` en `longtext` : il est donc inspecté
   avec la famille Texte.
+- **Champs binaires :** non inspectés dans la première version, mais signalés dans la [couverture](#couverture). Certains outils
+  y rangent du texte : les inspecter reste possible plus tard.
 - **Champs trop courts :** un champ de quelques caractères ne peut pas contenir de fragment utile. Proposition : ignorer
   ceux de moins de 10 caractères, à confirmer d’après la liste de fragments retenue.
 - **Vues :** à ignorer. Leur contenu vient de tables déjà lues, et leur calcul peut être long. Leur définition peut en
@@ -118,8 +139,8 @@ La question 5 change une règle décidée pour la liste des tables : « le scan 
 | B. Dans GhostRider, après lecture des champs | Une seule lecture par table, mêmes résultats sur tous les serveurs, contenus codés décodables | Tout le texte est transféré |
 | C. Tri simple sur le serveur avec `LIKE`, puis contrôle dans GhostRider | Moins de transfert | Ne voit pas les contenus codés, chaque ligne est quand même lue par le serveur |
 
-**Proposition : la solution B.** Chaque enregistrement est lu une fois, avec tous ses champs texte et JSON, puis comparé à tous
-les fragments. Le serveur du site ne fait que lire.
+**Décision du 27 décembre 2026 : la solution B.** Chaque enregistrement est lu une fois, avec tous ses
+champs texte et JSON, puis comparé à tous les fragments. Le serveur du site ne fait que lire.
 
 **Durée mesurée :** le 27 décembre 2026, les 54 motifs actuels ont parcouru environ 1,2 million de caractères par seconde sur
 le poste de l’auteur. Une base de 100 millions de caractères demanderait donc moins d’une minute et demie de calcul, sans
@@ -140,10 +161,21 @@ ORDER BY id
 LIMIT 500 ;
 ```
 
-- **Clé sur plusieurs champs :** même principe, en comparant tous les champs de la clé.
-- **Table sans clé primaire :** utiliser une clé unique dont aucun champ n’est vide, sinon une lecture continue. Le résultat
-  ne pourra alors pas désigner l’enregistrement : l’indiquer.
-- **Taille des lots :** la réduire quand les valeurs sont longues, pour ne pas remplir la mémoire.
+- **Clé sur plusieurs champs :** même principe, en comparant tous les champs de la clé. Écrire la condition sous la forme
+  `a >= :a AND (a > :a OR b > :b)` : avec `(a, b) > (:a, :b)`, MySQL risque de relire toute la table à chaque lot.
+- **Table sans clé primaire :** utiliser une clé unique dont aucun champ n’est vide, sinon une seule lecture continue. Dans ce
+  dernier cas, la table ne peut pas être reprise après 45 secondes, et le résultat ne peut pas désigner l’enregistrement :
+  l’indiquer.
+- **Taille des lots :** 500 enregistrements au plus. Partir de moins si la taille moyenne d’un enregistrement, connue par la
+  liste des tables, est grande, pour ne pas remplir la mémoire.
+- **Valeurs très longues :** les lire en entier, sans les mettre dans un lot. Au-delà d’un million de caractères, le lot donne
+  seulement leur longueur ; GhostRider les demande ensuite une par une, en morceaux d’un million de caractères, puis les
+  recolle avant la recherche. Un fragment à cheval sur deux morceaux est ainsi trouvé, et le JSON reste décodable. Cette
+  méthode évite aussi la taille maximale d’un échange avec MySQL et MariaDB (`max_allowed_packet`). La limite de 45 secondes
+  s’applique à chaque morceau.
+- **Lot de plus de 45 secondes :** le recommencer avec dix fois moins d’enregistrements. Si ce petit lot dépasse aussi la
+  limite, la table est trop lente : la marquer « Partielle » et passer à la suivante.
+- **Trois tables trop lentes de suite :** arrêter la recherche en gardant les résultats obtenus.
 - **Serveur ménagé :** une seule requête à la fois, et une limite de durée par requête.
 - **Base en activité :** des enregistrements peuvent changer pendant le scan. Le résultat correspond au moment de la lecture.
 - **Arrêt :** la recherche peut être longue. Il faut un bouton pour l’arrêter en gardant les alertes déjà trouvées,
@@ -188,24 +220,44 @@ Un fragment peut être présent sans être visible tel quel :
 ### Limiter les fausses alertes
 
 - **Scripts légitimes :** statistiques, vidéos, cartes et formulaires sont courants dans un article. Le domaine du site et
-  une liste de domaines de confiance évitent de les signaler. GhostRider ne connaît pas aujourd’hui le domaine d’un
-  site : il faudrait l’ajouter dans la page Sites.
+  une liste de domaines de confiance évitent de les signaler : voir [Domaines d’un site](#domaines-dun-site).
 - **Articles techniques :** un site qui parle de programmation contient du code légitime. Le signaler, sans le présenter
   comme une infection certaine.
-- **Mots de spam :** un mot isolé ne prouve rien. Le classer en dernier, ou demander plusieurs mots différents dans
-  la même valeur.
+- **Mots de spam :** cette famille donnera le plus de fausses alertes. Un mot isolé ne prouve rien. Le
+  classer en dernier, ou demander plusieurs mots différents dans la même valeur.
 - **Vocabulaire de l’interface :** parler de « contenu suspect », jamais de « contenu infecté ».
+
+### Domaines d’un site
+
+GhostRider n’enregistre aujourd’hui aucun domaine. Deux champs sont à ajouter dans la configuration d’un site :
+
+| Champ | Saisie | Utilisation |
+| --- | --- | --- |
+| Domaine du site | Obligatoire, un seul domaine | Reconnaître les scripts et les liens du site lui-même |
+| Domaines de confiance | Facultatif, plusieurs domaines | Ne pas signaler leurs scripts comme externes |
+
+- **Saisie tolérante :** accepter une adresse copiée du navigateur et n’en garder que le domaine, sans `www.`.
+- **Sous-domaines :** ceux du site et des domaines de confiance sont acceptés aussi. `exemple.test.pirate.test` n’est pas un
+  sous-domaine de `exemple.test`.
+- **Sites déjà enregistrés :** ils n’ont pas de domaine. Ils restent utilisables pour le reste, mais le domaine est demandé au
+  prochain enregistrement du site, et la recherche ne démarre pas sans lui.
+- **Base SQLite commune :** GhostRider 1.6 ne connaît pas ces champs. Les ajouter sans modifier les données existantes ni
+  empêcher cette version d’enregistrer un site. L’obligation est donc contrôlée par l’interface, pas par SQLite.
+- **Limite :** un domaine de confiance peut lui-même être détourné, surtout s’il permet de charger d’autres scripts. Seule
+  l’alerte « script externe » est retirée : le contenu reste soumis aux autres recherches.
 
 ## Données personnelles et secrets
 
 Cette étape lit le vrai contenu de la base : noms, adresses, messages, mots de passe hachés, jetons de connexion. C’est le
 principal changement par rapport à la liste des tables.
 
-- **Aucun champ enregistré en entier :** seulement un extrait court autour du fragment, 150 caractères par exemple.
+- **Aucun champ enregistré en entier :** seulement un extrait d’environ 150 caractères autour du fragment.
 - **Secrets masqués :** les champs dont le nom évoque un mot de passe, un jeton ou une clé sont inspectés, mais leur extrait
   est remplacé par « [MASQUÉ] ». `modules/audit_bdd.py` le fait déjà pour le mode autonome : vérifier s’il peut être réutilisé
   tel quel.
 - **Clé primaire :** elle peut être une adresse électronique. Prévoir de la masquer dans ce cas.
+- **Partage du fichier Excel :** un extrait peut contenir un nom ou une adresse électronique. Prévenir l’utilisateur avant
+  qu’il ne partage ce fichier.
 - **Journal du scan :** il donne des nombres et des noms de tables, jamais de contenu.
 - **Rien ne sort du poste :** les valeurs lues ne sont ni envoyées ailleurs, ni conservées après le scan.
 - **Encart « Grands principes » :** l’annoncer clairement. Proposition : « La recherche lit le contenu de vos tables sans
@@ -230,9 +282,11 @@ principal changement par rapport à la liste des tables.
 
 - **Dans la page Scan BDD**, un second tableau « Contenus suspects » sous « Tables de la base », paginé et trié comme les
   autres : Table, Champ, Clé, Catégorie, Force, Extrait. Les alertes fortes viennent en premier.
-- **Tableau « Tables de la base » :** si la question 2 est validée, y ajouter des cases à cocher et le texte « … ligne(s) - …
+- **Tableau « Tables de la base » :** y ajouter des cases à cocher, toutes cochées au départ, et le texte « … ligne(s) - …
   sélectionnée(s) pour la recherche ». Une colonne « Suspects » pourrait donner le nombre d’alertes par table.
 - **Extrait en texte simple :** le contenu ne doit jamais être interprété comme du HTML, y compris au survol.
+- **Bouton « Chercher les contenus suspects » :** sous « Tables de la base », désactivé tant qu’aucune table n’est listée ou
+  cochée.
 - **Avancement :** nom de la table, enregistrements lus et alertes trouvées.
 
 ### Couverture
@@ -243,7 +297,7 @@ et raison, enregistrements lus sur le total, et état.
 | État | Signification |
 | --- | --- |
 | Complète | Tous les enregistrements ont été lus |
-| Partielle | Limite de durée ou de taille atteinte, ou arrêt demandé |
+| Partielle | Limite de durée atteinte, ou arrêt demandé |
 | Non lue | Droit manquant, erreur ou table décochée |
 
 Le message final doit le dire aussi : « Aucun contenu suspect trouvé dans les 72 tables lues. 3 tables n’ont pas été lues en
@@ -252,7 +306,7 @@ entier. »
 ## Règles à respecter
 
 - Aucune écriture dans la base : session en lecture seule et requêtes `SELECT` uniquement.
-- Réservé à GhostRider-Dev, dans la page Scan BDD existante.
+- Réservé à GhostRider-Dev, dans la page Scan BDD existante. Les deux champs de domaine sont dans la page Sites.
 - Aucun changement dans les analyseurs du mode autonome ni dans le scan des fichiers.
 - Aucun mot de passe, secret ni contenu de la base dans le journal.
 - Tout nouveau texte est écrit en français et traduit en anglais dans la même modification.
@@ -261,9 +315,10 @@ entier. »
 
 ## Étapes proposées
 
-- [ ] Répondre aux [questions](#questions-à-trancher).
+- [x] Répondre aux dix questions de départ : voir [Décisions prises](#décisions-prises).
 - [ ] Mesurer la lecture et le transfert sur la base du site de test.
 - [ ] Choisir la première liste de fragments, avec des exemples suspects et des exemples légitimes pour chacun.
+- [ ] Ajouter les deux champs de domaine à la page Sites.
 - [ ] Écrire la lecture par lots : noms des champs, clés, limites, reprise et arrêt.
 - [ ] Écrire la recherche : décodage du JSON, fragments, catégories, extraits et masquage.
 - [ ] Produire le fichier Excel et sa couverture.
