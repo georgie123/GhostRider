@@ -45,7 +45,8 @@ Rendre fonctionnelle la page Scan BDD de GhostRider-Dev, avec un nouveau scan qu
 et ne modifie jamais la base. Il se connecte, liste toutes les tables dans un fichier Excel et les affiche dans
 l’interface.
 
-Le chantier s’arrête là. La recherche de contenus suspects dans les tables et les corrections n’en font pas partie.
+Le chantier s’arrête là. La recherche de contenus suspects dans les tables et les corrections n’en font pas partie. La
+recherche fait l’objet d’un [chantier séparé](CHANTIER_SCAN_BDD_CONTENUS.md), à discuter.
 
 ## Point de départ
 
