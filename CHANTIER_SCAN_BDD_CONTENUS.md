@@ -1,7 +1,7 @@
 # Chantier scan BDD : recherche de fragments suspects
 
-**État au 27 décembre 2026 : les [dix décisions de départ](#décisions-prises) sont prises, rien n’est développé. Les points
-marqués « Proposition » restent à confirmer.**
+**État au 27 décembre 2026 : la recherche est développée et testée sur des données fictives. Il reste à fabriquer
+GhostRider-Dev, puis à l’[essayer sur la base du site de test](#étapes-proposées).**
 
 Suite du [chantier scan BDD](CHANTIER_SCAN_BDD.md), qui s’arrête à la liste des tables, des types de champs et des index.
 
@@ -13,7 +13,7 @@ Suite du [chantier scan BDD](CHANTIER_SCAN_BDD.md), qui s’arrête à la liste 
   - [Ce que font les analyseurs du mode autonome](#ce-que-font-les-analyseurs-du-mode-autonome)
   - [Ce que les motifs actuels détectent](#ce-que-les-motifs-actuels-détectent)
 - [Décisions prises](#décisions-prises)
-- [Points à préciser pendant le développement](#points-à-préciser-pendant-le-développement)
+- [Réglages retenus pendant le développement](#réglages-retenus-pendant-le-développement)
 - [Champs à inspecter](#champs-à-inspecter)
 - [Où faire la recherche](#où-faire-la-recherche)
 - [Lecture des tables](#lecture-des-tables)
@@ -105,15 +105,21 @@ injectés dans des articles, des modules ou des réglages. Il faut une liste pro
 - 27 décembre 2026 (question 10) : ne pas tenir compte de l’outil du site au départ. La même recherche s’applique à toutes les
   bases. Des règles propres à un outil pourront venir en complément.
 
-## Points à préciser pendant le développement
+## Réglages retenus pendant le développement
 
-Les dix questions de départ sont tranchées. Restent des réglages, à fixer avec des mesures et des exemples :
+Ces choix ont été faits en développant. Ils restent modifiables après l’essai sur la base du site de test.
 
-- longueur minimale des [champs à inspecter](#champs-à-inspecter) ;
-- décodage du [Base64](#contenus-codés) et importance d’un code HTML affiché comme du texte ;
-- nom de la [catégorie](#familles-de-fragments) pour le HTML et le JavaScript ;
-- nombre de [mots de spam](#limiter-les-fausses-alertes) différents nécessaires pour une alerte ;
-- nombre maximal d’alertes par table et par fragment dans le [fichier Excel](#fichier-excel).
+| Réglage | Choix |
+| --- | --- |
+| Champs trop courts | Moins de 10 caractères : ignorés, et cités dans la couverture |
+| Catégorie du HTML et du JavaScript | Nouvelle catégorie `SCRIPT SUSPECT` |
+| Mots de spam | Au moins deux mots différents dans la même valeur |
+| Code HTML affiché comme du texte | Signalé avec une force faible |
+| Script écrit directement dans un contenu | Famille ajoutée, « Script intégré », de force moyenne |
+| Cadre externe visible | Non signalé : les vidéos et les cartes en utilisent |
+| Base64 | Non décodé dans cette version |
+| Nombre maximal d’alertes | 500 par table et par famille, avec le nombre total trouvé |
+| Valeurs lues à part | À partir de 100 000 caractères, pour garder des lots légers |
 
 ## Champs à inspecter
 
@@ -123,8 +129,8 @@ Les dix questions de départ sont tranchées. Restent des réglages, à fixer av
   avec la famille Texte.
 - **Champs binaires :** non inspectés dans la première version, mais signalés dans la [couverture](#couverture). Certains outils
   y rangent du texte : les inspecter reste possible plus tard.
-- **Champs trop courts :** un champ de quelques caractères ne peut pas contenir de fragment utile. Proposition : ignorer
-  ceux de moins de 10 caractères, à confirmer d’après la liste de fragments retenue.
+- **Champs trop courts :** un champ de quelques caractères ne peut pas contenir de fragment utile. Ceux de moins
+  de 10 caractères sont ignorés.
 - **Vues :** à ignorer. Leur contenu vient de tables déjà lues, et leur calcul peut être long. Leur définition peut en
   revanche cacher quelque chose, comme les déclencheurs et les procédures : sujet à garder pour une autre étape.
 - **Tables volumineuses et peu utiles :** journaux, caches, sessions et index de recherche. Ne pas les exclure d’office :
@@ -144,7 +150,7 @@ champs texte et JSON, puis comparé à tous les fragments. Le serveur du site ne
 
 **Durée mesurée :** le 27 décembre 2026, les 54 motifs actuels ont parcouru environ 1,2 million de caractères par seconde sur
 le poste de l’auteur. Une base de 100 millions de caractères demanderait donc moins d’une minute et demie de calcul, sans
-compter le transfert, qui dépend de la connexion. À mesurer sur la base du site de test.
+compter le transfert, qui dépend de la connexion. La recherche développée reste à mesurer sur la base du site de test.
 
 La solution C pourrait servir de mode rapide plus tard, pour une très grosse table.
 
@@ -166,9 +172,9 @@ LIMIT 500 ;
 - **Table sans clé primaire :** utiliser une clé unique dont aucun champ n’est vide, sinon une seule lecture continue. Dans ce
   dernier cas, la table ne peut pas être reprise après 45 secondes, et le résultat ne peut pas désigner l’enregistrement :
   l’indiquer.
-- **Taille des lots :** 500 enregistrements au plus. Partir de moins si la taille moyenne d’un enregistrement, connue par la
-  liste des tables, est grande, pour ne pas remplir la mémoire.
-- **Valeurs très longues :** les lire en entier, sans les mettre dans un lot. Au-delà d’un million de caractères, le lot donne
+- **Taille des lots :** 500 enregistrements au plus. Commencer par 50 si un champ peut être très long, puis passer à 500 si le
+  premier lot est léger, pour ne pas remplir la mémoire.
+- **Valeurs très longues :** les lire en entier, sans les mettre dans un lot. Au-delà de 100 000 caractères, le lot donne
   seulement leur longueur ; GhostRider les demande ensuite une par une, en morceaux d’un million de caractères, puis les
   recolle avant la recherche. Un fragment à cheval sur deux morceaux est ainsi trouvé, et le JSON reste décodable. Cette
   méthode évite aussi la taille maximale d’un échange avec MySQL et MariaDB (`max_allowed_packet`). La limite de 45 secondes
@@ -196,13 +202,14 @@ LIMIT 500 ;
 | 7 | Contenu caché | Texte ou liens placés hors de l’écran ou en taille nulle | Moyenne |
 | 8 | Vocabulaire de spam | Casino, médicaments, crédits, et les 13 motifs actuels | Faible |
 | 9 | Signatures connues | Noms de portes dérobées et de domaines déjà rencontrés | Forte |
+| 10 | Script intégré | `<script>` écrit directement dans le contenu | Moyenne |
 
 - **Une seule source :** ranger ces motifs dans `modules/motifs_recherche.py`, à côté des autres, dans une liste propre aux
   bases. Ne pas changer les listes existantes : elles servent au mode autonome et au scan des fichiers.
 - **Motifs PHP existants :** en reprendre une partie. Ceux qui visent des fichiers, comme `wp-[a-z]+\.php` ou les directives
   de `.htaccess`, sont à évaluer un par un.
-- **Catégories :** garder `BACKDOOR`, `SPAM SEO` et `CHAINE SUSPECTE`, déjà utilisées pour les fichiers, et décider s’il
-  faut en ajouter une pour le HTML et le JavaScript.
+- **Catégories :** garder `BACKDOOR`, `SPAM SEO` et `CHAINE SUSPECTE`, déjà utilisées pour les fichiers, et ajouter
+  `SCRIPT SUSPECT` pour le HTML et le JavaScript.
 
 ### Contenus codés
 
@@ -212,8 +219,8 @@ Un fragment peut être présent sans être visible tel quel :
   inspecter chaque texte qu’elle contient. Le faire aussi pour les champs texte contenant du JSON, comme les réglages de
   Joomla.
 - **JSON incorrect :** l’inspecter comme du texte simple, sans l’ignorer.
-- **Codes HTML :** `&lt;script&gt;` s’affiche comme du texte et n’est en général pas exécuté. Proposition : le signaler avec
-  une force plus faible.
+- **Codes HTML :** `&lt;script&gt;` s’affiche comme du texte et n’est en général pas exécuté. Il est signalé avec
+  une force faible.
 - **Base64 :** décoder les longues suites une seule fois, puis y chercher les fragments forts. À garder pour une seconde
   version, après mesure du coût et des fausses alertes.
 
@@ -223,13 +230,13 @@ Un fragment peut être présent sans être visible tel quel :
   une liste de domaines de confiance évitent de les signaler : voir [Domaines d’un site](#domaines-dun-site).
 - **Articles techniques :** un site qui parle de programmation contient du code légitime. Le signaler, sans le présenter
   comme une infection certaine.
-- **Mots de spam :** cette famille donnera le plus de fausses alertes. Un mot isolé ne prouve rien. Le
-  classer en dernier, ou demander plusieurs mots différents dans la même valeur.
+- **Mots de spam :** cette famille donnera le plus de fausses alertes. Un mot isolé ne prouve rien :
+  il faut deux mots différents dans la même valeur, et ces alertes sont classées en dernier.
 - **Vocabulaire de l’interface :** parler de « contenu suspect », jamais de « contenu infecté ».
 
 ### Domaines d’un site
 
-GhostRider n’enregistre aujourd’hui aucun domaine. Deux champs sont à ajouter dans la configuration d’un site :
+Deux champs sont ajoutés dans la configuration d’un site :
 
 | Champ | Saisie | Utilisation |
 | --- | --- | --- |
@@ -260,30 +267,30 @@ principal changement par rapport à la liste des tables.
   qu’il ne partage ce fichier.
 - **Journal du scan :** il donne des nombres et des noms de tables, jamais de contenu.
 - **Rien ne sort du poste :** les valeurs lues ne sont ni envoyées ailleurs, ni conservées après le scan.
-- **Encart « Grands principes » :** l’annoncer clairement. Proposition : « La recherche lit le contenu de vos tables sans
-  jamais le modifier. Les extraits suspects sont enregistrés dans un fichier Excel sur votre ordinateur. »
+- **Encart « Grands principes » :** il annonce la lecture du contenu, l’enregistrement des extraits et la précaution à prendre
+  avant de partager le fichier.
 
 ## Résultats
 
 ### Fichier Excel
 
-- **Nom proposé :** `Scan BDD - Contenus suspects.xlsx`, dans le même répertoire que `Scan BDD - Tables.xlsx`. Un fichier séparé
+- **Nom :** `Scan BDD - Contenus suspects.xlsx`, dans le même répertoire que `Scan BDD - Tables.xlsx`. Un fichier séparé
   évite d’effacer un résultat en relançant l’autre scan.
-- **Onglet « Contenus suspects » :** Schéma, Table, Champ, Type de champ, Clé de l’enregistrement, Catégorie, Force, Fragments
-  trouvés, Extrait, Longueur du contenu.
+- **Onglet « Contenus suspects » :** Schéma, Table, Champ, Type de champ, Enregistrement, Famille, Catégorie, Force, Fragments
+  trouvés, Extrait, Longueur.
 - **Onglet « Couverture » :** voir [Couverture](#couverture).
 - **Une ligne par champ et par enregistrement :** regrouper les fragments trouvés dans la même valeur.
 - **Sécurité :** un extrait commençant par `=` reste du texte, comme les noms de tables aujourd’hui. Aucun lien n’est
   cliquable.
-- **Limites d’Excel :** environ un million de lignes par onglet. Prévoir un nombre maximal d’alertes par table et par
-  fragment, avec le nombre total trouvé.
+- **Limites d’Excel :** environ un million de lignes par onglet. Au plus 500 alertes sont enregistrées par table et par
+  famille, avec le nombre total trouvé.
 
 ### Affichage dans l’interface
 
 - **Dans la page Scan BDD**, un second tableau « Contenus suspects » sous « Tables de la base », paginé et trié comme les
-  autres : Table, Champ, Clé, Catégorie, Force, Extrait. Les alertes fortes viennent en premier.
+  autres : Table, Champ, Enregistrement, Famille, Force, Extrait. Les alertes fortes viennent en premier.
 - **Tableau « Tables de la base » :** y ajouter des cases à cocher, toutes cochées au départ, et le texte « … ligne(s) - …
-  sélectionnée(s) pour la recherche ». Une colonne « Suspects » pourrait donner le nombre d’alertes par table.
+  sélectionnée(s) pour la recherche ».
 - **Extrait en texte simple :** le contenu ne doit jamais être interprété comme du HTML, y compris au survol.
 - **Bouton « Chercher les contenus suspects » :** sous « Tables de la base », désactivé tant qu’aucune table n’est listée ou
   cochée.
@@ -298,7 +305,8 @@ et raison, enregistrements lus sur le total, et état.
 | --- | --- |
 | Complète | Tous les enregistrements ont été lus |
 | Partielle | Limite de durée atteinte, ou arrêt demandé |
-| Non lue | Droit manquant, erreur ou table décochée |
+| Non lue | Droit manquant, erreur, recherche arrêtée avant elle ou table décochée |
+| Sans objet | Vue, table sans champ texte ni JSON, ou table PostgreSQL lue par ses partitions |
 
 Le message final doit le dire aussi : « Aucun contenu suspect trouvé dans les 72 tables lues. 3 tables n’ont pas été lues en
 entier. »
@@ -317,16 +325,21 @@ entier. »
 
 - [x] Répondre aux dix questions de départ : voir [Décisions prises](#décisions-prises).
 - [ ] Mesurer la lecture et le transfert sur la base du site de test.
-- [ ] Choisir la première liste de fragments, avec des exemples suspects et des exemples légitimes pour chacun.
-- [ ] Ajouter les deux champs de domaine à la page Sites.
-- [ ] Écrire la lecture par lots : noms des champs, clés, limites, reprise et arrêt.
-- [ ] Écrire la recherche : décodage du JSON, fragments, catégories, extraits et masquage.
-- [ ] Produire le fichier Excel et sa couverture.
-- [ ] Ajouter la recherche à la page Scan BDD, avec l’avancement et le bouton d’arrêt.
-- [ ] Traduire les textes et mettre à jour la documentation et les consignes locales.
-- [ ] Essayer avec l’auteur sur la base du site de test, puis sur PostgreSQL.
+- [x] Choisir la première liste de fragments, avec des exemples suspects et des exemples légitimes pour chacun.
+- [x] Ajouter les deux champs de domaine à la page Sites.
+- [x] Écrire la lecture par lots : noms des champs, clés, limites, reprise et arrêt.
+- [x] Écrire la recherche : décodage du JSON, fragments, catégories, extraits et masquage.
+- [x] Produire le fichier Excel et sa couverture.
+- [x] Ajouter la recherche à la page Scan BDD, avec l’avancement et le bouton d’arrêt.
+- [x] Traduire les textes et mettre à jour la documentation et les consignes locales.
+- [x] Essayer sur des serveurs MySQL, MariaDB et PostgreSQL temporaires, avec des données fictives.
+- [ ] Fabriquer GhostRider-Dev, puis l’essayer avec l’auteur sur la base du site de test.
 
 ## Contrôles
+
+Ces contrôles ont réussi le 27 décembre 2026 sur MySQL 8.0, MariaDB 11.2 et PostgreSQL 16, avec des données fictives, sauf la
+mesure de la mémoire. L’essai sur PostgreSQL a révélé un défaut, corrigé : les clés numériques étaient triées comme du texte, et
+des enregistrements étaient oubliés.
 
 - **Fragments :** chaque exemple suspect est trouvé, y compris codé dans du JSON, et chaque exemple légitime est ignoré ou
   classé avec la force prévue.

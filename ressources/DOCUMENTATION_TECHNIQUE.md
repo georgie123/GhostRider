@@ -206,7 +206,10 @@ Propre à l'édition `dev`, ce scan liste les tables d'une base sans tenir compt
 | `interface/bases_donnees.py` | Contenu de l'encart « Bases de données » de la page Sites, fenêtre d'une base, essai de connexion, demande du mot de passe |
 | `interface/secrets_windows.py` | Chiffrement du mot de passe par Windows (DPAPI), appelé avec `ctypes` |
 | `interface/scan_bdd.py` | Connexion, liste des tables, comptage, classeur et relecture |
-| `interface/fenetre.py` | Page Scan BDD et exécution en arrière-plan (`ScanBase`) |
+| `interface/recherche_bdd.py` | Lecture du contenu par lots, couverture, classeur des contenus suspects et relecture |
+| `interface/fragments_bdd.py` | Analyse d'une valeur : décodage, fragments, extrait et secrets masqués |
+| `modules/motifs_recherche.py` | Motifs propres aux bases (`MOTIFS_BDD`, `MOTS_DE_SPAM_BDD`), séparés des listes du mode autonome |
+| `interface/fenetre.py` | Page Scan BDD et exécution en arrière-plan (`ScanBase`, `RechercheBase`) |
 
 **Accès.** La table SQLite `bases_donnees` contient une ligne par base, rattachée à un site. Les deux éditions la créent si elle manque ; seule l'édition `dev` l'affiche. `outil` reste vide tant que la base suit l'outil du site. `prefixe_tables` est enregistré, mais pas encore utilisé. Le mot de passe est chiffré pour la session Windows de l'utilisateur ; si le chiffrement échoue, rien n'est enregistré. Il n'est jamais réaffiché, ni transmis par un fichier, un journal ou la ligne de commande. S'il est absent ou illisible, l'interface le demande sans l'enregistrer. « Retirer » supprime les accès et conserve les fichiers Excel.
 
@@ -214,11 +217,20 @@ Propre à l'édition `dev`, ce scan liste les tables d'une base sans tenir compt
 
 **Durée.** Chaque requête est limitée à 45 secondes par le serveur (`max_execution_time`, `max_statement_time` ou `statement_timeout`) et, pour MySQL et MariaDB, par un délai de lecture de 50 secondes. Un dépassement abandonne le scan et conserve le classeur précédent. Exception : un comptage trop long est remplacé par l'estimation du serveur, et le scan continue après une reconnexion si nécessaire.
 
-**Champs et index.** Tout vient de la description de la base, jamais du contenu des tables. Chaque champ est compté dans une seule famille : Texte, JSON, Binaires, Entiers, Décimaux, Dates ou Autres. Les listes `TYPES_MYSQL` et `TYPES_POSTGRESQL` font la correspondance ; un type absent va dans Autres. Dans PostgreSQL, un tableau suit le type de ses éléments et un domaine son type d'origine. MariaDB enregistre un champ `JSON` en `longtext`, donc dans Texte. Un index compte une fois, quel que soit son nombre de champs : unique (clé primaire comprise), non unique ou spatial. Un index PostgreSQL est spatial s'il est de type `gist`, `spgist` ou `brin` et accepte un type géométrique ou géographique.
+**Champs et index.** La liste des tables vient de la description de la base, jamais de leur contenu. Chaque champ est compté dans une seule famille : Texte, JSON, Binaires, Entiers, Décimaux, Dates ou Autres. Les listes `TYPES_MYSQL` et `TYPES_POSTGRESQL` font la correspondance ; un type absent va dans Autres. Dans PostgreSQL, un tableau suit le type de ses éléments et un domaine son type d'origine. MariaDB enregistre un champ `JSON` en `longtext`, donc dans Texte. Un index compte une fois, quel que soit son nombre de champs : unique (clé primaire comprise), non unique ou spatial. Un index PostgreSQL est spatial s'il est de type `gist`, `spgist` ou `brin` et accepte un type géométrique ou géographique.
 
 **Résultats.** `[Nom du site] - Diagnostics/Scan BDD/[nom de la base]/Scan BDD - Tables.xlsx`, écrit en une seule fois. La feuille « Scan » enregistre le type, le serveur, le port et le nom de la base, puis la date, le nombre de tables et la version annoncée par le serveur, par exemple « MariaDB 10.11.6 », aussi affichée dans le journal. Les quatre premières lignes identifient la base ; ajouter toute nouvelle information après les autres : une base de même nom sur un autre serveur reçoit un répertoire suivi de « - 2 ». L'utilisateur et le mot de passe n'y figurent pas. Les vues ne sont pas comptées. La feuille « Types de champs » donne le nombre de champs de chaque type exact, repris au survol dans l'interface. Un classeur produit avant ce détail (`COLONNES_ANTERIEURES`) reste lisible : les nouvelles cases sont vides et un message invite à relancer le scan. `VueLarge`, dans `interface/tableaux.py`, garde les noms de tables lisibles et fait défiler les colonnes si la fenêtre est trop étroite. L'interface relit ce classeur ; un scan de fichiers et un scan BDD ne peuvent pas être lancés en même temps.
 
-**Serveurs essayés.** MariaDB 10.11 et PostgreSQL 16, hors Windows et avec des données fictives. Le chiffrement du mot de passe par Windows est vérifié par un test automatique sur le poste de l'auteur. Le comptage des champs par type et des index a été essayé sous Windows avec MySQL 8.0 et PostgreSQL 16, sur des données fictives ; il reste à essayer avec MariaDB.
+**Recherche de contenus suspects.** Un second bouton lit le contenu des tables cochées. Seuls les champs Texte et JSON d'au moins 10 caractères sont lus.
+
+- **Lecture.** Par lots de 500 enregistrements au plus, dans l'ordre de la clé primaire, sinon d'une clé unique sans champ vide possible. Chaque lot reprend après la dernière clé lue. Dans les requêtes, la table porte l'alias `lue` : sans lui, PostgreSQL trie la clé convertie en texte, et des enregistrements sont oubliés. Une valeur de plus de 100 000 caractères est lue à part, en morceaux d'un million recollés avant l'analyse. Une table sans clé utilisable est lue d'un seul tenant, en 45 secondes au plus, et ses alertes ne désignent pas l'enregistrement.
+- **Incidents.** Un lot trop long est recommencé avec 50 enregistrements ; un second échec rend la table « Partielle ». Trois tables lentes de suite arrêtent la recherche. Une connexion coupée est rouverte une fois, puis la lecture reprend. L'arrêt demandé agit entre deux lectures.
+- **Analyse.** `analyser()` décode le JSON, même imbriqué, et les codes HTML, puis applique les motifs. Avant une expression régulière, elle vérifie la présence des textes qu'elle exige. Les répétitions des motifs sont limitées : une valeur piégée ne peut pas bloquer la recherche. Le Base64 n'est pas décodé.
+- **Domaines.** `sites.domaine` et `sites.domaines_confiance` évitent de signaler les scripts du site et ceux des domaines acceptés, sous-domaines compris. Ces colonnes sont ajoutées à une base existante. L'interface de `dev` exige le domaine ; SQLite ne l'exige pas, pour rester compatible avec l'édition stable.
+- **Confidentialité.** Un extrait fait environ 150 caractères. Il est remplacé par `[MASQUÉ]` si le nom du champ, de la clé JSON ou du réglage évoque un secret. Une clé d'enregistrement contenant une adresse électronique est masquée aussi. Le journal ne contient que des noms de tables et des nombres.
+- **Résultat.** `Scan BDD - Contenus suspects.xlsx`, à côté de `Scan BDD - Tables.xlsx`, avec les feuilles « Contenus suspects », « Couverture » et « Recherche ». Au plus 500 alertes par table et par famille sont enregistrées ; le nombre trouvé reste indiqué. Une recherche arrêtée avant toute lecture conserve le classeur précédent.
+
+**Serveurs essayés.** La recherche a été essayée sous Windows avec MySQL 8.0, MariaDB 11.2 et PostgreSQL 16, sur des données fictives : clés simples, multiples, en texte et binaires, valeurs longues, coupures, lenteurs, droits manquants et arrêt. Pour la liste des tables : MariaDB 10.11 et PostgreSQL 16, hors Windows et avec des données fictives. Le chiffrement du mot de passe par Windows est vérifié par un test automatique sur le poste de l'auteur. Le comptage des champs par type et des index a été essayé sous Windows avec MySQL 8.0 et PostgreSQL 16, sur des données fictives ; la liste des tables a aussi fonctionné avec MariaDB 11.2.
 
 ### Validation
 
@@ -609,6 +621,16 @@ Validation sur Windows : 336 tests pour chaque édition, sans échec. Exécutabl
 - `interface/ressources/langues/en.json` : traductions correspondantes.
 
 Validation des sources : 340 tests pour chaque édition, sans échec, et essai sur des serveurs MySQL 8.0 et PostgreSQL 16 temporaires. Python s'est arrêté une fois anormalement à la fermeture d'un fichier de tests, défaut intermittent déjà connu.
+
+**27 décembre 2026 — recherche de contenus suspects dans les bases, sources seulement.** `GhostRider-Dev.exe` 1.7 n'intègre pas ces modifications. `GhostRider.exe` n'affiche ni la recherche ni les domaines.
+
+- `interface/recherche_bdd.py` et `fragments_bdd.py` (nouveaux), `modules/motifs_recherche.py` : [lecture par lots, analyse et classeur](#scan-bdd-de-linterface). Les listes de motifs existantes sont inchangées.
+- `interface/scan_bdd.py` : fonctions du classeur partagées avec la recherche.
+- `interface/stockage.py` : colonnes `domaine` et `domaines_confiance` de `sites`, ajoutées sans modifier les données.
+- `interface/fenetre.py` et `tableaux.py` : domaines dans la page Sites ; cases à cocher, second bouton, arrêt et tableau « Contenus suspects » dans la page Scan BDD. Une infobulle contenant du HTML est affichée comme du texte.
+- `interface/ressources/langues/en.json` : traductions correspondantes.
+
+Validation des sources : 363 tests pour chaque édition. Ceux qui ont échoué au premier passage, à cause des nouvelles colonnes et d'une erreur d'infobulle, ont été corrigés puis relancés avec succès. Recherche essayée sur des serveurs MySQL 8.0, MariaDB 11.2 et PostgreSQL 16 temporaires. Restent à faire : la fabrication et l'essai sur la base du site de test.
 
 ### Historique des recettes livrées
 

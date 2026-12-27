@@ -1,3 +1,5 @@
+import re
+
 # MOTIFS SOUVENT PRÉSENTS DANS DES WEBSHELLS OU BACKDOORS PHP (SIGNAL FORT : QUASI JAMAIS UN FAUX POSITIF DANS DU CODE JOOMLA PROPRE)
 # TOUS LES APPELS DE FONCTION SONT ANCRÉS PAR \b ET PRÉCÉDÉS D'UN LOOKBEHIND EXCLUANT '.', '>' ET ':' POUR NE PAS MATCHER
 # UN APPEL DE MÉTHODE/STATIQUE LÉGITIME (EX. Php::Eval(, FabrikWorker::clearEval(), $this->getFileSystem()) NI UNE SOUS-CHAÎNE
@@ -178,3 +180,98 @@ MOTIFS_HTACCESS_OFFENSIFS = [
     r'ErrorDocument\s+\d{3}\s+https?:\/\/',
     r'Options\s+[^\n]*\+ExecCGI',
 ]
+
+# RECHERCHE DE CONTENUS SUSPECTS DEPUIS LA PAGE SCAN BDD (interface/fragments_bdd.py). LA RECHERCHE SE FAIT EN PYTHON, PAS SUR LE SERVEUR :
+# LES LOOKAROUND SONT DONC PERMIS. LES LISTES CI-DESSUS RESTENT INCHANGÉES, ELLES SERVENT AU MODE AUTONOME ET AU SCAN DES FICHIERS.
+# CHAQUE LIGNE : FAMILLE, CATÉGORIE, FORCE. L'ORDRE EST CELUI DU CHANTIER.
+FAMILLES_FRAGMENTS_BDD = (
+    ('Code PHP', 'BACKDOOR', 'Forte'),
+    ('Script externe', 'SCRIPT SUSPECT', 'Forte'),
+    ('Script codé', 'SCRIPT SUSPECT', 'Forte'),
+    ('Cadre caché', 'SCRIPT SUSPECT', 'Forte'),
+    ('Action dans une balise', 'SCRIPT SUSPECT', 'Moyenne'),
+    ('Script intégré', 'SCRIPT SUSPECT', 'Moyenne'),
+    ('Redirection', 'SCRIPT SUSPECT', 'Moyenne'),
+    ('Contenu caché', 'SPAM SEO', 'Moyenne'),
+    ('Vocabulaire de spam', 'SPAM SEO', 'Faible'),
+    ('Signature connue', 'BACKDOOR', 'Forte'),
+)
+
+# MOTIFS DE backdoorsSuspects PROPRES AUX FICHIERS : NOMS DE FICHIERS WORDPRESS, DIRECTIVES .htaccess ET RÉGLAGES PHP COURANTS
+MARQUES_PROPRES_AUX_FICHIERS = ('wp-', 'WP_USE_THEMES', 'AddType', 'Add(?:Type', 'php_value', r'goto\s', 'memory_limit')
+SIGNATURES_BDD = {r'\bFilesMan\b': ('filesman',), 'c99shell': ('c99shell',), r'wso\s*shell': ('wso',), 'r57shell': ('r57shell',),
+                  'phpspy': ('phpspy',), 'PHPkoru': ('phpkoru',), 'GIF89;a': ('gif89;a',), r'wper\.php': ('wper.php',),
+                  'pergolamimosa': ('pergolamimosa',), 'hornbeamcairn': ('hornbeamcairn',), 'umbergalleon': ('umbergalleon',),
+                  'we have hacked': ('we have hacked',), r'\b(?:Berhasil|Gagal)\b': ('berhasil', 'gagal')}
+# DANS UN ARTICLE, "exec (" OU "system (" PEUT ÊTRE DE LA PROSE : EXIGER UN ARGUMENT DE CODE APRÈS LA PARENTHÈSE
+ARGUMENT_DE_CODE_BDD = r'''\s*(?:\$|["'`]|&quot;|&\#0?39;|[a-z_]\w*\s*\()'''
+
+
+# UNE VALEUR PIÉGÉE, COMME DES MILLIERS DE "eval/*", RENDRAIT CES MOTIFS INTERMINABLES : LEURS RÉPÉTITIONS SONT BORNÉES
+BORNES_BDD = ((SEPARATEUR_COMMENTAIRE_PHP, r'(?:\s|/\*(?:(?!\*/)[\s\S]){0,200}\*/){0,20}'), ('[^)]*', '[^)]{0,300}'), ('[^\'"]*', '[^\'"]{0,300}'),
+              (r'(?:[\w:]+', r'(?:[\w:]{1,60}'))
+
+
+def _borner(motif):
+    for libre, borne in BORNES_BDD:
+        motif = motif.replace(libre, borne)
+    return motif.replace(r'\()*', r'\(){0,8}')
+
+
+def _motifsPhpBdd():
+    for motif in backdoorsSuspects:
+        if motif in SIGNATURES_BDD or any(marque in motif for marque in MARQUES_PROPRES_AUX_FICHIERS):
+            continue
+        fonction = re.match(r'(?:\(\?<!.*?\))*(?:\(\?-i:)?(?:\\b)?(\w+)\)?' + re.escape(SEPARATEUR_COMMENTAIRE_PHP), motif)
+        # LE TEXTE EXIGÉ ÉVITE DE LANCER UN MOTIF QUI NE PEUT PAS CORRESPONDRE
+        if r'\$_' in motif or r'\$GLOBALS' in motif:
+            exiges = ('$_', '$globals')
+        elif fonction:
+            exiges = (fonction[1].lower(),)
+        elif 'base64_decode' in motif:
+            exiges = ('base64_decode', 'gzinflate', 'gzuncompress', 'str_rot13', 'gzdecode')
+        else:
+            # NOM DE FONCTION RECONSTRUIT PAR CONCATÉNATION : AUCUN MOT FIXE, MAIS TOUJOURS UNE PARENTHÈSE
+            exiges = ('(',)
+        appelSimple = motif.startswith('(?<![.>:])(?<!function )') and motif.endswith(SEPARATEUR_COMMENTAIRE_PHP + r'\(')
+        yield _borner(motif + ARGUMENT_DE_CODE_BDD if appelSimple else motif), exiges
+
+
+# (FAMILLE, MOTIF, TEXTES EN MINUSCULES DONT L'UN AU MOINS EST PRÉSENT QUAND LE MOTIF PEUT CORRESPONDRE ; VIDE : TOUJOURS CHERCHER)
+MOTIFS_BDD = (
+    *(('Code PHP', motif, exiges) for motif, exiges in _motifsPhpBdd()),
+    ('Code PHP', r'<\?(?:php\b|=)', ('<?php', '<?=')),
+    ('Code PHP', r'\bbase64_decode' + SEPARATEUR_COMMENTAIRE_PHP + r'\(', ('base64_decode',)),
+    ('Code PHP', r'\$_(?:GET|POST|REQUEST|COOKIE|FILES)\s*\[', ('$_',)),
+    ('Script codé', r'\beval\s*\(\s*(?:window\.)?(?:atob|unescape|decodeURIComponent|String\.fromCharCode)\b', ('eval',)),
+    ('Script codé', r'\beval\s*\(\s*function\s*\(\s*p\s*,\s*a\s*,\s*c\s*,\s*k\b', ('eval',)),
+    ('Script codé', r'\bString\s*\.\s*fromCharCode\s*\(\s*(?:0x[0-9a-f]+|\d+)(?:\s*,\s*(?:0x[0-9a-f]+|\d+)){7}', ('fromcharcode',)),
+    ('Script codé', r'\batob\s*\(\s*["\'][a-z0-9+/=]{16}', ('atob',)),
+    ('Script codé', r'\bunescape\s*\(\s*["\'](?:%u?[0-9a-f]{2,4}){6}', ('unescape',)),
+    ('Script codé', r'(?:\\x[0-9a-f]{2}){10}', ('\\x',)),
+    # SEULS LES CARACTÈRES ASCII SONT CIBLÉS : UN TEXTE RUSSE OU ARABE CODÉ EN \uXXXX EST LÉGITIME DANS DU JSON
+    ('Script codé', r'(?:\\u00[2-7][0-9a-f]){8}', ('\\u00',)),
+    ('Script codé', r'\b_0x[0-9a-f]{4,6}\b', ('_0x',)),
+    ('Script codé', r'\bdata:(?:text/html|text/javascript|application/(?:x-)?javascript)[^,"\'\s]{0,40};base64,', (';base64,',)),
+    ('Redirection', r'\bheader\s*\(\s*["\']location\s*:', ('location',)),
+    *(('Signature connue', motif, exiges) for motif, exiges in SIGNATURES_BDD.items()),
+)
+
+def _texteExige(motif):
+    texte = motif.replace(r'\b', '').replace(r'\.', '.').lower()
+    return (texte,) if re.fullmatch(r'[a-z .]+', texte) and (r'\.' in motif or '.' not in motif) else ()
+
+
+# UN MOT ISOLÉ NE PROUVE RIEN : IL FAUT PLUSIEURS MOTS DIFFÉRENTS DANS LA MÊME VALEUR
+MOTS_DE_SPAM_DIFFERENTS_BDD = 2
+MOTS_DE_SPAM_BDD = (
+    *((motif, _texteExige(motif)) for motif in chainesSuspectsBdd if motif not in SIGNATURES_BDD),
+    (r'\bcasinos?\b', ('casino',)), (r'\bpoker\b', ('poker',)), (r'\bblackjack\b', ('blackjack',)), (r'\bjackpot\b', ('jackpot',)),
+    (r'\bslot\s+(?:gacor|online|machines?)\b', ('slot',)), (r'\bjudi\s+online\b', ('judi',)), (r'\btogel\b', ('togel',)),
+    (r'\bsports?\s*betting\b', ('betting',)), (r'\bparis\s+sportifs?\b', ('sportif',)), (r'\bviagra\b', ('viagra',)),
+    (r'\bcialis\b', ('cialis',)), (r'\blevitra\b', ('levitra',)), (r'\bkamagra\b', ('kamagra',)),
+    (r'\bonline\s+pharmacy\b', ('pharmacy',)), (r'\bpayday\s+loans?\b', ('payday',)),
+    (r'\b(?:cr[ée]dit|pr[êe]t)s?\s+(?:rapides?|sans\s+justificatif)\b', ('rapide', 'justificatif')),
+    (r'\breplica\s+(?:watch(?:es)?|handbags?)\b', ('replica',)), (r'\bcheap\s+(?:jerseys?|nike|handbags?)\b', ('cheap',)),
+    (r'\bporno?\b', ('porn',)), (r'\bescort\s+(?:girls?|services?)\b', ('escort',)), (r'\bessay\s+writing\b', ('essay',)),
+)

@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 import sqlite3
 import sys
+from threading import Event
 from types import SimpleNamespace
 
 from PySide6.QtCore import QProcess, QTimer, Qt, QEvent, QRectF, QThread, Signal, QUrl
@@ -18,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from interface import NOM_APPLICATION, PAGES, PAGES_MENU, VERSION
-from interface import scan_bdd
+from interface import recherche_bdd, scan_bdd
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.bases_donnees import BlocBases, EssaiConnexion, FenetreBase, nom_base, obtenir_mot_de_passe
 from interface.cartes import CarteSelection
@@ -54,6 +55,28 @@ class ScanBase(QThread):
     def run(self):
         try:
             resultat = dict(etat='termine', nombre=scan_bdd.scanner(self.identifiant, self.base, self.acces, self.mot_de_passe, self.annonce.emit))
+        except scan_bdd.RequeteTropLongue:
+            resultat = dict(etat='abandonne')
+        except Exception as erreur:
+            resultat = dict(etat='echec', erreur=str(erreur))
+        self.mot_de_passe = None
+        self.resultat.emit(resultat)
+
+
+class RechercheBase(QThread):
+    """Recherche de contenus suspects en arrière-plan, arrêtée à la demande entre deux lectures."""
+    annonce, avancement, resultat = Signal(str), Signal(object), Signal(object)
+
+    def __init__(self, identifiant, base, acces, mot_de_passe, tables, domaines, parent=None):
+        super().__init__(parent)
+        self.identifiant, self.base, self.acces, self.mot_de_passe = identifiant, base, acces, mot_de_passe
+        self.tables, self.domaines, self.arret = tables, domaines, Event()
+
+    def run(self):
+        try:
+            resultat = dict(etat='termine', bilan=recherche_bdd.chercher(
+                self.identifiant, self.base, self.acces, self.mot_de_passe, self.tables, self.domaines,
+                self.annonce.emit, self.avancement.emit, self.arret.is_set))
         except scan_bdd.RequeteTropLongue:
             resultat = dict(etat='abandonne')
         except Exception as erreur:
@@ -283,7 +306,7 @@ class Fenetre(QMainWindow):
         self.blanchiment_thread = None
         self.scan_bdd_thread = None
         self.essais = set()
-        self.base_choisie = None
+        self.base_choisie = self.tables_affichees = None
         self.bilan_blanchiment = None
         self.journal = None
         self.position_journal = 0
@@ -401,7 +424,8 @@ class Fenetre(QMainWindow):
 
     def _tableaux(self):
         return dict(gestion=self.diagnostics.gestion, rapport=self.diagnostics.rapport,
-                    nettoyages=self.nettoyages.gestion, quarantaine=self.nettoyages.quarantaine, tables=self.tables_bdd)
+                    nettoyages=self.nettoyages.gestion, quarantaine=self.nettoyages.quarantaine, tables=self.tables_bdd,
+                    contenus=self.contenus_bdd)
 
     def reconstruire(self):
         """Refaire le contenu dans la langue courante, sans perdre ce qui est affiché ou saisi."""
@@ -412,7 +436,8 @@ class Fenetre(QMainWindow):
         formulaire = dict(site=self.nom_site.text(), repertoire_site_pirate=self.dossier_site.text(),
                           type=self.type_outil.valeur(), version=self.version_site.valeur(),
                           hebergeur=self.hebergeur.valeur(), formule=self.formule_site.valeur(),
-                          acces_ssh=self.acces_ssh.valeur())
+                          acces_ssh=self.acces_ssh.valeur(), domaine=self.domaine_site.text(),
+                          domaines_confiance=self.domaines_confiance.text())
         choix = {nom: liste.currentData() for nom, liste in self._listes_sites().items()}
         tableaux = {nom: tableau.relever() for nom, tableau in self._tableaux().items()}
         journal, barre = self.sortie.toPlainText(), self.sortie.verticalScrollBar()
@@ -583,9 +608,23 @@ class Fenetre(QMainWindow):
         self.nom_site.setAccessibleName(t('Nom du site (personnalisable)'))
         self.nom_site.setPlaceholderText(t('Mon site à examiner'))
         gauche.addWidget(self.nom_site)
+        self.domaine_site = QLineEdit()
+        self.domaine_site.setPlaceholderText('exemple.fr')
+        self.domaines_confiance = QLineEdit()
+        self.domaines_confiance.setPlaceholderText('stats.exemple.com, videos.exemple.org')
         self.dossier_site = self.champ_dossier(droite, t('Dossier du site à analyser'), t('_Mon site piraté'), compact=True)
         droite.addWidget(texte(t('Choisissez une copie existante dans la zone fantôme, distincte du '
             'répertoire de blanchiment.'), 'aide'))
+        # Les domaines ne servent qu'au scan BDD, propre à l'édition de développement.
+        for cote, champ, titre, aide in (
+                (gauche, self.domaine_site, t('Domaine du site'), t('Sert à reconnaître les scripts du site lui-même dans le scan BDD.')),
+                (droite, self.domaines_confiance, t('Domaines de confiance (facultatif)'),
+                 t('Leurs scripts ne seront pas signalés comme externes. Séparez-les par des virgules.'))):
+            champ.setAccessibleName(titre)
+            for element in (texte(titre, 'champ'), champ, texte(aide, 'aide')):
+                cote.addWidget(element)
+                if 'scan_bdd' not in PAGES_MENU:
+                    element.hide()
         gauche.addStretch()
         edition.addSpacing(6)
         edition.addWidget(texte(t('Détails'), 'section'))
@@ -956,7 +995,10 @@ class Fenetre(QMainWindow):
         page = self.page('scan_bdd')
         page.addWidget(encart_avertissement(t('Grands principes'),
             t('Le scan lit votre base de données sans jamais la modifier.\n'
-            'Il est abandonné si une requête dure plus de 45 secondes.')))
+            'Il est abandonné si une requête dure plus de 45 secondes.\n'
+            'La recherche de contenus suspects lit le contenu des tables cochées, sans rien modifier. Un contenu suspect n’est pas forcément une infection.\n'
+            'Les extraits sont enregistrés dans un fichier Excel sur votre ordinateur. Ils peuvent contenir des données personnelles\u00a0: '
+            'vérifiez-les avant de partager ce fichier.')))
         carte = self.carte(page, t('Lancer un scan BDD'))
         carte.addWidget(texte(t('Site'), 'champ'))
         self.site_bdd = liste_deroulante()
@@ -973,7 +1015,15 @@ class Fenetre(QMainWindow):
         self.bouton_scan_bdd = QPushButton(t('Lancer le scan BDD'))
         self.bouton_scan_bdd.setObjectName('principal')
         self.bouton_scan_bdd.clicked.connect(self.lancer_scan_bdd)
-        carte.addWidget(self.bouton_scan_bdd, alignment=Qt.AlignmentFlag.AlignLeft)
+        boutons = QHBoxLayout()
+        boutons.setSpacing(12)
+        boutons.addWidget(self.bouton_scan_bdd)
+        self.bouton_arret_bdd = QPushButton(t('Arrêter la recherche'))
+        self.bouton_arret_bdd.clicked.connect(self.arreter_recherche_bdd)
+        self.bouton_arret_bdd.hide()
+        boutons.addWidget(self.bouton_arret_bdd)
+        boutons.addStretch()
+        carte.addLayout(boutons)
         self.etat_bdd = texte(t('Aucun scan en cours.'), 'aide')
         carte.addWidget(self.etat_bdd)
         self.sortie_bdd = QPlainTextEdit()
@@ -984,12 +1034,20 @@ class Fenetre(QMainWindow):
         self.sortie_bdd.setFixedHeight(150)
         self.sortie_bdd.document().setMaximumBlockCount(3000)
         page.addWidget(self.sortie_bdd)
-        self.tables_bdd = TableauPagine(t('Tables de la base'), scan_bdd.COLONNES_TABLES, large=True)
+        self.tables_bdd = TableauPagine(t('Tables de la base'), scan_bdd.COLONNES_TABLES, cochable=True, large=True, case='Inspecter',
+                                        longueur_cle=1, usage=t('Tables de la base — sélection pour la recherche'))
+        self.tables_bdd.modele.change.connect(self.actualiser_action_recherche)
+        self.bouton_recherche_bdd = QPushButton(t('Chercher les contenus suspects'))
+        self.bouton_recherche_bdd.setObjectName('principal')
+        self.bouton_recherche_bdd.clicked.connect(self.lancer_recherche_bdd)
+        self.tables_bdd.actions.addWidget(self.bouton_recherche_bdd)
         self.dossier_bdd = QPushButton(t('Ouvrir le dossier des résultats'))
         self.dossier_bdd.clicked.connect(self.ouvrir_resultats_bdd)
         self.tables_bdd.actions.addWidget(self.dossier_bdd)
         self.tables_bdd.actions.addStretch()
         page.addWidget(self.tables_bdd)
+        self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True)
+        page.addWidget(self.contenus_bdd)
         page.addStretch()
 
     def actualiser_bases_scan(self, *_):
@@ -1023,9 +1081,24 @@ class Fenetre(QMainWindow):
                 resultat = scan_bdd.lire_resultats(self.site_bdd.currentData(), self.stockage.base, acces)
             except Exception as erreur:
                 resultat.update(message=str(erreur), erreur=True)
-        self.dossier_tables = resultat['dossier']
+        self.dossier_tables, self.tables_connues = resultat['dossier'], resultat.get('tables', {})
+        # Tout est coché au départ ; un choix de l'utilisateur est gardé tant que la même base reste affichée.
+        modele, affichees = self.tables_bdd.modele, (self.site_bdd.currentData(), self.base_choisie)
+        decochees = {modele.cle(ligne) for ligne in modele.originales} - modele.coches if affichees == self.tables_affichees else set()
+        self.tables_affichees = affichees
+        if resultat.get('phrase'):
+            self.tables_bdd.phrase_selection = resultat['phrase']
         self.tables_bdd.afficher(resultat)
+        modele.coches = {modele.cle(ligne) for ligne in modele.originales} - decochees
+        self.tables_bdd.actualiser()
         self.dossier_bdd.setEnabled(self.dossier_tables is not None)
+        contenus = dict(lignes=[], message=t('Choisissez une base pour consulter ses contenus suspects.'), erreur=False)
+        if acces is not None:
+            try:
+                contenus = recherche_bdd.lire_contenus(self.dossier_tables)
+            except Exception as erreur:
+                contenus.update(message=str(erreur), erreur=True)
+        self.contenus_bdd.afficher(contenus)
 
     def actualiser_action_scan_bdd(self):
         acces = self.acces_choisi()
@@ -1042,6 +1115,11 @@ class Fenetre(QMainWindow):
         self.site_bdd.setEnabled(not self.occupe)
         self.base_bdd.setEnabled(not self.occupe and self.base_bdd.count() > 1)
         self.bouton_scan_bdd.setEnabled(not self.occupe and acces is not None and not manquants)
+        self.actualiser_action_recherche()
+
+    def actualiser_action_recherche(self):
+        # Le scan et la recherche demandent les mêmes accès.
+        self.bouton_recherche_bdd.setEnabled(self.bouton_scan_bdd.isEnabled() and bool(self.tables_bdd.modele.coches))
 
     def ouvrir_resultats_bdd(self):
         if self.dossier_tables is not None:
@@ -1087,6 +1165,76 @@ class Fenetre(QMainWindow):
             self.sortie_bdd.appendPlainText(bilan['erreur'])
             self.suivre('etat_bdd', lambda: t('Le scan n’a pas abouti.'))
             self.message('scan_bdd', bilan['erreur'], True)
+        self.actualiser_tables()
+        self.actualiser_actions()
+
+    def lancer_recherche_bdd(self):
+        acces = self.acces_choisi()
+        coches = {nom for nom, in self.tables_bdd.modele.coches}
+        if self.occupe or acces is None or scan_bdd.acces_manquants(acces) or not coches:
+            return
+        site = next(s for s in self.stockage.sites() if s['id'] == self.site_bdd.currentData())
+        if not site.get('domaine'):
+            self.message('scan_bdd', lambda: t('Renseignez d’abord le domaine du site dans la page <b>Sites</b>. Il sert à reconnaître ses propres scripts.'),
+                         True, riche=True)
+            return
+        mot_de_passe = obtenir_mot_de_passe(self, acces)
+        if mot_de_passe is None:
+            return
+        self.sortie_bdd.clear()
+        nom = nom_base(acces)
+        self.bilan_bdd = None
+        tables = [dict(table, cochee=cle in coches) for cle, table in self.tables_connues.items()]
+        domaines = [site['domaine'], *(site.get('domaines_confiance') or '').split(', ')]
+        thread = RechercheBase(site['id'], self.stockage.base, acces, mot_de_passe, tables, domaines, self)
+        self.scan_bdd_thread = thread
+        thread.annonce.connect(self.sortie_bdd.appendPlainText)
+        thread.avancement.connect(self.suivre_recherche_bdd)
+        thread.resultat.connect(self.retenir_scan_bdd)
+        thread.finished.connect(self.fin_recherche_bdd)
+        self.suivre('etat_bdd', lambda: t('Recherche en cours\u00a0: {base}', base=nom))
+        self.message('scan_bdd', lambda: t('La recherche démarre pour <b>{base}</b>.', base=escape(nom)), riche=True)
+        self.bouton_arret_bdd.setEnabled(True)
+        self.bouton_arret_bdd.show()
+        self.actualiser_actions()
+        thread.start()
+
+    def suivre_recherche_bdd(self, etat):
+        if self.scan_bdd_thread is None or self.scan_bdd_thread.arret.is_set():
+            return
+        nombre = scan_bdd.afficher_nombre
+        self.suivre('etat_bdd', lambda: t('Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total.',
+                                          rang=etat['rang'] + 1, nombre=etat['nombre'], table=etat['table'], lus=nombre(etat['lus']), alertes=nombre(etat['alertes'])))
+
+    def arreter_recherche_bdd(self):
+        if self.scan_bdd_thread is not None:
+            self.scan_bdd_thread.arret.set()
+            self.bouton_arret_bdd.setEnabled(False)
+            self.suivre('etat_bdd', lambda: t('Arrêt en cours. La lecture commencée peut durer jusqu’à 45 secondes.'))
+
+    def fin_recherche_bdd(self):
+        self.scan_bdd_thread.deleteLater()
+        self.scan_bdd_thread = None
+        self.bouton_arret_bdd.hide()
+        resultat = self.bilan_bdd or dict(etat='echec', erreur=t('Recherche interrompue.'))
+        if resultat['etat'] == 'termine':
+            bilan = resultat['bilan']
+
+            def phrase():
+                debut = {'': t('La recherche est terminée.'), 'arret': t('La recherche a été arrêtée.'),
+                         'lente': t('La recherche s’est arrêtée\u00a0: trois tables de suite sont trop lentes à lire.'),
+                         'coupee': t('La recherche s’est arrêtée\u00a0: le serveur ne répond plus.')}[bilan['fin']]
+                return debut + ' ' + (recherche_bdd.phrase_bilan(bilan) if bilan['enregistree']
+                                      else t('Aucune table n’a été lue. Le résultat précédent est conservé.'))
+            self.sortie_bdd.appendPlainText(phrase())
+            self.suivre('etat_bdd', lambda: t('Recherche incomplète.') if bilan['fin'] else t('Recherche terminée.'))
+            self.message('scan_bdd', phrase, bilan['fin'] in ('lente', 'coupee'))
+        else:
+            phrase = (lambda: t('Recherche abandonnée\u00a0: le serveur a mis plus de 45 secondes à décrire la base.')) \
+                if resultat['etat'] == 'abandonne' else (lambda: resultat['erreur'])
+            self.sortie_bdd.appendPlainText(phrase())
+            self.suivre('etat_bdd', lambda: t('La recherche n’a pas abouti.'))
+            self.message('scan_bdd', phrase, True)
         self.actualiser_tables()
         self.actualiser_actions()
 
@@ -1545,6 +1693,8 @@ class Fenetre(QMainWindow):
     def _remplir_formulaire(self, site):
         self.nom_site.setText(site.get('site') or '')
         self.dossier_site.setText(site.get('repertoire_site_pirate') or '')
+        self.domaine_site.setText(site.get('domaine') or '')
+        self.domaines_confiance.setText(site.get('domaines_confiance') or '')
         self.acces_ssh.remplacer({t('Oui'): 1, t('Non'): 0}, site.get('acces_ssh'))
         self.type_outil.remplacer(sorted(self.outils_connus, key=cle_nom), site.get('type'))
         self.hebergeur.remplacer(sorted(self.hebergeurs_connus, key=cle_nom), site.get('hebergeur'))
@@ -1577,11 +1727,12 @@ class Fenetre(QMainWindow):
             self.message('zone', str(erreur), True)
 
     def sauver_site(self):
+        domaines = dict(domaine=self.domaine_site.text(), domaines_confiance=self.domaines_confiance.text()) if 'scan_bdd' in PAGES_MENU else {}
         try:
             identifiant = self.stockage.enregistrer_site(self.site_id, self.nom_site.text(), self.dossier_site.text(),
                                                        self.hebergeur.valeur(), self.acces_ssh.valeur(),
                                                        self.type_outil.valeur(), self.version_site.valeur(),
-                                                       formule=self.formule_site.valeur())
+                                                       formule=self.formule_site.valeur(), **domaines)
             self.charger(identifiant)
             self.message('sites', lambda: t("Site enregistré. Il est disponible dans l'onglet <b>Scan fichiers</b>."), riche=True)
         except Exception as erreur:

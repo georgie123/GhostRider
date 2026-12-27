@@ -1,6 +1,8 @@
 """Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
+from html import escape
+
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, Qt as TexteQt
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
     QAbstractItemView, QHeaderView, QSizePolicy, QStyledItemDelegate, QStyle,
@@ -10,11 +12,11 @@ from interface.composants import liste_deroulante
 from interface.langues import t
 
 class Cellule(str):
-    """Texte affiché à droite, trié d'après sa valeur ; une valeur absente reste en premier."""
-    def __new__(cls, texte, valeur, infobulle=None):
+    """Texte trié d'après sa valeur, affiché à droite par défaut ; une valeur absente reste en premier."""
+    def __new__(cls, texte, valeur, infobulle=None, a_droite=True):
         cellule = super().__new__(cls, texte)
         cellule.valeur = (valeur is not None, valeur or 0)
-        cellule.infobulle = infobulle
+        cellule.infobulle, cellule.a_droite = infobulle, a_droite
         return cellule
 
 
@@ -67,10 +69,12 @@ class CaseSelection(QStyledItemDelegate):
 class ModelePagine(QAbstractTableModel):
     change = Signal()
 
-    def __init__(self, colonnes, parent=None, cochable=False):
+    def __init__(self, colonnes, parent=None, cochable=False, case='Blanchir', longueur_cle=None):
         super().__init__(parent)
         self.cochable = cochable
-        self.colonnes = ('Blanchir',) + tuple(colonnes) if cochable else colonnes
+        self.colonnes = (case,) + tuple(colonnes) if cochable else colonnes
+        # Nombre de premières colonnes identifiant une ligne ; toutes par défaut.
+        self.longueur_cle = longueur_cle
         self.coches = set()
         self.originales = []
         self.lignes = []
@@ -79,10 +83,13 @@ class ModelePagine(QAbstractTableModel):
         self.colonne_tri = -1
         self.ordre_tri = Qt.SortOrder.AscendingOrder
 
+    def cle(self, ligne):
+        return tuple(ligne[:self.longueur_cle])
+
     def _ordonner(self):
         self.lignes = list(self.originales)
         if self.colonne_tri >= 0:
-            self.lignes.sort(key=lambda ligne: (tuple(ligne) in self.coches) if self.cochable and self.colonne_tri == 0
+            self.lignes.sort(key=lambda ligne: (self.cle(ligne) in self.coches) if self.cochable and self.colonne_tri == 0
                              else cle_tri(ligne[self.colonne_tri - int(self.cochable)]),
                              reverse=self.ordre_tri == Qt.SortOrder.DescendingOrder)
 
@@ -137,12 +144,16 @@ class ModelePagine(QAbstractTableModel):
         ligne = self.lignes[self.page * self.taille_page + index.row()]
         if self.cochable and index.column() == 0:
             if role == Qt.ItemDataRole.CheckStateRole:
-                return Qt.CheckState.Checked if tuple(ligne) in self.coches else Qt.CheckState.Unchecked
+                return Qt.CheckState.Checked if self.cle(ligne) in self.coches else Qt.CheckState.Unchecked
             return
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
             cellule = ligne[index.column() - int(self.cochable)]
-            return (role == Qt.ItemDataRole.ToolTipRole and getattr(cellule, 'infobulle', None)) or cellule
-        if role == Qt.ItemDataRole.TextAlignmentRole and isinstance(ligne[index.column() - int(self.cochable)], Cellule):
+            if role == Qt.ItemDataRole.DisplayRole:
+                return cellule
+            bulle = getattr(cellule, 'infobulle', None) or cellule
+            # Qt interprète comme du HTML une infobulle qui en contient : l'afficher telle quelle.
+            return '<p>' + escape(bulle) + '</p>' if TexteQt.mightBeRichText(bulle) else bulle
+        if role == Qt.ItemDataRole.TextAlignmentRole and getattr(ligne[index.column() - int(self.cochable)], 'a_droite', False):
             return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
     def flags(self, index):
@@ -155,7 +166,7 @@ class ModelePagine(QAbstractTableModel):
         if not (index.isValid() and self.cochable and index.column() == 0
                 and role == Qt.ItemDataRole.CheckStateRole):
             return False
-        cle = tuple(self.lignes[self.page * self.taille_page + index.row()])
+        cle = self.cle(self.lignes[self.page * self.taille_page + index.row()])
         retrier = self.colonne_tri == 0
         if retrier:
             self.beginResetModel()
@@ -172,14 +183,14 @@ class ModelePagine(QAbstractTableModel):
         return True
 
     def selection(self):
-        return list(dict.fromkeys(tuple(ligne) for ligne in self.originales if tuple(ligne) in self.coches))
+        return list(dict.fromkeys(self.cle(ligne) for ligne in self.originales if self.cle(ligne) in self.coches))
 
     def cocher_page_visible(self):
         self._modifier_page_visible(decocher=False)
 
     def _cles_page_visible(self):
         debut = self.page * self.taille_page
-        return {tuple(ligne) for ligne in self.lignes[debut:debut + self.rowCount()]}
+        return {self.cle(ligne) for ligne in self.lignes[debut:debut + self.rowCount()]}
 
     def page_visible_cochee(self):
         return bool(self.rowCount()) and self._cles_page_visible() <= self.coches
@@ -209,8 +220,8 @@ class ModelePagine(QAbstractTableModel):
 
 
 class VueLarge(QTableView):
-    """Vue de nombreuses colonnes : la première reste lisible et le reste défile horizontalement."""
-    LARGEUR_LISIBLE = 320
+    """Vue de nombreuses colonnes : le nom de la ligne reste lisible et le reste défile horizontalement."""
+    LARGEUR_LISIBLE, LARGEUR_CASE = 320, 85
 
     def __init__(self):
         super().__init__()
@@ -226,10 +237,13 @@ class VueLarge(QTableView):
         # Garder autour du titre la place de la flèche de tri.
         largeurs = [max(mesure.horizontalAdvance(self.model().headerData(colonne, Qt.Orientation.Horizontal)) + 36,
                         self.sizeHintForColumn(colonne) + 4) for colonne in range(colonnes)]
-        for colonne in range(1, colonnes):
+        nom = int(self.model().cochable)
+        if nom:
+            largeurs[0] = self.LARGEUR_CASE
+        for colonne in range(colonnes):
             self.setColumnWidth(colonne, largeurs[colonne])
-        contenu, autres = min(largeurs[0], self.LARGEUR_LISIBLE), sum(largeurs[1:])
-        self.setColumnWidth(0, max(contenu, self.viewport().width() - autres))
+        contenu, autres = min(largeurs[nom], self.LARGEUR_LISIBLE), sum(largeurs) - largeurs[nom]
+        self.setColumnWidth(nom, max(contenu, self.viewport().width() - autres))
         self.defile = contenu + autres > self.viewport().width()
 
     def hauteur_defilement(self):
@@ -238,7 +252,7 @@ class VueLarge(QTableView):
 
 
 class TableauPagine(QFrame):
-    def __init__(self, titre, colonnes, parent=None, cochable=False, large=False):
+    def __init__(self, titre, colonnes, parent=None, cochable=False, large=False, case='Blanchir', longueur_cle=None, usage=None):
         super().__init__(parent)
         self.setObjectName('carte')
         self.phrase_selection = t('{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment.')
@@ -254,7 +268,7 @@ class TableauPagine(QFrame):
         self.etat.setTextFormat(Qt.TextFormat.PlainText)
         self.etat.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         disposition.addWidget(self.etat)
-        self.modele = ModelePagine(colonnes, self, cochable)
+        self.modele = ModelePagine(colonnes, self, cochable, case, longueur_cle)
         if cochable:
             selection = QHBoxLayout()
             self.titre_selection = titre
@@ -264,7 +278,7 @@ class TableauPagine(QFrame):
             selection.addStretch()
             disposition.addLayout(selection)
         self.vue = VueLarge() if large else QTableView()
-        self.vue.setAccessibleName((t('{titre} — sélection pour blanchiment') if cochable
+        self.vue.setAccessibleName((usage or t('{titre} — sélection pour blanchiment') if cochable
                                     else t('{titre} — lecture seule')).format(titre=titre))
         self.vue.setModel(self.modele)
         self.vue.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -347,7 +361,7 @@ class TableauPagine(QFrame):
         """Tri, page, cases et lignes surlignées, à rétablir dans un tableau identique."""
         modele = self.modele
         debut = modele.page * modele.taille_page
-        surlignees = {tuple(modele.lignes[debut + index.row()]) for index in self.vue.selectionModel().selectedRows()}
+        surlignees = {modele.cle(modele.lignes[debut + index.row()]) for index in self.vue.selectionModel().selectedRows()}
         return dict(taille=modele.taille_page, tri=(modele.colonne_tri, modele.ordre_tri), page=modele.page,
                     coches=set(modele.coches), surlignees=surlignees)
 
@@ -355,13 +369,13 @@ class TableauPagine(QFrame):
         modele = self.modele
         self.taille_page.setCurrentIndex(self.taille_page.findData(releve['taille']))
         # Les cases d'abord : le tri peut porter sur elles.
-        modele.coches = releve['coches'] & {tuple(ligne) for ligne in modele.originales}
+        modele.coches = releve['coches'] & {modele.cle(ligne) for ligne in modele.originales}
         self.vue.horizontalHeader().setSortIndicator(*releve['tri'])
         modele.sort(*releve['tri'])
         modele.aller(releve['page'])
         debut = modele.page * modele.taille_page
         for rang in range(modele.rowCount()):
-            if tuple(modele.lignes[debut + rang]) in releve['surlignees']:
+            if modele.cle(modele.lignes[debut + rang]) in releve['surlignees']:
                 self.vue.selectionModel().select(modele.index(rang, 0), QItemSelectionModel.SelectionFlag.Select
                                                  | QItemSelectionModel.SelectionFlag.Rows)
 
