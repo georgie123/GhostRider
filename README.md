@@ -170,6 +170,13 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 
 ## Road map
 
+En priorité :
+
+- Réfléchir à la construction d'une base PostgreSQL de référence, hébergée en ligne : types de sites, structures, tables, configurations par défaut, etc.
+- Réfléchir au stockage en ligne des fichiers infectés et blanchis, pour pouvoir à long terme les récupérer et en ajouter depuis GhostRider.
+
+Ensuite :
+
 - Produire un script SSH de mise en quarantaine/nettoyage des fichiers infectés.
 - Clarifier les diagnostics en séparant les rapports des blanchiments (en 2 pages : "Diagnostics" pour le rapport et "Blanchiment" pour le blanchiment), et en regroupant/explicitant les soucis des fichiers suspects (détails déjà disponibles dans le rapport fichier, à interfacer proprement).
 - Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
