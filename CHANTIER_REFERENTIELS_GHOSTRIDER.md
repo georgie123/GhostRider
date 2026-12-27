@@ -115,6 +115,8 @@ et « CMS headless ».
   blanchiment.
 - 27 décembre 2026 : charger aussi les [fichiers infectés](#fichiers-concernés) plus tard, manuellement, et seulement ceux dont la
   quarantaine a été confirmée.
+- 27 décembre 2026 : garder le nom d’un fichier infecté et son [chemin dans l’outil](#tables-du-schéma-fichiers_infectes), relu avant
+  l’ajout.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -457,11 +459,15 @@ Quatre tables, sur le même modèle que les fichiers blanchis.
 | `fichiers` | Empreinte SHA-256, taille, sensible ou non, date d’ajout, date et motif du retrait | Empreinte |
 | `fichiers_contenus` | Contenu chiffré et référence de la clé utilisée, jamais la clé | Fichier |
 | `fichiers_alertes` | Catégorie et motif qui ont signalé le fichier | Fichier, catégorie et motif |
-| `fichiers_provenances` | Nom du fichier, outil et version du site touché, date du constat | Fichier, nom, outil et version |
+| `fichiers_provenances` | Nom du fichier, chemin dans l’outil, outil et version du site touché, date du constat | Fichier, chemin, outil et version |
 
 - **Empreinte :** calculée sur le fichier d’origine, avant chiffrement. C’est elle que les scans comparent.
 - **Alertes :** elles montrent quels motifs repèrent vraiment des fichiers infectés, et lesquels manquent.
-- **Provenance :** ni site, ni domaine, ni hébergeur, ni chemin. Le nom du fichier est gardé seul.
+- **Provenance :** ni site, ni domaine, ni hébergeur.
+- **Chemin :** à partir de la racine du site, par exemple `images/banners/.cache.php`. Il montre où les fichiers infectés se cachent, ce
+  qui servira au futur script de protection. Jamais de chemin complet du poste ou du serveur.
+- **Relecture du chemin :** un dossier peut porter le nom d’un client. Le script de chargement affiche donc le chemin avant l’ajout, et
+  l’auteur peut le modifier ou l’effacer. Le nom seul est alors gardé.
 - **Retrait :** un fichier ajouté par erreur, par exemple restauré depuis la quarantaine, est marqué comme retiré, sans être supprimé.
 
 ### Pourquoi dans PostgreSQL
@@ -504,7 +510,7 @@ blanchi sensible.
 
 ### Envoi et récupération
 
-**Pour commencer :** un script Python lancé à la main. Il calcule l’empreinte, chiffre le contenu et l’ajoute à la base, ce que pgAdmin
+**Pour commencer :** un script Python lancé à la main. Il calcule l’empreinte, fait relire le chemin, chiffre le contenu et l’ajoute à la base, ce que pgAdmin
 ne sait pas faire. Il sert aussi aux fichiers blanchis, sans le chiffrement.
 
 **Plus tard, depuis GhostRider :**
@@ -536,12 +542,11 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 2 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 3 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 4 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 5 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 6 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 2 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 3 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 4 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 5 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -621,6 +626,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
 - **Fichiers infectés :** avec un fichier inoffensif, le contenu récupéré et déchiffré a la même empreinte que l’original, et la base
   ne contient aucun passage lisible du fichier.
+- **Chemin :** un chemin complet du poste ou du serveur est refusé, et un chemin effacé pendant la relecture n’est pas enregistré.
 - **Conflit :** une empreinte ajoutée dans les deux schémas apparaît dans `v_conflits`, puis en disparaît après un retrait.
 
 ## Critères de recette
