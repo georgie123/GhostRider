@@ -50,6 +50,7 @@ Il réunit depuis le 27 décembre 2026 les anciens chantiers « base de référe
   - [Fichiers contenant des accès](#fichiers-contenant-des-accès)
   - [Envoi et récupération](#envoi-et-récupération)
   - [Fichier infecté et blanchi](#fichier-infecté-et-blanchi)
+- [Hébergement](#hébergement)
 - [Sécurité](#sécurité)
 - [Questions à trancher](#questions-à-trancher)
 - [Règles à respecter](#règles-à-respecter)
@@ -124,6 +125,8 @@ et « CMS headless ».
 - 27 décembre 2026 : [retirer un fichier](#retirer-un-fichier) ajouté par erreur le marque comme retiré et efface son contenu, pour les
   fichiers blanchis comme pour les fichiers infectés.
 - 27 décembre 2026 : limiter le contenu enregistré à [5 Mo par fichier](#taille-maximale).
+- 27 décembre 2026 : héberger la base en ligne dès le départ, sans passer par une base locale.
+- 27 décembre 2026 : choisir [alwaysdata](#hébergement) comme hébergeur. Aucun fichier infecté n’y est envoyé sans son accord écrit.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -545,19 +548,41 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 - **Vue `v_conflits` :** elle liste les empreintes actives dans les deux schémas. Elle doit rester vide.
 - **Résolution :** retirer le fichier de l’un des deux schémas, avec un motif.
 
+## Hébergement
+
+La base est hébergée chez alwaysdata, société française. Informations relevées le 27 décembre 2026 par une recherche limitée à son site, sans
+ouvrir les pages : à relire avant de souscrire.
+
+| Sujet | Information relevée | Source |
+| --- | --- | --- |
+| Prix | Offre Plus, pack Small : 6 € HT par mois, ou 5 € HT avec paiement annuel | [Tarifs](https://help.alwaysdata.com/fr/docs/admin-facturation/facturation/prix-cloud-public/) |
+| Espace | 50 Go, fichiers, e-mails et bases compris. Pack suivant : 100 Go | [Tarifs](https://help.alwaysdata.com/fr/docs/admin-facturation/facturation/prix-cloud-public/) |
+| PostgreSQL | Versions 16, 17 et 18, 50 connexions simultanées par utilisateur | [PostgreSQL](https://help.alwaysdata.com/fr/docs/hebergement-web/bases-de-donnees/postgresql/) |
+| Accès | Ouvert depuis Internet. Il ne peut être fermé que dans l’offre Max. Connexion SSL possible | [PostgreSQL](https://help.alwaysdata.com/fr/docs/hebergement-web/bases-de-donnees/postgresql/) |
+| Sauvegardes | Quotidiennes, dans un autre centre de données, gardées de 7 à 30 jours selon le pack | [Offres](https://www.alwaysdata.com/fr/offers/) |
+| Conditions | Interdisent de favoriser la diffusion de virus et permettent une suspension sans préavis en cas de danger pour la sécurité | [Contrat](https://www.alwaysdata.com/fr/contrat/36/) |
+
+- **Fichiers infectés :** aucun texte trouvé ne parle de leur stockage chiffré à des fins d’analyse. Demander un accord écrit avant tout
+  envoi. En attendant, le schéma `fichiers_infectes` reste vide. Les deux autres schémas ne sont pas bloqués.
+- **Si alwaysdata refuse :** garder en ligne l’empreinte et les alertes, sans le contenu.
+- **Suspension :** elle couperait l’accès à toute la base. Garder aussi une sauvegarde régulière hors d’alwaysdata.
+- **À vérifier à l’ouverture du compte :** certificat du serveur contrôlable, droits séparés par schéma pour plusieurs utilisateurs, durée des
+  sauvegardes du pack, et nom de la base, qui semble devoir commencer par le nom du compte.
+
 ## Sécurité
 
 - **Aucun secret dans l’exécutable ni dans le dépôt.** L’auteur saisit ses accès dans l’interface. Ils sont chiffrés par
   Windows, comme les mots de passe de Scan BDD.
 - **Connexion chiffrée**, avec vérification du certificat du serveur.
 - **Comptes limités :** chaque compte accède seulement aux schémas et aux tables nécessaires.
-- **Hébergeur :** lire ses conditions avant de choisir. Le chiffrement ne dispense pas de respecter ses règles.
+- **Mots de passe longs et uniques :** le serveur est joignable depuis Internet.
+- **Hébergeur :** le chiffrement ne dispense pas de respecter ses [conditions](#hébergement).
 
 ## Questions à trancher
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Infectés | alwaysdata accepte-t-il le stockage de fichiers infectés chiffrés ? | Poser la question à son support et garder sa réponse écrite |
 
 ## Règles à respecter
 
@@ -608,6 +633,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 ## Étapes proposées
 
 - [ ] Répondre aux [questions](#questions-à-trancher).
+- [ ] Ouvrir le compte alwaysdata et faire les [vérifications prévues](#hébergement).
 - [ ] Relever à la main deux versions de Joomla pour vérifier le modèle.
 - [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
 - [ ] Écrire le script SQL de création, avec la vue de lecture.
@@ -619,7 +645,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - [ ] Relever les configurations par défaut.
 - [ ] Écrire le script de chargement des fichiers blanchis et infectés.
 - [ ] Essayer le chiffrement, l’ajout et la récupération avec un fichier inoffensif.
-- [ ] Charger les fichiers blanchis et infectés, manuellement et plus tard.
+- [ ] Charger les fichiers blanchis et infectés, manuellement et plus tard. Pour les infectés, seulement après l’accord d’alwaysdata.
 - [ ] Mettre à jour la documentation technique.
 
 ## Contrôles
