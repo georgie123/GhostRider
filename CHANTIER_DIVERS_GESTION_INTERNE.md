@@ -1,8 +1,7 @@
 # Chantier divers gestion interne
 
-**Non prioritaire, décidé le 27 décembre 2026 : à faire après les autres chantiers en cours, sur demande de l’auteur.**
-
-État au 26 décembre 2026 : examen terminé, aucun fichier déplacé ni supprimé.
+**État au 27 décembre 2026 : rangement réalisé à la demande de l’auteur. Le nouveau répertoire est en service. Restent les
+suppressions des deux anciennes copies, à valider par l’auteur.**
 
 Ce chantier porte sur le répertoire local des tests internes et des outils de travail. Il n’est pas suivi par Git et ne
 fait pas partie du programme.
@@ -29,6 +28,8 @@ fait pas partie du programme.
 | Reste-t-il des choses inutiles ? | Oui, presque tout le volume : environ 1,2 Go |
 
 ## Constat
+
+Relevé le 26 décembre 2026, avant le rangement.
 
 | Répertoire de travail | Taille | Fichiers |
 | --- | --- | --- |
@@ -109,30 +110,39 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 - [x] **Anciens chantiers.** Décidé le 27 décembre 2026 : garder dans `notes` la vingtaine de chantiers d’avant la 1.5, très
   légers.
 - [x] **Essais de logo et de bannière.** Décidé le 27 décembre 2026 : les déplacer hors de ce répertoire s’ils servent
-  encore. Le demander à l’auteur au moment du rangement, avec leur nouvel emplacement.
+  encore. En attendant l’emplacement choisi par l’auteur, ils sont conservés dans `notes`.
 - [x] **Nom du répertoire.** Décidé le 27 décembre 2026 : `_outils_locaux`, à la racine de `GhostRider-Dev`.
+- [x] **Journal de référence de la suite stable.** Il n’est plus nécessaire : la fabrication utilise le lanceur de tests, qui
+  réussit sans erreur connue.
+- [x] **Fabrication.** Aucune fabrication d’interface dans ce chantier, selon les consignes locales.
 - [x] **Contrôles de la version 1.5.** Décidé le 27 décembre 2026 : garder seulement le bilan écrit, dans `notes`.
 
 ## Tâches
 
-À commencer seulement après les chantiers Divers et Scan BDD, qui modifient aussi des tests internes.
+Réalisées le 27 décembre 2026, sauf les suppressions.
 
 - [x] Faire trancher les points ci-dessus par l’auteur.
-- [ ] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit. Une archive d’essai
-  a été faite le 27 décembre 2026 ; la refaire, car les tests changent d’ici là.
-- [ ] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication.
-- [ ] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
+- [x] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit : 388 fichiers relus à
+  l’identique.
+- [x] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication : `archiver.py`.
+- [x] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
   chaque différence.
-- [ ] Refaire la liste des fichiers inutiles : la préparation de la 1.7 en a ajouté dans `GhostRider-Dev`.
-- [ ] Faire ignorer `_outils_locaux` par Git avant de le créer, pour ne jamais le publier.
-- [ ] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins, y compris dans les tests et les outils.
-- [ ] Mettre à jour les consignes locales : emplacements, commande des tests, règle de nettoyage après publication.
+- [x] Refaire la liste des fichiers inutiles : la préparation de la 1.7 en a ajouté dans `GhostRider-Dev`.
+- [x] Faire ignorer `_outils_locaux` par Git avant de le créer, pour ne jamais le publier.
+- [x] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins, y compris dans les tests et les outils.
+- [x] Mettre à jour les consignes locales : emplacements, commande des tests, règle de nettoyage après publication.
 - [ ] Présenter à l’auteur la liste exacte des suppressions, puis supprimer après son accord.
 - [ ] Supprimer la copie de `GhostRider`, après réussite des contrôles.
 
 ## Contrôles
 
-- Même liste de tests avant et après le rangement, plus les 24 tests présents seulement dans `GhostRider`.
-- Tests internes réussis pour les deux éditions, sans nouvelle erreur.
-- Séparation des branches essayée sans rien pousser, puis une fabrication complète de l’édition de développement.
-- Aucun fichier du répertoire suivi par Git dans le dépôt public.
+| Contrôle | Résultat le 27 décembre 2026 |
+| --- | --- |
+| Tests avant le rangement | 363 par édition, tous réussis |
+| Tests après le rangement | 392 par édition, tous réussis. Aucun ancien test perdu |
+| Tests corrigés | Un test présent seulement dans `GhostRider` cherchait encore l’ancien nom « Scan ». Deux tests du blanchiment attendaient encore le remplacement d’un fichier déjà blanchi, abandonné le même jour |
+| Séparation des branches | Réussie dans une copie isolée, avant et après une fusion simulée, sans rien pousser |
+| Contrôle d’un exécutable | Contenu, tests et scan réussis avec `GhostRider-Dev.exe` 1.7. Contrôle de la fenêtre non lancé |
+| Répertoire absent du dépôt public | Vérifié : ignoré par Git dans les deux répertoires de travail |
+
+L’outil de fabrication est adapté, mais sera essayé à la prochaine fabrication.
