@@ -53,6 +53,7 @@ Il réunit depuis le 27 décembre 2026 les anciens chantiers « base de référe
 - [Questions à trancher](#questions-à-trancher)
 - [Règles à respecter](#règles-à-respecter)
 - [Points d’attention](#points-dattention)
+  - [Fichier JSON de GhostRider](#fichier-json-de-ghostrider)
 - [Étapes proposées](#étapes-proposées)
 - [Contrôles](#contrôles)
 - [Critères de recette](#critères-de-recette)
@@ -107,6 +108,8 @@ et « CMS headless ».
   telle, sans relevé.
 - 27 décembre 2026 : traiter une [extension](#catalogue) comme un outil rattaché à son outil parent, sans table séparée.
 - 27 décembre 2026 : regrouper les 38 catégories en [12 types de sites](#types-de-sites), en gardant la catégorie d’origine.
+- 27 décembre 2026 : PostgreSQL remplace la base Access comme source du catalogue. Après la reprise, le catalogue est modifié
+  seulement dans PostgreSQL. La base Access est gardée en archive.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -514,16 +517,15 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 2 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 3 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 4 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 5 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 6 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 7 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 8 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 9 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 10 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 2 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 3 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 4 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 5 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 6 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 7 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 8 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 9 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -564,6 +566,13 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 Les premières réflexions sur les effets dans le scan et la signature des verdicts restent lisibles dans la
 [première version du chantier de stockage](https://github.com/georgie123/GhostRider/blob/acc051799c8de1d1cbc8a662b442db768197cf62/CHANTIER_STOCKAGE_EN_LIGNE.md).
 
+### Fichier JSON de GhostRider
+
+GhostRider continue de lire `interface/ressources/base_connaissance.json`. Ce fichier sera produit depuis PostgreSQL, avec le même
+format et les mêmes identifiants, à la place de l’extraction Access faite par `interface/preparer_base_connaissance.ps1`.
+
+Les extensions, les 12 types de sites et les structures n’y figurent pas : les ajouter changerait les listes de la page Sites.
+
 ## Étapes proposées
 
 - [ ] Répondre aux [questions](#questions-à-trancher).
@@ -571,6 +580,7 @@ Les premières réflexions sur les effets dans le scan et la signature des verdi
 - [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
 - [ ] Écrire le script SQL de création, avec la vue de lecture.
 - [ ] Reprendre le catalogue et les règles existantes, en rattachant les règles des extensions à leur propre fiche.
+- [ ] Produire le fichier JSON depuis PostgreSQL et retirer l’extraction Access, une fois les deux résultats comparés.
 - [ ] Écrire l’outil de relevé.
 - [ ] Relever les branches 5 et 6 de Joomla, puis les branches 4, 3 et 2.
 - [ ] Remesurer le volume avec de vraies structures.
@@ -584,6 +594,7 @@ Les premières réflexions sur les effets dans le scan et la signature des verdi
 ## Contrôles
 
 - **Catalogue :** mêmes nombres que dans le fichier JSON, et chacun des 125 outils a un type de site.
+- **Fichier JSON :** produit depuis PostgreSQL juste après la reprise, il contient les mêmes données que celui tiré d’Access.
 - **Empreintes :** deux relevés de la même version donnent la même empreinte ; un seul champ modifié en donne une autre.
 - **Partage :** ajouter une version sans changement ne crée ni structure ni définition.
 - **SGBD :** un même outil installé sur deux SGBD a deux structures distinctes pour la même version.
