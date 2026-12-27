@@ -1,7 +1,8 @@
 # Chantier scan BDD
 
 **État au 27 décembre 2026 : remarques du premier essai corrigées et `GhostRider-Dev.exe` 1.7 fabriqué. Restent l’essai
-de l’interface, la comparaison des nombres de la base du site de test et l’essai sur PostgreSQL.**
+de l’interface, la comparaison des nombres de la base du site de test, l’essai sur PostgreSQL et le
+[comptage des champs par type et des index](#compter-les-champs-par-type-et-les-index), demandé depuis et pas encore réalisé.**
 
 ## Sommaire
 
@@ -34,6 +35,7 @@ de l’interface, la comparaison des nombres de la base du site de test et l’e
   - [Encart séparé pour les bases de données](#encart-séparé-pour-les-bases-de-données)
   - [Préciser « scan BDD » dans les champs à compléter](#préciser--scan-bdd--dans-les-champs-à-compléter)
   - [Indiquer le type et la version du serveur](#indiquer-le-type-et-la-version-du-serveur)
+  - [Compter les champs par type et les index](#compter-les-champs-par-type-et-les-index)
 - [Essais sur de vraies bases](#essais-sur-de-vraies-bases)
 - [Critères de recette](#critères-de-recette)
 
@@ -444,6 +446,81 @@ ligne après elles, sinon les résultats existants ne seraient plus retrouvés.
 **Contrôles :** journal en français et en anglais, fichier Excel pour MySQL ou MariaDB et pour PostgreSQL, puis lecture d’un
 fichier produit avant cette correction.
 
+### Compter les champs par type et les index
+
+- [ ] À réaliser. Présentation validée par l’auteur le 27 décembre 2026.
+
+**Où :** page Scan BDD de GhostRider-Dev, tableau « Tables de la base », et fichier `Scan BDD - Tables.xlsx`.
+
+**Constat :** « Champs texte » additionne des types très différents : textes courts, textes longs, JSON et binaires. Le nombre
+affiché ne dit pas lesquels, et un écart ne peut pas être expliqué, comme pour `j4_users`. Les nombres, les dates et les
+index ne sont pas comptés.
+
+**Demande de l’auteur :** un comptage plus précis des types de champs, avec les champs numériques décimaux et non décimaux,
+les champs de date, et les index uniques, non uniques et spatiaux.
+
+**Champs :** une colonne par famille, à la place de « Champs texte ». Chaque champ est compté dans une seule famille.
+
+| Colonne | MySQL et MariaDB | PostgreSQL |
+| --- | --- | --- |
+| Texte | `char`, `varchar`, `tinytext`, `text`, `mediumtext`, `longtext` | types texte, `xml` |
+| JSON | `json` | `json`, `jsonb` |
+| Binaires | `binary`, `varbinary`, `tinyblob`, `blob`, `mediumblob`, `longblob` | `bytea` |
+| Entiers | `tinyint`, `smallint`, `mediumint`, `int`, `bigint` | `smallint`, `integer`, `bigint` |
+| Décimaux | `decimal`, `float`, `double` | `numeric`, `real`, `double precision`, `money` |
+| Dates | `date`, `datetime`, `timestamp`, `time`, `year` | `date`, `timestamp`, `time`, avec ou sans fuseau, `interval` |
+| Autres | `enum`, `set`, `bit`, types spatiaux et tout autre type | `boolean`, listes de valeurs, types spatiaux et tout autre type |
+
+Dans PostgreSQL, un tableau de valeurs suit la famille de ses éléments. Un type inconnu va dans « Autres », jamais ignoré.
+
+**Index :** trois colonnes. Chaque index est compté une seule fois, même s’il porte sur plusieurs champs.
+
+| Colonne | Contenu |
+| --- | --- |
+| Index uniques | index qui interdisent les doublons, clé primaire comprise |
+| Index non uniques | tous les autres index, dont ceux de recherche en texte intégral (`FULLTEXT`), sauf les index spatiaux |
+| Index spatiaux | MySQL et MariaDB : type `SPATIAL`. PostgreSQL : index `gist`, `spgist` ou `brin` sur un champ géométrique ou géographique |
+
+**Tableau de l’interface :** Table, Enregistrements, Champs, Texte, JSON, Binaires, Entiers, Décimaux, Dates, Autres,
+Index uniques, Index non uniques, Index spatiaux, Taille, Modifiée le. Au survol du nombre de champs, afficher le détail
+exact. Exemple : « varchar : 8, int : 4, datetime : 3, text : 2 ».
+
+**Fichier Excel :**
+
+- onglet « Tables » : remplacer « Champs texte » par les sept familles, puis ajouter les trois colonnes d’index ;
+- nouvel onglet « Types de champs », une ligne par table et par type : Schéma, Table, Type de champ, Famille, Nombre.
+
+**À modifier :**
+
+- `interface/scan_bdd.py` : lire le nombre de champs par table et par type, ainsi que les index, dans la description de la
+  base ; en déduire les familles et les totaux, puis adapter `exporter` et `lire_resultats` ;
+- `interface/fenetre.py` : colonnes du tableau et détail au survol ;
+- `interface/ressources/langues/en.json` : nouveaux noms de colonnes et texte du survol, retrait de « Champs texte » ;
+- `ressources/DOCUMENTATION_TECHNIQUE.md` et les parties [Informations relevées](#informations-relevées),
+  [Fichier Excel](#fichier-excel) et [Affichage dans l’interface](#affichage-dans-linterface) de ce chantier.
+
+**Points d’attention :**
+
+- **Largeur du tableau :** il passe de 6 à 15 colonnes. Garder les noms de tables lisibles et permettre le défilement
+  horizontal dans une petite fenêtre.
+- **MariaDB :** un champ créé en `JSON` y est enregistré en `longtext`. Il sera donc compté dans Texte, et non dans JSON.
+- **Oui ou non :** MySQL et MariaDB enregistrent ces champs en `tinyint`, donc dans Entiers. PostgreSQL a un type `boolean`,
+  compté dans Autres.
+- **Index de plusieurs champs :** MySQL et MariaDB les décrivent avec une ligne par champ. Compter les noms d’index
+  distincts, et non les lignes.
+- **PostgreSQL :** un index `gist` n’est pas toujours spatial. Vérifier le type du champ indexé.
+- **Résultats existants :** `lire_resultats` refuse un fichier dont les colonnes ont changé. Continuer à lire les fichiers
+  produits avant cette modification, avec les nouvelles cases vides, et inviter à relancer le scan pour obtenir le détail.
+- **Lecture seule :** le comptage porte sur la description des tables, jamais sur leur contenu.
+
+**Contrôles :**
+
+- pour chaque table, la somme des sept familles donne le nombre de champs, comme la somme de l’onglet « Types de champs » ;
+- pour chaque table, la somme des trois colonnes d’index donne le nombre d’index vu dans l’outil d’administration ;
+- essayer une table avec un index de plusieurs champs, un index `FULLTEXT` et un index spatial, et une table sans index ;
+- essayer MySQL ou MariaDB et PostgreSQL, un ancien fichier Excel, puis l’affichage en français et en anglais, en plein
+  écran et dans une petite fenêtre.
+
 ## Essais sur de vraies bases
 
 **27 décembre 2026 — base du site de test, type « MySQL / MariaDB ».** Premier scan réel, terminé et enregistré dans le
@@ -462,6 +539,7 @@ Reste à vérifier dans l’outil d’administration de la base :
 - [ ] Liste des tables : confirmer que la base n’en contient que deux, et que l’utilisateur a bien accès à toutes.
 - [ ] Nombres d’enregistrements, avec un `SELECT COUNT(*)` par table.
 - [ ] Champs texte de `j4_users` : 10 relevés, alors que 9 étaient attendus pour Joomla 4, nombre à confirmer lui aussi.
+  Le [comptage par type](#compter-les-champs-par-type-et-les-index) aidera à expliquer l’écart.
 
 L’essai sur PostgreSQL reste à faire.
 
