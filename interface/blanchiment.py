@@ -1,4 +1,5 @@
 """Copie contrôlée des fichiers ScanPur sélectionnés, sans exécuter leurs contenus."""
+import filecmp
 import os
 from pathlib import Path, PureWindowsPath
 import shutil
@@ -20,6 +21,19 @@ def verifier_chemin(chemin):
         if (stat.S_ISLNK(informations.st_mode)
                 or getattr(informations, 'st_file_attributes', 0) & 0x400):
             raise ValueError(t('Lien ou jonction non autorisé : {chemin}', chemin=partie))
+
+
+def destination_libre(copie, destination):
+    """Premier nom libre, numéroté comme les commandes Excel ; None si ce contenu est déjà blanchi."""
+    candidat, numero = destination, 2
+    while True:
+        verifier_chemin(candidat)
+        if not candidat.exists():
+            return candidat
+        if candidat.is_file() and filecmp.cmp(copie, candidat, shallow=False):
+            return None
+        candidat = destination.with_name(destination.stem + ' (' + str(numero) + ')' + destination.suffix)
+        numero += 1
 
 
 def copier_selection(identifiant, base, lignes):
@@ -68,8 +82,10 @@ def copier_selection(identifiant, base, lignes):
             temporaire = Path(nom)
             shutil.copy2(depart, temporaire)
             verifier_chemin(depart)
-            verifier_chemin(destination)
-            os.replace(temporaire, destination)
+            # Le répertoire est commun aux sites : ne jamais remplacer un autre contenu déjà blanchi.
+            finale = destination_libre(temporaire, destination)
+            if finale is not None:
+                os.replace(temporaire, finale)
             resultat['copies'] += 1
             reussies.add((relatif, affichee))
         except (OSError, ValueError) as exc:

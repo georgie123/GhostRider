@@ -581,9 +581,9 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 - **Anciens scripts SQL :** un serveur récent peut les refuser, par exemple pour une date par défaut `0000-00-00`. Régler la session pour les
   accepter, et noter ce réglage dans l’origine du relevé.
 - **SGBD incohérent :** une structure peut être relevée pour un SGBD absent de `branches_sgbd`. Le signaler et compléter le relevé.
-- **Blanchiments perdus :** dans l’interface, blanchir un fichier remplace celui d’un autre site qui a le même chemin. Le répertoire
-  actuel est donc peut-être incomplet. La base n’a pas ce défaut, car elle distingue les fichiers par leur empreinte. La correction
-  dans GhostRider reste à faire, hors de ce chantier.
+- **Blanchiments perdus :** jusqu’à la version 1.7 en préparation, blanchir un fichier dans l’interface remplaçait celui d’un autre site
+  qui avait le même chemin. Le répertoire actuel est donc peut-être incomplet. Le code est corrigé depuis le 27 décembre 2026, mais les
+  fichiers déjà remplacés ne sont pas récupérés : leurs sites les signaleront de nouveau au prochain scan.
 - **Fichiers trop courants :** un fichier vide ou presque a la même empreinte partout. Fixer une taille minimale pour enregistrer un
   fichier infecté.
 - **Limite des empreintes :** un seul caractère changé donne une autre empreinte. La base complète les motifs, elle ne les remplace pas.

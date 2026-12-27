@@ -177,7 +177,7 @@ Au démarrage du processus ScanPur, `interface/fenetre.py` vide la sélection Bl
 
 `interface/fenetre.py` présente la confirmation exacte du [guide](../README.md#envoyer-des-fichiers-au-blanchiment), puis transmet toute la sélection à `interface/blanchiment.py`. Fermer ou annuler ne copie rien. Les sources sont résolues dans les copies suspectes ScanPur, les destinations dans le blanchiment commun via la configuration partagée. Le traitement contrôle les racines, chevauchements et redirections par liens ou jonctions, sans exécuter les commandes du classeur.
 
-La copie conserve l'arborescence relative et remplace les destinations existantes après confirmation générale. Elle utilise un fichier temporaire puis `os.replace` pour éviter une destination tronquée lors d'un échec de copie. Les sources et le rapport restent inchangés. Après les copies, `retirer_lignes()` ouvre le classeur de gestion, retire seulement les lignes des copies réussies, conserve les colonnes et la présentation, puis publie un temporaire dans le même dossier avec `os.replace`. Un échec de mise à jour du classeur est signalé après les copies réussies, sans prétendre les annuler. Le bilan distingue réussites et erreurs, sans scan automatique. Les deux pages rechargent le même classeur.
+La copie conserve l'arborescence relative et ne remplace jamais un fichier déjà blanchi. Le répertoire de blanchiment est commun à tous les sites : si la destination existe avec un autre contenu, `destination_libre()` numérote la nouvelle copie, par exemple `index (2).php`, comme les commandes exportées dans Excel. Si le même contenu y est déjà, sous ce nom ou un nom numéroté, aucun doublon n'est créé et le fichier est compté comme envoyé. La copie utilise un fichier temporaire puis `os.replace` pour éviter une destination tronquée lors d'un échec de copie. Les sources et le rapport restent inchangés. Après les copies, `retirer_lignes()` ouvre le classeur de gestion, retire seulement les lignes des copies réussies, conserve les colonnes et la présentation, puis publie un temporaire dans le même dossier avec `os.replace`. Un échec de mise à jour du classeur est signalé après les copies réussies, sans prétendre les annuler. Le bilan distingue réussites et erreurs, sans scan automatique. Les deux pages rechargent le même classeur.
 
 La confirmation de fin de scan dirige vers **Diagnostics**. Le bilan de blanchiment affiche le nombre de fichiers envoyés et dirige vers **Nettoyages**, puis détaille les erreurs éventuelles. Les noms d'onglet sont rendus en gras et les détails d'erreur sont échappés. Le scénario FileZilla conservé sur le poste de test vérifie ces libellés et la présence des trois fichiers témoins.
 
@@ -532,7 +532,7 @@ Les quatre moteurs calculent un ensemble de SHA256 à partir du contenu des fich
 
 Dans ScanPur, la correspondance est vérifiée après construction des alertes du fichier ; dans la comparaison CMS, elle intervient avant l'attribution et l'analyse du statut. Les recherches de doublons et les analyses complémentaires tiennent également compte des empreintes blanchies. Un contenu modifié a normalement un autre SHA256 et ne reste pas blanchi du seul fait que son nom est conservé ; la limite de réutilisation des empreintes en cache décrite ci-dessus demeure applicable.
 
-Le scan ne remplit pas ce répertoire par décision automatique. La copie depuis l'interface est un traitement distinct, décrit dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment). Les commandes exportées dans les classeurs viennent de `commandeBlanchimentFichier()` et ne sont pas exécutées par le moteur ; leur gestion des collisions peut renuméroter la destination, alors que la copie confirmée de l'interface autorise le remplacement.
+Le scan ne remplit pas ce répertoire par décision automatique. La copie depuis l'interface est un traitement distinct, décrit dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment). Les commandes exportées dans les classeurs viennent de `commandeBlanchimentFichier()` et ne sont pas exécutées par le moteur ; en cas de collision, elles numérotent toujours la destination. La copie confirmée de l'interface fait de même, sauf si le même contenu est déjà blanchi : aucun doublon n'est alors créé.
 
 ### Sorties et scripts générés
 
@@ -635,6 +635,12 @@ Validation des sources : 340 tests pour chaque édition, sans échec, et essai s
 - `interface/ressources/langues/en.json` : traductions correspondantes.
 
 Validation des sources : 363 tests pour chaque édition. Ceux qui ont échoué au premier passage, à cause des nouvelles colonnes et d'une erreur d'infobulle, ont été corrigés puis relancés avec succès. Recherche essayée sur des serveurs MySQL 8.0, MariaDB 11.2 et PostgreSQL 16 temporaires.
+
+**27 décembre 2026 — un blanchiment n'en efface plus un autre.** Pas encore fabriqué : absent de la seconde fabrication de `GhostRider-Dev.exe` 1.7. Concerne aussi `GhostRider.exe`.
+
+- `interface/blanchiment.py` : [copie numérotée](#diagnostics-et-blanchiment) si la destination contient déjà un autre fichier, sans doublon pour un contenu identique. Les textes de l'interface et les scans sont inchangés.
+
+Validation des sources : 8 essais sous Linux avec des données fictives, dont trois sites avec le même chemin et des contenus différents, un contenu déjà blanchi, des noms sans extension, un lien refusé et un échec de copie. Restent à lancer sous Windows : les tests internes, dont un éventuel test qui attendrait encore le remplacement, et un essai dans l'interface.
 
 ### Historique des recettes livrées
 
