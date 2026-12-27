@@ -123,6 +123,7 @@ et « CMS headless ».
   l’auteur.
 - 27 décembre 2026 : [retirer un fichier](#retirer-un-fichier) ajouté par erreur le marque comme retiré et efface son contenu, pour les
   fichiers blanchis comme pour les fichiers infectés.
+- 27 décembre 2026 : limiter le contenu enregistré à [5 Mo par fichier](#taille-maximale).
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -506,8 +507,11 @@ stockage objet, en gardant les empreintes en base.
 
 ### Taille maximale
 
-À fixer d’après le répertoire de blanchiment et les quarantaines existantes. Un contenu plus gros est refusé, et le bilan l’indique.
-L’empreinte reste enregistrée.
+5 Mo par fichier, soit 5 000 000 octets, pour les fichiers blanchis comme pour les fichiers infectés. C’est la limite déjà utilisée par les
+scans Joomla, LimeSurvey et OwnCloud pour les fichiers sans extension de code.
+
+- **Mesure :** sur le fichier d’origine, avant compression et chiffrement.
+- **Au-delà :** le contenu est refusé et le bilan l’indique. L’empreinte reste enregistrée, donc le fichier reste reconnu.
 
 ### Fichiers contenant des accès
 
@@ -553,8 +557,7 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 2 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -630,6 +633,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre SGBD.
 - **Fichiers blanchis :** un même contenu ajouté deux fois donne une seule ligne, et l’empreinte recalculée depuis le contenu enregistré
   est identique.
+- **Taille :** un fichier de 5 000 000 octets est enregistré avec son contenu, un fichier d’un octet de plus avec sa seule empreinte.
 - **Fichier sensible :** la base refuse d’enregistrer son contenu, qu’il soit blanchi ou infecté.
 - **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
 - **Fichiers infectés :** avec un fichier inoffensif, le contenu récupéré et déchiffré a la même empreinte que l’original, et la base
