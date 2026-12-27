@@ -1,7 +1,8 @@
 # Chantier divers gestion interne
 
-**État au 27 décembre 2026 : rangement réalisé à la demande de l’auteur. Le nouveau répertoire est en service. Restent les
-suppressions des deux anciennes copies, à valider par l’auteur.**
+**État au 27 décembre 2026 : chantier réalisé. Le nouveau répertoire est en service et les deux anciennes copies sont
+supprimées, après accord de l’auteur. Il reste un répertoire temporaire à retirer à la main dans `GhostRider`, car Windows en
+refuse l’accès.**
 
 Ce chantier porte sur le répertoire local des tests internes et des outils de travail. Il n’est pas suivi par Git et ne
 fait pas partie du programme.
@@ -119,7 +120,7 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 
 ## Tâches
 
-Réalisées le 27 décembre 2026, sauf les suppressions.
+Réalisées le 27 décembre 2026.
 
 - [x] Faire trancher les points ci-dessus par l’auteur.
 - [x] Faire une archive des éléments à garder juste avant le rangement, puis vérifier qu’elle se relit : 388 fichiers relus à
@@ -131,8 +132,8 @@ Réalisées le 27 décembre 2026, sauf les suppressions.
 - [x] Faire ignorer `_outils_locaux` par Git avant de le créer, pour ne jamais le publier.
 - [x] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins, y compris dans les tests et les outils.
 - [x] Mettre à jour les consignes locales : emplacements, commande des tests, règle de nettoyage après publication.
-- [ ] Présenter à l’auteur la liste exacte des suppressions, puis supprimer après son accord.
-- [ ] Supprimer la copie de `GhostRider`, après réussite des contrôles.
+- [x] Présenter à l’auteur la liste exacte des suppressions, puis supprimer après son accord.
+- [x] Supprimer la copie de `GhostRider`, après réussite des contrôles : environ 1,2 Go libérés.
 
 ## Contrôles
 
@@ -141,6 +142,7 @@ Réalisées le 27 décembre 2026, sauf les suppressions.
 | Tests avant le rangement | 363 par édition, tous réussis |
 | Tests après le rangement | 392 par édition, tous réussis. Aucun ancien test perdu |
 | Tests corrigés | Un test présent seulement dans `GhostRider` cherchait encore l’ancien nom « Scan ». Deux tests du blanchiment attendaient encore le remplacement d’un fichier déjà blanchi, abandonné le même jour |
+| Tests après les suppressions | 392 par édition, tous réussis. Deux fichiers de tests interrompus par leur délai, ordinateur surchargé, ont été relancés avec succès |
 | Séparation des branches | Réussie dans une copie isolée, avant et après une fusion simulée, sans rien pousser |
 | Contrôle d’un exécutable | Contenu, tests et scan réussis avec `GhostRider-Dev.exe` 1.7. Contrôle de la fenêtre non lancé |
 | Répertoire absent du dépôt public | Vérifié : ignoré par Git dans les deux répertoires de travail |
