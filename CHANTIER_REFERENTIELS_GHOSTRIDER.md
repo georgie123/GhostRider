@@ -108,6 +108,8 @@ et « CMS headless ».
   dans un champ `bytea`, avec une [taille maximale par fichier](#taille-maximale).
 - 27 décembre 2026 : réserver le stockage des fichiers infectés à l’auteur pour commencer. L’ouvrir à d’autres demanderait un serveur
   intermédiaire, des comptes et une validation des ajouts.
+- 27 décembre 2026 : [chiffrer les fichiers infectés](#contenu-chiffré) sur le poste, avant l’envoi, avec une clé de secours conservée
+  hors du poste.
 
 ## Une base, trois schémas
 
@@ -415,8 +417,6 @@ stockage objet, en gardant les empreintes en base.
 
 ### Contenu chiffré
 
-**Proposition, à valider.**
-
 - **Chiffré sur le poste, avant l’envoi :** la base et ses sauvegardes ne contiennent jamais de code malveillant lisible. Sinon,
   l’antivirus du serveur pourrait bloquer ou supprimer des fichiers de PostgreSQL et abîmer toute la base.
 - **Compressé avant d’être chiffré :** un contenu chiffré ne se compresse presque plus.
@@ -475,15 +475,14 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 | 4 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
 | 5 | Outils web | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
 | 6 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 7 | Infectés | Chiffrer les fichiers avant l’envoi ? | Oui, avec une [clé de secours](#contenu-chiffré) |
-| 8 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 9 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 10 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 11 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 12 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 13 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 14 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 15 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 7 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 8 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 9 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 10 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 11 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 12 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 13 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 14 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
