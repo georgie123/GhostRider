@@ -273,7 +273,7 @@ WooCommerce est une extension de WordPress. Les règles Joomla citent aussi des 
 | `structures_tables` | Tables d’une structure et leur définition | Structure et nom de la table |
 | `structures_versions` | Structure de chaque version, origine et date du relevé, vérifiée ou déduite | Version et SGBD |
 
-- **Familles de champs :** les sept du [scan BDD](CHANTIER_SCAN_BDD.md#compter-les-champs-par-type-et-les-index).
+- **Familles de champs :** les sept du [scan BDD](PRÉ-ARCHIVAGE_CHANTIER_SCAN_BDD.md#compter-les-champs-par-type-et-les-index).
 - **Types d’index :** primaire, unique, non unique ou spatial.
 - **SGBD :** chaque structure et chaque définition appartient à un seul [SGBD](#plusieurs-sgbd).
 - **Vérifiée ou déduite :** une structure relevée sur la version elle-même est vérifiée. Si elle est reprise d’une version voisine,
