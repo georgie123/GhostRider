@@ -2,7 +2,7 @@
 
 **État au 27 décembre 2026 : remarques du premier essai corrigées et `GhostRider-Dev.exe` 1.7 fabriqué. Restent l’essai
 de l’interface, la comparaison des nombres de la base du site de test, l’essai sur PostgreSQL et le
-[comptage des champs par type et des index](#compter-les-champs-par-type-et-les-index), demandé depuis et pas encore réalisé.**
+[comptage des champs par type et des index](#compter-les-champs-par-type-et-les-index), écrit depuis et pas encore fabriqué.**
 
 ## Sommaire
 
@@ -213,63 +213,114 @@ Rouvrir la connexion si l’arrêt l’a coupée.
 
 ### Informations relevées
 
-Une première requête lit la description des tables et de leurs champs.
+Trois requêtes lisent la description des tables, de leurs champs par type et de leurs index. PostgreSQL en demande une
+quatrième, pour retrouver le type d’origine des tableaux de valeurs et des domaines.
 
 Pour MySQL et MariaDB :
 
 ```sql
 SELECT
-t.TABLE_NAME,
-t.TABLE_TYPE,
-COUNT(c.COLUMN_NAME) AS nombre_champs,
-COALESCE(SUM(c.DATA_TYPE IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob')), 0) AS nombre_champs_texte,
-t.TABLE_ROWS AS nombre_estime,
-t.DATA_LENGTH + t.INDEX_LENGTH AS taille,
-t.ENGINE,
-t.CREATE_TIME,
-t.UPDATE_TIME
-FROM INFORMATION_SCHEMA.TABLES t
-LEFT JOIN INFORMATION_SCHEMA.COLUMNS c
-ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
-AND c.TABLE_NAME = t.TABLE_NAME
-WHERE t.TABLE_SCHEMA = :nom_base
-GROUP BY t.TABLE_NAME, t.TABLE_TYPE, t.TABLE_ROWS, t.DATA_LENGTH, t.INDEX_LENGTH, t.ENGINE, t.CREATE_TIME, t.UPDATE_TIME
-ORDER BY t.TABLE_NAME;
+TABLE_NAME,
+TABLE_TYPE,
+TABLE_ROWS AS nombre_estime,
+DATA_LENGTH + INDEX_LENGTH AS taille,
+ENGINE,
+CREATE_TIME,
+UPDATE_TIME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = :nom_base
+ORDER BY TABLE_NAME ;
+```
+
+```sql
+SELECT
+TABLE_NAME,
+DATA_TYPE,
+COUNT(*) AS nombre
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = :nom_base
+GROUP BY TABLE_NAME, DATA_TYPE ;
+```
+
+```sql
+SELECT DISTINCT
+TABLE_NAME,
+INDEX_NAME,
+NON_UNIQUE = 0 AS est_unique,
+INDEX_TYPE = 'SPATIAL' AS est_spatial
+FROM INFORMATION_SCHEMA.STATISTICS
+WHERE TABLE_SCHEMA = :nom_base ;
 ```
 
 Pour PostgreSQL :
 
 ```sql
 SELECT
+c.oid AS cle,
 n.nspname AS schema_table,
 c.relname AS nom_table,
 c.relkind AS type_table,
-COUNT(a.attname) AS nombre_champs,
-COUNT(a.attname) FILTER (WHERE 'S' IN (t.typcategory, e.typcategory) OR t.typname IN ('json', 'jsonb', 'xml', 'bytea', '_json', '_jsonb', '_xml', '_bytea')) AS nombre_champs_texte,
 CAST(c.reltuples AS BIGINT) AS nombre_estime,
 pg_total_relation_size(c.oid) AS taille,
 has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS lecture_autorisee
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n
 ON n.oid = c.relnamespace
-LEFT JOIN pg_catalog.pg_attribute a
-ON a.attrelid = c.oid
-AND a.attnum > 0
-AND NOT a.attisdropped
-LEFT JOIN pg_catalog.pg_type t
-ON t.oid = a.atttypid
-LEFT JOIN pg_catalog.pg_type e
-ON e.oid = t.typelem
-AND t.typcategory = 'A'
 WHERE c.relkind IN ('r', 'p', 'f', 'v', 'm')
 AND n.nspname <> 'information_schema'
 AND LEFT(n.nspname, 3) <> 'pg_'
-GROUP BY n.nspname, n.oid, c.relname, c.relkind, c.reltuples, c.oid
-ORDER BY n.nspname, c.relname;
+ORDER BY n.nspname, c.relname ;
 ```
 
-Ces deux requêtes, la limite de durée et la lecture seule ont été essayées le 26 décembre 2026 sur PostgreSQL 16 et
-MariaDB 10.11, avec des tables fictives. MySQL reste à essayer.
+```sql
+SELECT
+a.attrelid AS cle,
+a.atttypid AS type_champ,
+pg_catalog.format_type(a.atttypid, NULL) AS nom_type,
+COUNT(*) AS nombre
+FROM pg_catalog.pg_attribute a
+JOIN pg_catalog.pg_class c
+ON c.oid = a.attrelid
+WHERE a.attnum > 0
+AND NOT a.attisdropped
+AND c.relkind IN ('r', 'p', 'f', 'v', 'm')
+GROUP BY a.attrelid, a.atttypid ;
+```
+
+```sql
+SELECT
+oid AS cle,
+typname AS nom,
+typcategory AS categorie,
+CASE WHEN typtype = 'd' THEN typbasetype WHEN typcategory = 'A' THEN typelem ELSE 0 END AS type_contenu
+FROM pg_catalog.pg_type
+WHERE typtype <> 'c'
+ORDER BY oid ;
+```
+
+```sql
+SELECT
+i.indrelid AS cle,
+i.indexrelid AS cle_index,
+i.indisunique AS est_unique,
+m.amname IN ('gist', 'spgist', 'brin') AND EXISTS (
+SELECT 1
+FROM pg_catalog.pg_opclass o
+JOIN pg_catalog.pg_type t
+ON t.oid = o.opcintype
+WHERE o.oid = ANY (i.indclass)
+AND (t.typcategory = 'G' OR t.typname IN ('geometry', 'geography'))
+) AS est_spatial
+FROM pg_catalog.pg_index i
+JOIN pg_catalog.pg_class c
+ON c.oid = i.indexrelid
+JOIN pg_catalog.pg_am m
+ON m.oid = c.relam ;
+```
+
+La limite de durée et la lecture seule ont été essayées le 26 décembre 2026 sur PostgreSQL 16 et MariaDB 10.11, avec des
+tables fictives. Les requêtes ci-dessus ont été essayées le 27 décembre 2026 sur MySQL 8.0 et PostgreSQL 16, aussi avec des
+tables fictives. Elles restent à essayer sur MariaDB.
 
 Particularités de PostgreSQL :
 
@@ -286,8 +337,8 @@ Pour tous les types de bases :
   [45 secondes](#durée-maximale-dune-requête).
   Ne pas compter les vues, dont le calcul peut être très long : laisser la case vide.
 - **Champs :** nombre total de champs de la table.
-- **Champs texte :** champs de texte, JSON et binaires. Les binaires sont comptés car ils peuvent aussi contenir du texte ou
-  du code. Les listes de valeurs fixes (`enum` et `set`), les nombres et les dates ne le sont pas.
+- **Champs par type et index :** sept familles de champs et trois sortes d’index, décrites dans
+  [Compter les champs par type et les index](#compter-les-champs-par-type-et-les-index).
 - **Modifiée le :** date parfois absente, selon le serveur : laisser la case vide.
 
 ### Fichier Excel
@@ -295,8 +346,10 @@ Pour tous les types de bases :
 - **Nom :** `Scan BDD - Tables.xlsx`.
 - **Emplacement :** `[Nom du site] - Diagnostics`, puis `Scan BDD`, puis un répertoire au nom de la base. Les distinguer si deux
   bases d’un même site portent le même nom.
-- **Colonnes :** Schéma (PostgreSQL), Table, Type, Enregistrements, Comptage (exact ou estimé), Champs, Champs texte, Taille,
-  Moteur, Créée le, Modifiée le.
+- **Colonnes :** Schéma (PostgreSQL), Table, Type, Enregistrements, Comptage (exact ou estimé), Champs, Texte, JSON,
+  Binaires, Entiers, Décimaux, Dates, Autres, Index uniques, Index non uniques, Index spatiaux, Taille, Moteur, Créée le,
+  Modifiée le.
+- **Onglet « Types de champs » :** une ligne par table et par type exact.
 - **Présentation :** noms de colonnes en gras, centrés, sur fond gris ; ligne des noms figée ; tables triées par nom ; autres
   cellules sans couleur, sans quadrillage stylisé et sans style de bordure.
 
@@ -304,8 +357,8 @@ Pour tous les types de bases :
 
 Un bloc « Tables de la base » s’affiche sous le journal, dans la page Scan BDD. La page Diagnostics ne change pas.
 
-- **Tableau en lecture seule**, paginé et trié comme les autres : Table, Enregistrements, Champs, Champs texte, Taille,
-  Modifiée le.
+- **Tableau en lecture seule**, paginé et trié comme les autres : Table, Enregistrements, Champs, les sept familles de
+  champs, les trois sortes d’index, Taille, Modifiée le. Le détail des types s’affiche au survol du nombre de champs.
 - **Même source :** le tableau relit le fichier Excel du dernier scan de la base choisie, et affiche sa date.
 - **Bouton « Ouvrir le dossier des résultats »** pour accéder au fichier Excel.
 - **Base sans table visible :** afficher « Aucune table visible dans cette base. »
@@ -449,6 +502,10 @@ fichier produit avant cette correction.
 ### Compter les champs par type et les index
 
 - [ ] À réaliser. Présentation validée par l’auteur le 27 décembre 2026.
+
+**Avancement :** code écrit le 27 décembre 2026 et essayé sur de vrais serveurs MySQL 8.0 et PostgreSQL 16, avec des tables
+fictives. `GhostRider-Dev.exe` ne l’intègre pas encore. Restent la fabrication, l’essai de l’interface et l’essai sur MariaDB.
+Le tableau tient en entier sur un écran de 1920 pixels de large ; en dessous, il défile horizontalement.
 
 **Où :** page Scan BDD de GhostRider-Dev, tableau « Tables de la base », et fichier `Scan BDD - Tables.xlsx`.
 

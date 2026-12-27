@@ -8,6 +8,7 @@ import time
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 from interface.analyses import MOIS_FR, chemins_site
 from interface.langues import langue, t
@@ -18,52 +19,111 @@ TYPES_BASE = {'mysql': ('MySQL / MariaDB', 3306), 'postgresql': ('PostgreSQL', 5
 DUREE_MAX, DELAI_CONNEXION = 45, 10
 CLASSEUR_TABLES = 'Scan BDD - Tables.xlsx'
 # Noms français : ils identifient aussi les colonnes du classeur.
-COLONNES_TABLES = ('Table', 'Enregistrements', 'Champs', 'Champs texte', 'Taille', 'Modifiée le')
-COLONNES_CLASSEUR = ('Schéma', 'Table', 'Type', 'Enregistrements', 'Comptage', 'Champs', 'Champs texte', 'Taille (Ko)',
+FAMILLES = ('Texte', 'JSON', 'Binaires', 'Entiers', 'Décimaux', 'Dates', 'Autres')
+SORTES_INDEX = ('Index uniques', 'Index non uniques', 'Index spatiaux')
+COLONNES_TABLES = ('Table', 'Enregistrements', 'Champs', *FAMILLES, *SORTES_INDEX, 'Taille', 'Modifiée le')
+COLONNES_CLASSEUR = ('Schéma', 'Table', 'Type', 'Enregistrements', 'Comptage', 'Champs', *FAMILLES, *SORTES_INDEX, 'Taille (Ko)',
                      'Moteur', 'Créée le', 'Modifiée le')
+# Classeurs produits jusqu'à la version 1.7, sans le détail des champs ni les index.
+COLONNES_ANTERIEURES = ('Schéma', 'Table', 'Type', 'Enregistrements', 'Comptage', 'Champs', 'Champs texte', 'Taille (Ko)',
+                        'Moteur', 'Créée le', 'Modifiée le')
+COLONNES_TYPES = ('Schéma', 'Table', 'Type de champ', 'Famille', 'Nombre')
+# Un type absent de ces listes est compté dans « Autres ».
+TYPES_MYSQL = {
+    'Texte': ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext'),
+    'JSON': ('json',),
+    'Binaires': ('binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob'),
+    'Entiers': ('tinyint', 'smallint', 'mediumint', 'int', 'bigint'),
+    'Décimaux': ('decimal', 'float', 'double'),
+    'Dates': ('date', 'datetime', 'timestamp', 'time', 'year'),
+}
+TYPES_POSTGRESQL = {
+    'Texte': ('text', 'varchar', 'bpchar', 'char', 'name', 'xml'),
+    'JSON': ('json', 'jsonb'),
+    'Binaires': ('bytea',),
+    'Entiers': ('int2', 'int4', 'int8'),
+    'Décimaux': ('numeric', 'float4', 'float8', 'money'),
+    'Dates': ('date', 'timestamp', 'timestamptz', 'time', 'timetz', 'interval'),
+}
 SQL_MYSQL = '''SELECT
-t.TABLE_NAME,
-t.TABLE_TYPE,
-COUNT(c.COLUMN_NAME) AS nombre_champs,
-COALESCE(SUM(c.DATA_TYPE IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob')), 0) AS nombre_champs_texte,
-t.TABLE_ROWS AS nombre_estime,
-t.DATA_LENGTH + t.INDEX_LENGTH AS taille,
-t.ENGINE,
-t.CREATE_TIME,
-t.UPDATE_TIME
-FROM INFORMATION_SCHEMA.TABLES t
-LEFT JOIN INFORMATION_SCHEMA.COLUMNS c
-ON c.TABLE_SCHEMA = t.TABLE_SCHEMA
-AND c.TABLE_NAME = t.TABLE_NAME
-WHERE t.TABLE_SCHEMA = %s
-GROUP BY t.TABLE_NAME, t.TABLE_TYPE, t.TABLE_ROWS, t.DATA_LENGTH, t.INDEX_LENGTH, t.ENGINE, t.CREATE_TIME, t.UPDATE_TIME
-ORDER BY t.TABLE_NAME'''
+TABLE_NAME,
+TABLE_TYPE,
+TABLE_ROWS AS nombre_estime,
+DATA_LENGTH + INDEX_LENGTH AS taille,
+ENGINE,
+CREATE_TIME,
+UPDATE_TIME
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA = %s
+ORDER BY TABLE_NAME'''
+SQL_CHAMPS_MYSQL = '''SELECT
+TABLE_NAME,
+DATA_TYPE,
+COUNT(*) AS nombre
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = %s
+GROUP BY TABLE_NAME, DATA_TYPE'''
+# Cette vue contient une ligne par champ indexé.
+SQL_INDEX_MYSQL = '''SELECT DISTINCT
+TABLE_NAME,
+INDEX_NAME,
+NON_UNIQUE = 0 AS est_unique,
+INDEX_TYPE = 'SPATIAL' AS est_spatial
+FROM INFORMATION_SCHEMA.STATISTICS
+WHERE TABLE_SCHEMA = %s'''
 SQL_POSTGRESQL = '''SELECT
+c.oid AS cle,
 n.nspname AS schema_table,
 c.relname AS nom_table,
 c.relkind AS type_table,
-COUNT(a.attname) AS nombre_champs,
-COUNT(a.attname) FILTER (WHERE 'S' IN (t.typcategory, e.typcategory) OR t.typname IN ('json', 'jsonb', 'xml', 'bytea', '_json', '_jsonb', '_xml', '_bytea')) AS nombre_champs_texte,
 CAST(c.reltuples AS BIGINT) AS nombre_estime,
 pg_total_relation_size(c.oid) AS taille,
 has_schema_privilege(n.oid, 'USAGE') AND has_table_privilege(c.oid, 'SELECT') AS lecture_autorisee
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n
 ON n.oid = c.relnamespace
-LEFT JOIN pg_catalog.pg_attribute a
-ON a.attrelid = c.oid
-AND a.attnum > 0
-AND NOT a.attisdropped
-LEFT JOIN pg_catalog.pg_type t
-ON t.oid = a.atttypid
-LEFT JOIN pg_catalog.pg_type e
-ON e.oid = t.typelem
-AND t.typcategory = 'A'
 WHERE c.relkind IN ('r', 'p', 'f', 'v', 'm')
 AND n.nspname <> 'information_schema'
 AND LEFT(n.nspname, 3) <> 'pg_'
-GROUP BY n.nspname, n.oid, c.relname, c.relkind, c.reltuples, c.oid
 ORDER BY n.nspname, c.relname'''
+SQL_CHAMPS_POSTGRESQL = '''SELECT
+a.attrelid AS cle,
+a.atttypid AS type_champ,
+pg_catalog.format_type(a.atttypid, NULL) AS nom_type,
+COUNT(*) AS nombre
+FROM pg_catalog.pg_attribute a
+JOIN pg_catalog.pg_class c
+ON c.oid = a.attrelid
+WHERE a.attnum > 0
+AND NOT a.attisdropped
+AND c.relkind IN ('r', 'p', 'f', 'v', 'm')
+GROUP BY a.attrelid, a.atttypid'''
+SQL_TYPES_POSTGRESQL = '''SELECT
+oid AS cle,
+typname AS nom,
+typcategory AS categorie,
+CASE WHEN typtype = 'd' THEN typbasetype WHEN typcategory = 'A' THEN typelem ELSE 0 END AS type_contenu
+FROM pg_catalog.pg_type
+WHERE typtype <> 'c'
+ORDER BY oid'''
+# Le type accepté par l'index est connu même s'il porte sur une expression.
+SQL_INDEX_POSTGRESQL = '''SELECT
+i.indrelid AS cle,
+i.indexrelid AS cle_index,
+i.indisunique AS est_unique,
+m.amname IN ('gist', 'spgist', 'brin') AND EXISTS (
+SELECT 1
+FROM pg_catalog.pg_opclass o
+JOIN pg_catalog.pg_type t
+ON t.oid = o.opcintype
+WHERE o.oid = ANY (i.indclass)
+AND (t.typcategory = 'G' OR t.typname IN ('geometry', 'geography'))
+) AS est_spatial
+FROM pg_catalog.pg_index i
+JOIN pg_catalog.pg_class c
+ON c.oid = i.indexrelid
+JOIN pg_catalog.pg_am m
+ON m.oid = c.relam'''
 
 
 class RequeteTropLongue(Exception):
@@ -125,6 +185,27 @@ def nom_serveur(type_serveur, annonce):
     return (type_serveur + ' ' + trouve[trouve.lastindex or 0]) if trouve else type_serveur
 
 
+def _famille(nom, familles):
+    return next((famille for famille, types in familles.items() if nom in types), 'Autres')
+
+
+def _decrire(champs, index):
+    """Regrouper par table les champs (clé, type, famille, nombre) et les index (clé, nom, unique, spatial)."""
+    types, sortes = {}, {}
+    for cle, nom, famille, nombre in champs:
+        types.setdefault(cle, []).append((nom, famille, int(nombre)))
+    for cle, _, unique, spatial in index:
+        compte = sortes.setdefault(cle, [0] * len(SORTES_INDEX))
+        compte[2 if spatial else 0 if unique else 1] += 1
+
+    def decrire(cle):
+        presents = sorted(types.get(cle, ()), key=lambda champ: (-champ[2], champ[0]))
+        return dict(champs=sum(nombre for _, _, nombre in presents), types=presents,
+                    familles=[sum(nombre for _, f, nombre in presents if f == famille) for famille in FAMILLES],
+                    index=sortes.get(cle, [0] * len(SORTES_INDEX)))
+    return decrire
+
+
 class ConnexionMysql:
     TYPES = {'BASE TABLE': 'Table', 'SYSTEM VERSIONED': 'Table', 'VIEW': 'Vue', 'SYSTEM VIEW': 'Vue', 'SEQUENCE': 'Séquence'}
 
@@ -177,9 +258,13 @@ class ConnexionMysql:
             raise ErreurBase(_texte_erreur(erreur, '')) from None
 
     def tables(self):
-        for nom, genre, champs, textes, estimation, taille, moteur, creee, modifiee in self.requete(SQL_MYSQL, (self.base,)):
+        lignes = self.requete(SQL_MYSQL, (self.base,))
+        decrire = _decrire([(table, genre, _famille(genre.lower(), TYPES_MYSQL), nombre)
+                            for table, genre, nombre in self.requete(SQL_CHAMPS_MYSQL, (self.base,))],
+                           self.requete(SQL_INDEX_MYSQL, (self.base,)))
+        for nom, genre, estimation, taille, moteur, creee, modifiee in lignes:
             genre = self.TYPES.get(genre, genre)
-            yield dict(schema='', table=nom, type=genre, champs=int(champs), champs_texte=int(textes),
+            yield dict(schema='', table=nom, type=genre, **decrire(nom),
                        estimation=None if estimation is None else int(estimation), taille=None if taille is None else int(taille),
                        moteur=moteur or '', creee=creee, modifiee=modifiee, comptable=genre == 'Table')
 
@@ -224,8 +309,20 @@ class ConnexionPostgresql:
             raise ErreurBase(_texte_erreur(erreur, '')) from None
 
     def tables(self):
-        for schema, nom, genre, champs, textes, estimation, taille, autorisee in self.requete(SQL_POSTGRESQL):
-            yield dict(schema=schema, table=nom, type=self.TYPES[genre], champs=champs, champs_texte=textes,
+        lignes = self.requete(SQL_POSTGRESQL)
+        connus = {cle: (nom, categorie, contenu) for cle, nom, categorie, contenu in self.requete(SQL_TYPES_POSTGRESQL)}
+
+        def famille(cle):
+            # Un tableau suit ses éléments, et un domaine son type d'origine.
+            while cle in connus and connus[cle][2]:
+                cle = connus[cle][2]
+            nom, categorie, _ = connus.get(cle, ('', '', 0))
+            return 'Texte' if categorie == 'S' else _famille(nom, TYPES_POSTGRESQL)
+
+        decrire = _decrire([(table, nom, famille(genre), nombre) for table, genre, nom, nombre in self.requete(SQL_CHAMPS_POSTGRESQL)],
+                           self.requete(SQL_INDEX_POSTGRESQL))
+        for cle, schema, nom, genre, estimation, taille, autorisee in lignes:
+            yield dict(schema=schema, table=nom, type=self.TYPES[genre], **decrire(cle),
                        estimation=estimation if estimation >= 0 else None, taille=taille if genre in 'rpm' else None,
                        moteur='', creee=None, modifiee=None, comptable=autorisee and genre in 'rp')
 
@@ -334,7 +431,7 @@ def dossier_resultats(identifiant, base_sqlite, acces):
 def exporter(dossier, acces, lignes, date, version):
     """Écrire le classeur en une fois : un export interrompu ne remplace jamais le précédent."""
     classeur = Workbook()
-    feuille, origine = classeur.active, classeur.create_sheet('Scan')
+    feuille, types, origine = classeur.active, classeur.create_sheet('Types de champs'), classeur.create_sheet('Scan')
     feuille.title = 'Tables'
 
     def remplir(cible, entetes, contenu, largeurs):
@@ -352,16 +449,18 @@ def exporter(dossier, acces, lignes, date, version):
                     cellule.value = valeur
                     if isinstance(valeur, datetime):
                         cellule.number_format = 'dd/mm/yyyy hh:mm'
-        for lettre, largeur in largeurs.items():
-            cible.column_dimensions[lettre].width = largeur
+        for colonne, largeur in enumerate(largeurs, 1):
+            cible.column_dimensions[get_column_letter(colonne)].width = largeur
         cible.freeze_panes = 'A2'
 
-    remplir(feuille, COLONNES_CLASSEUR, [(l['schema'], l['table'], l['type'], l['enregistrements'], l['comptage'], l['champs'], l['champs_texte'],
+    remplir(feuille, COLONNES_CLASSEUR, [(l['schema'], l['table'], l['type'], l['enregistrements'], l['comptage'], l['champs'], *l['familles'], *l['index'],
             None if l['taille'] is None else round(l['taille'] / 1024, 1), l['moteur'], l['creee'], l['modifiee']) for l in lignes],
-            dict(A=14, B=42, C=20, D=18, E=12, F=10, G=14, H=14, I=12, J=18, K=18))
-    feuille.auto_filter.ref = feuille.dimensions
+            (14, 42, 20, 18, 12, 10, *[12] * len(FAMILLES), *[19] * len(SORTES_INDEX), 14, 12, 18, 18))
+    remplir(types, COLONNES_TYPES, [(l['schema'], l['table'], *champ) for l in lignes for champ in l['types']], (14, 42, 30, 14, 12))
+    for cible in (feuille, types):
+        cible.auto_filter.ref = cible.dimensions
     remplir(origine, ('Information', 'Valeur'), [*zip(('Type de base', 'Serveur', 'Port', 'Nom de la base'), _identite(acces)),
-            ('Date du scan', date), ('Tables', len(lignes)), ('Version du serveur', version)], dict(A=20, B=42))
+            ('Date du scan', date), ('Tables', len(lignes)), ('Version du serveur', version)], (20, 42))
     dossier.mkdir(parents=True, exist_ok=True)
     fd, temporaire = tempfile.mkstemp(prefix='.scan-bdd-', suffix='.xlsx', dir=dossier)
     os.close(fd)
@@ -400,6 +499,14 @@ def afficher_date(date):
     return t('{jour} {mois} {annee}', jour=date.day, mois=t(MOIS_FR[date.month - 1]), annee=date.year)
 
 
+def _lire_types(classeur):
+    """Détail exact des champs de chaque table, dans l'ordre du classeur."""
+    details = {}
+    for schema, table, nom, _, nombre in classeur['Types de champs'].iter_rows(min_row=2, max_col=5, values_only=True):
+        details.setdefault((schema or '', str(table)), []).append(t('{type}\u00a0: {nombre}', type=nom, nombre=afficher_nombre(nombre)))
+    return {cle: ', '.join(champs) for cle, champs in details.items()}
+
+
 def lire_resultats(identifiant, base_sqlite, acces):
     """Relire le dernier classeur de cette base, prêt à être affiché."""
     dossier = dossier_resultats(identifiant, base_sqlite, acces)
@@ -410,13 +517,22 @@ def lire_resultats(identifiant, base_sqlite, acces):
     try:
         date = next(v for n, v in classeur['Scan'].iter_rows(min_row=2, max_col=2, values_only=True) if n == 'Date du scan')
         lues = classeur['Tables'].iter_rows(values_only=True)
-        if tuple(next(lues)) != COLONNES_CLASSEUR:
+        colonnes = tuple(next(lues))
+        anterieur = colonnes == COLONNES_ANTERIEURES
+        if not anterieur and colonnes != COLONNES_CLASSEUR:
             raise ValueError(t('Le fichier Excel de cette base n’a pas les colonnes attendues.'))
-        lignes = []
-        for schema, table, _, nombre, comptage, champs, textes, taille, _, _, modifiee in lues:
-            lignes.append((nom_complet(dict(schema=schema or '', table=str(table))),
-                           Cellule('' if nombre is None else ('≈ ' if comptage == 'estimé' else '') + afficher_nombre(nombre), nombre),
-                           Cellule(afficher_nombre(champs), champs), Cellule(afficher_nombre(textes), textes),
+        lignes, details = [], {} if anterieur else _lire_types(classeur)
+
+        def entier(valeur, infobulle=None):
+            return Cellule('' if valeur is None else afficher_nombre(valeur), valeur, infobulle)
+
+        for valeurs in lues:
+            ligne = dict(zip(colonnes, valeurs))
+            schema, table, nombre, taille, modifiee = ligne['Schéma'] or '', str(ligne['Table']), ligne['Enregistrements'], ligne['Taille (Ko)'], ligne['Modifiée le']
+            lignes.append((nom_complet(dict(schema=schema, table=table)),
+                           Cellule('' if nombre is None else ('≈ ' if ligne['Comptage'] == 'estimé' else '') + afficher_nombre(nombre), nombre),
+                           entier(ligne['Champs'], details.get((schema, table))),
+                           *(entier(ligne.get(colonne)) for colonne in (*FAMILLES, *SORTES_INDEX)),
                            Cellule('' if taille is None else afficher_taille(taille), taille),
                            Cellule('' if modifiee is None else afficher_date(modifiee), None if modifiee is None else modifiee.timestamp())))
     finally:
@@ -424,4 +540,6 @@ def lire_resultats(identifiant, base_sqlite, acces):
     date = t('{jour} {mois} {annee} à {heure}h{minute}', jour=date.day, mois=t(MOIS_FR[date.month - 1]), annee=date.year,
              heure=date.hour, minute=f'{date.minute:02d}')
     message = t('{date} · {nombre} ligne(s) — lecture seule.', date=date, nombre=len(lignes)) if lignes else t('Aucune table visible dans cette base.')
+    if anterieur and lignes:
+        message += '\n' + t('Ce résultat vient d’une version antérieure. Relancez le scan pour obtenir les champs par type et les index.')
     return dict(lignes=lignes, message=message, erreur=False, dossier=dossier)

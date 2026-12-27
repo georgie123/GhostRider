@@ -214,9 +214,11 @@ Propre à l'édition `dev`, ce scan liste les tables d'une base sans tenir compt
 
 **Durée.** Chaque requête est limitée à 45 secondes par le serveur (`max_execution_time`, `max_statement_time` ou `statement_timeout`) et, pour MySQL et MariaDB, par un délai de lecture de 50 secondes. Un dépassement abandonne le scan et conserve le classeur précédent. Exception : un comptage trop long est remplacé par l'estimation du serveur, et le scan continue après une reconnexion si nécessaire.
 
-**Résultats.** `[Nom du site] - Diagnostics/Scan BDD/[nom de la base]/Scan BDD - Tables.xlsx`, écrit en une seule fois. La feuille « Scan » enregistre le type, le serveur, le port et le nom de la base, puis la date, le nombre de tables et la version annoncée par le serveur, par exemple « MariaDB 10.11.6 », aussi affichée dans le journal. Les quatre premières lignes identifient la base ; ajouter toute nouvelle information après les autres : une base de même nom sur un autre serveur reçoit un répertoire suivi de « - 2 ». L'utilisateur et le mot de passe n'y figurent pas. Les vues ne sont pas comptées. L'interface relit ce classeur ; un scan de fichiers et un scan BDD ne peuvent pas être lancés en même temps.
+**Champs et index.** Tout vient de la description de la base, jamais du contenu des tables. Chaque champ est compté dans une seule famille : Texte, JSON, Binaires, Entiers, Décimaux, Dates ou Autres. Les listes `TYPES_MYSQL` et `TYPES_POSTGRESQL` font la correspondance ; un type absent va dans Autres. Dans PostgreSQL, un tableau suit le type de ses éléments et un domaine son type d'origine. MariaDB enregistre un champ `JSON` en `longtext`, donc dans Texte. Un index compte une fois, quel que soit son nombre de champs : unique (clé primaire comprise), non unique ou spatial. Un index PostgreSQL est spatial s'il est de type `gist`, `spgist` ou `brin` et accepte un type géométrique ou géographique.
 
-**Serveurs essayés.** MariaDB 10.11 et PostgreSQL 16, hors Windows et avec des données fictives. Le chiffrement du mot de passe par Windows est vérifié par un test automatique sur le poste de l'auteur. MySQL reste à essayer.
+**Résultats.** `[Nom du site] - Diagnostics/Scan BDD/[nom de la base]/Scan BDD - Tables.xlsx`, écrit en une seule fois. La feuille « Scan » enregistre le type, le serveur, le port et le nom de la base, puis la date, le nombre de tables et la version annoncée par le serveur, par exemple « MariaDB 10.11.6 », aussi affichée dans le journal. Les quatre premières lignes identifient la base ; ajouter toute nouvelle information après les autres : une base de même nom sur un autre serveur reçoit un répertoire suivi de « - 2 ». L'utilisateur et le mot de passe n'y figurent pas. Les vues ne sont pas comptées. La feuille « Types de champs » donne le nombre de champs de chaque type exact, repris au survol dans l'interface. Un classeur produit avant ce détail (`COLONNES_ANTERIEURES`) reste lisible : les nouvelles cases sont vides et un message invite à relancer le scan. `VueLarge`, dans `interface/tableaux.py`, garde les noms de tables lisibles et fait défiler les colonnes si la fenêtre est trop étroite. L'interface relit ce classeur ; un scan de fichiers et un scan BDD ne peuvent pas être lancés en même temps.
+
+**Serveurs essayés.** MariaDB 10.11 et PostgreSQL 16, hors Windows et avec des données fictives. Le chiffrement du mot de passe par Windows est vérifié par un test automatique sur le poste de l'auteur. Le comptage des champs par type et des index a été essayé sous Windows avec MySQL 8.0 et PostgreSQL 16, sur des données fictives ; il reste à essayer avec MariaDB.
 
 ### Validation
 
@@ -599,6 +601,14 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/__init__.py` : version 1.7, et 1.7.0.0 dans les propriétés Windows.
 
 Validation sur Windows : 336 tests pour chaque édition, sans échec. Exécutable : version et profil, pilotes des bases embarqués, 50 tests avec les modules extraits, scan et exports de l'exécutable déplacé seul, menu et changement de langue dans la fenêtre Windows. Un lot de nettoyage créé avec l'ancien script reste confirmable et restaurable. SHA-256 de `GhostRider-Dev.exe` : `845570b6593c88feac3daf5d9703f004bfe5d35041978157c2a4bb727d0ad341`. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés dans la base du site de test et l'essai sur PostgreSQL.
+
+**27 décembre 2026 — comptage des champs par type et des index, sources seulement.** `GhostRider-Dev.exe` 1.7 a été fabriqué avant et n'intègre pas ces modifications.
+
+- `interface/scan_bdd.py` : sept familles de champs et trois sortes d'index à la place de « Champs texte », feuille « Types de champs », lecture des classeurs antérieurs.
+- `interface/tableaux.py` et `fenetre.py` : tableau de 15 colonnes avec défilement horizontal, détail des types au survol.
+- `interface/ressources/langues/en.json` : traductions correspondantes.
+
+Validation des sources : 340 tests pour chaque édition, sans échec, et essai sur des serveurs MySQL 8.0 et PostgreSQL 16 temporaires. Python s'est arrêté une fois anormalement à la fermeture d'un fichier de tests, défaut intermittent déjà connu.
 
 ### Historique des recettes livrées
 

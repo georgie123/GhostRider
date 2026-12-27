@@ -1,6 +1,6 @@
 """Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
     QAbstractItemView, QHeaderView, QSizePolicy, QStyledItemDelegate, QStyle,
@@ -11,9 +11,10 @@ from interface.langues import t
 
 class Cellule(str):
     """Texte affiché à droite, trié d'après sa valeur ; une valeur absente reste en premier."""
-    def __new__(cls, texte, valeur):
+    def __new__(cls, texte, valeur, infobulle=None):
         cellule = super().__new__(cls, texte)
         cellule.valeur = (valeur is not None, valeur or 0)
+        cellule.infobulle = infobulle
         return cellule
 
 
@@ -139,7 +140,8 @@ class ModelePagine(QAbstractTableModel):
                 return Qt.CheckState.Checked if tuple(ligne) in self.coches else Qt.CheckState.Unchecked
             return
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
-            return ligne[index.column() - int(self.cochable)]
+            cellule = ligne[index.column() - int(self.cochable)]
+            return (role == Qt.ItemDataRole.ToolTipRole and getattr(cellule, 'infobulle', None)) or cellule
         if role == Qt.ItemDataRole.TextAlignmentRole and isinstance(ligne[index.column() - int(self.cochable)], Cellule):
             return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 
@@ -206,8 +208,37 @@ class ModelePagine(QAbstractTableModel):
             return t(self.colonnes[section])
 
 
+class VueLarge(QTableView):
+    """Vue de nombreuses colonnes : la première reste lisible et le reste défile horizontalement."""
+    LARGEUR_LISIBLE = 320
+
+    def __init__(self):
+        super().__init__()
+        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+
+    def ajuster(self):
+        entete, colonnes = self.horizontalHeader(), self.model().columnCount()
+        entete.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        police = QFont(self.font())
+        police.setPixelSize(12)
+        police.setWeight(QFont.Weight.DemiBold)
+        mesure = QFontMetrics(police)
+        # Garder autour du titre la place de la flèche de tri.
+        largeurs = [max(mesure.horizontalAdvance(self.model().headerData(colonne, Qt.Orientation.Horizontal)) + 36,
+                        self.sizeHintForColumn(colonne) + 4) for colonne in range(colonnes)]
+        for colonne in range(1, colonnes):
+            self.setColumnWidth(colonne, largeurs[colonne])
+        contenu, autres = min(largeurs[0], self.LARGEUR_LISIBLE), sum(largeurs[1:])
+        self.setColumnWidth(0, max(contenu, self.viewport().width() - autres))
+        self.defile = contenu + autres > self.viewport().width()
+
+    def hauteur_defilement(self):
+        self.ajuster()
+        return self.horizontalScrollBar().sizeHint().height() if self.defile else 0
+
+
 class TableauPagine(QFrame):
-    def __init__(self, titre, colonnes, parent=None, cochable=False):
+    def __init__(self, titre, colonnes, parent=None, cochable=False, large=False):
         super().__init__(parent)
         self.setObjectName('carte')
         self.phrase_selection = t('{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment.')
@@ -232,7 +263,7 @@ class TableauPagine(QFrame):
             selection.addWidget(self.tout_cocher)
             selection.addStretch()
             disposition.addLayout(selection)
-        self.vue = QTableView()
+        self.vue = VueLarge() if large else QTableView()
         self.vue.setAccessibleName((t('{titre} — sélection pour blanchiment') if cochable
                                     else t('{titre} — lecture seule')).format(titre=titre))
         self.vue.setModel(self.modele)
@@ -300,6 +331,7 @@ class TableauPagine(QFrame):
         self.pied.setDirection(QBoxLayout.Direction.TopToBottom if self.width() < 850
                                else QBoxLayout.Direction.LeftToRight)
         super().resizeEvent(evenement)
+        self.ajuster_hauteur()
 
     def afficher(self, resultat, reinitialiser_tri=False):
         if reinitialiser_tri:
@@ -356,4 +388,8 @@ class TableauPagine(QFrame):
         self.pagination.setText(t('Page {page} / {pages} · {total} lignes',
             page=modele.page + 1 if modele.nombre_pages else 0, pages=modele.nombre_pages, total=len(modele.lignes)))
         self.vue.setVisible(bool(modele.lignes))
-        self.vue.setFixedHeight(self.vue.horizontalHeader().sizeHint().height() + max(1, modele.rowCount()) * 40 + 4)
+        self.ajuster_hauteur()
+
+    def ajuster_hauteur(self):
+        defilement = self.vue.hauteur_defilement() if isinstance(self.vue, VueLarge) else 0
+        self.vue.setFixedHeight(self.vue.horizontalHeader().sizeHint().height() + max(1, self.modele.rowCount()) * 40 + 4 + defilement)

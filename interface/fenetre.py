@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QComboBox,
     QVBoxLayout, QHBoxLayout, QScrollArea, QSpacerItem, QStackedWidget, QFileDialog,
     QPlainTextEdit, QMessageBox, QBoxLayout, QSizePolicy, QGridLayout, QAbstractItemView,
-    QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog, QHeaderView,
+    QListView, QStyledItemDelegate, QStyle, QToolButton, QDialog,
 )
 
 from interface import NOM_APPLICATION, PAGES, PAGES_MENU, VERSION
@@ -984,10 +984,7 @@ class Fenetre(QMainWindow):
         self.sortie_bdd.setFixedHeight(150)
         self.sortie_bdd.document().setMaximumBlockCount(3000)
         page.addWidget(self.sortie_bdd)
-        self.tables_bdd = TableauPagine(t('Tables de la base'), scan_bdd.COLONNES_TABLES)
-        entete = self.tables_bdd.vue.horizontalHeader()
-        for colonne in range(1, len(scan_bdd.COLONNES_TABLES)):
-            entete.setSectionResizeMode(colonne, QHeaderView.ResizeMode.ResizeToContents)
+        self.tables_bdd = TableauPagine(t('Tables de la base'), scan_bdd.COLONNES_TABLES, large=True)
         self.dossier_bdd = QPushButton(t('Ouvrir le dossier des résultats'))
         self.dossier_bdd.clicked.connect(self.ouvrir_resultats_bdd)
         self.tables_bdd.actions.addWidget(self.dossier_bdd)
