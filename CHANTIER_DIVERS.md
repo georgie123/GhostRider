@@ -4,9 +4,10 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
 
 ## Sommaire
 
+- [Suite prévue](#suite-prévue)
 - [Corrections à faire](#corrections-à-faire)
   - [« ? » seul à la ligne dans le dialogue de restauration](#---seul-à-la-ligne-dans-le-dialogue-de-restauration)
-  - [Encart « Grands principes » et bouton grisé dans Analyse BDD](#encart--grands-principes--et-bouton-grisé-dans-analyse-bdd)
+  - [Encart « Grands principes » et bouton de la page Scan BDD](#encart--grands-principes--et-bouton-de-la-page-scan-bdd)
   - [Renommer Scan et Analyse BDD, et déplacer Analyse BDD](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd)
   - [Remplacer le nom ScanPur par Scan fichiers](#remplacer-le-nom-scanpur-par-scan-fichiers)
   - [Passer en version 1.7](#passer-en-version-17)
@@ -14,6 +15,18 @@ Petites corrections à faire dans une prochaine version et points à trancher, t
   - [Yeux du fantôme dans la vidéo en portrait](#yeux-du-fantôme-dans-la-vidéo-en-portrait)
 - [Points laissés à l’auteur sur les README](#points-laissés-à-lauteur-sur-les-readme)
 - [Règles de travail](#règles-de-travail)
+
+## Suite prévue
+
+Décidée par l’auteur le 27 décembre 2026 :
+
+1. Refabriquer `GhostRider-Dev.exe` 1.7 : l’exécutable actuel est antérieur à la recherche de contenus suspects dans les
+   bases de données.
+2. Essayer en une fois les cinq corrections déjà intégrées et le scan BDD. Relancer d’abord Scan fichiers sur le site de
+   test, car les anciens résultats « ScanPur » ne s’affichent plus.
+3. Une fois l’essai validé et `GhostRider.exe` 1.7 fabriqué, [refaire les captures](#refaire-les-captures-des-readme), avant la
+   publication.
+4. Vérifier les [yeux du fantôme](#yeux-du-fantôme-dans-la-vidéo-en-portrait) sur la prochaine vidéo en portrait.
 
 ## Corrections à faire
 
@@ -40,39 +53,32 @@ Vérifier en même temps les autres textes français affichés avec une espace a
 
 **Contrôles :** tests internes des langues, puis affichage du dialogue en français et en anglais.
 
-### Encart « Grands principes » et bouton grisé dans Analyse BDD
+### Encart « Grands principes » et bouton de la page Scan BDD
 
-- [ ] À faire. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
+- [ ] À essayer. Demandé le 26 décembre 2026, constaté dans GhostRider-Dev 1.6.
 
 **Avancement :** intégré à `GhostRider-Dev.exe` 1.7, fabriqué le 27 décembre 2026 après des tests internes sans échec. Reste à
-l’essayer.
+l’essayer après la prochaine fabrication.
 
-**Où :** page Analyse BDD (en test), présente uniquement dans GhostRider-Dev. Elle sera
-[renommée « Scan BDD (en test) »](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
+**Où :** page Scan BDD (en test), présente uniquement dans GhostRider-Dev. Elle s’appelait
+[Analyse BDD (en test)](#renommer-scan-et-analyse-bdd-et-déplacer-analyse-bdd).
 
-**Constat :** la page Protection (en test) comporte l’encart avertissement « Grands principes » et un bouton grisé,
-« Produire le fichier de protection ». La page Analyse BDD (en test), elle aussi en préparation, n’a ni l’un ni l’autre.
+**Constat :** la page Protection (en test) comporte l’encart avertissement « Grands principes » et un bouton. La page Analyse
+BDD (en test) n’avait ni l’un ni l’autre.
 
-**Correction proposée :** aligner Analyse BDD sur Protection, avec la même présentation :
+**Demande d’origine :** ajouter le même encart et un bouton grisé « Lancer le scan BDD », en attendant que la page fonctionne.
 
-- l’encart « Grands principes » en haut de la page, au-dessus du bloc « Site à analyser ». Texte validé :
-  « Cette fonctionnalité est en cours de préparation. L’analyse de la base de données est désactivée dans l’attente de
-  sa réalisation. Aucune analyse ni modification de base de données n’est effectuée automatiquement. » ;
-- un bouton grisé sous la liste des sites, avec l’infobulle « Fonctionnalité en cours de préparation. ». Libellé
-  validé : « Lancer le scan BDD ». Il reste toujours désactivé et ne lance aucun traitement.
+**Changement du 27 décembre 2026 :** le scan BDD fonctionne maintenant. La demande d’origine est donc adaptée :
 
-Le titre du bloc, la liste des sites et la page Protection ne changent pas.
+- l’encart « Grands principes » reste en haut de la page, avec la même présentation que dans Protection. Son texte ne dit
+  plus que la fonctionnalité est en préparation : il décrit le scan et la recherche de contenus suspects ;
+- le bouton « Lancer le scan BDD » est actif dès qu’une base prête à être scannée est choisie.
 
-**À modifier :**
+Le fonctionnement du scan est décrit dans le [chantier Scan BDD](PRÉ-ARCHIVAGE_CHANTIER_SCAN_BDD.md). La page Protection ne
+change pas : son bouton reste grisé.
 
-- `interface/fenetre.py` : méthode `_analyse_bdd`, en réutilisant `encart_avertissement`, et `actualiser_actions` pour
-  garder le bouton désactivé ;
-- `interface/ressources/langues/en.json` : traductions du texte de l’encart et du bouton ; le titre de l’encart et
-  l’infobulle sont déjà traduits ;
-- le test interne qui vérifie aujourd’hui l’absence de bouton dans cette page ;
-- `ressources/DOCUMENTATION_TECHNIQUE.md` et les consignes locales, qui décrivent une page sans bouton.
-
-**Contrôles :** tests internes, puis comparaison des deux pages en français et en anglais.
+**Contrôles :** présentation de l’encart comparée à celle de Protection, puis bouton avec et sans base choisie, en français et
+en anglais.
 
 ### Renommer Scan et Analyse BDD, et déplacer Analyse BDD
 
@@ -214,7 +220,8 @@ la version 1.6. `ressources/tests/test_interface_1.py` lit déjà correctement c
 
 ### Refaire les captures des README
 
-- [ ] À faire après la validation des corrections de l’interface. Demandé le 26 décembre 2026.
+- [ ] À faire avant la publication de la 1.7, avec `GhostRider.exe` 1.7, une fois l’essai validé. Demandé le 26 décembre 2026,
+  moment décidé le 27 décembre 2026.
 
 **Constat :** le menu est visible sur les dix captures, qui montrent toutes l’ancien nom « Scan ». Les cinq captures
 françaises datent en plus de la version 1.5 et ne montrent pas la liste de choix de la langue.
