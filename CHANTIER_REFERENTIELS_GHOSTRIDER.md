@@ -117,6 +117,8 @@ et « CMS headless ».
   quarantaine a été confirmée.
 - 27 décembre 2026 : garder le nom d’un fichier infecté et son [chemin dans l’outil](#tables-du-schéma-fichiers_infectes), relu avant
   l’ajout.
+- 27 décembre 2026 : ne pas enregistrer le contenu d’un [fichier infecté contenant des accès](#fichiers-contenant-des-accès). Garder
+  l’empreinte, le chemin et les alertes.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -502,11 +504,13 @@ L’empreinte reste enregistrée.
 
 ### Fichiers contenant des accès
 
-Une copie comme `configuration.php.bak` peut contenir des mots de passe. Avertir si le nom ou le contenu évoque un accès, et laisser
-le fichier décoché.
+Une copie comme `configuration.php.bak` peut contenir des mots de passe. Même chiffré, son contenu n’est jamais enregistré, comme pour
+un fichier blanchi sensible.
 
-**Proposition :** si l’auteur le coche quand même, enregistrer l’empreinte et les alertes, sans le contenu, comme pour un fichier
-blanchi sensible.
+- **Enregistré :** l’empreinte, le chemin et les alertes, avec le champ `sensible` à vrai.
+- **Contrôle :** le script de chargement avertit si le nom ou le contenu évoque un accès. L’auteur confirme si le fichier est sensible.
+  En cas de doute, le traiter comme sensible.
+- **Sur le site :** changer les mots de passe trouvés dans un fichier infecté, car le pirate a pu les lire.
 
 ### Envoi et récupération
 
@@ -542,11 +546,10 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 2 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 3 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 4 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 5 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 2 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 3 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 4 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -622,7 +625,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre SGBD.
 - **Fichiers blanchis :** un même contenu ajouté deux fois donne une seule ligne, et l’empreinte recalculée depuis le contenu enregistré
   est identique.
-- **Fichier sensible :** la base refuse d’enregistrer son contenu.
+- **Fichier sensible :** la base refuse d’enregistrer son contenu, qu’il soit blanchi ou infecté.
 - **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
 - **Fichiers infectés :** avec un fichier inoffensif, le contenu récupéré et déchiffré a la même empreinte que l’original, et la base
   ne contient aucun passage lisible du fichier.
