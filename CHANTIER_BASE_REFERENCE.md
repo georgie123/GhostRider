@@ -13,7 +13,7 @@ nommée `outils_web`.
 - [Stocker les structures par version](#stocker-les-structures-par-version)
   - [Le problème](#le-problème)
   - [Solutions comparées](#solutions-comparées)
-  - [Principe proposé](#principe-proposé)
+  - [Principe retenu](#principe-retenu)
   - [Exemple](#exemple)
   - [Empreintes](#empreintes)
   - [Volume mesuré](#volume-mesuré)
@@ -22,6 +22,7 @@ nommée `outils_web`.
   - [Schéma](#schéma)
   - [Catalogue](#catalogue)
   - [Structures](#structures)
+  - [Vue de lecture](#vue-de-lecture)
   - [Règles de protection](#règles-de-protection)
   - [Configurations par défaut](#configurations-par-défaut)
 - [Relever les structures](#relever-les-structures)
@@ -60,6 +61,9 @@ et « CMS headless ».
 
 ## Décisions prises
 
+- 27 décembre 2026 : stocker les structures par [définitions partagées](#principe-retenu), solution D. Une définition identique
+  n’est enregistrée qu’une fois.
+- 27 décembre 2026 : ajouter une [vue de lecture](#vue-de-lecture), pour consulter une version sans relier les tables à la main.
 - 27 décembre 2026 : prévoir [plusieurs SGBD](#plusieurs-sgbd), car un même outil peut être installé sur des systèmes différents.
   Leur liste est ouverte, MySQL et MariaDB sont séparés, et les SGBD acceptés sont notés pour chaque branche.
 
@@ -83,9 +87,9 @@ identiques.
 **Pourquoi pas B :** pour 105 outils sur 125, l’ordre des numéros de version ne suit pas toujours l’ordre des dates. Un champ
 ajouté le même jour en 4.4.7 et en 5.0.2 serait attribué à tort à la 5.0.0, sortie avant.
 
-**Proposition : la solution D.**
+**Décision : la solution D.**
 
-### Principe proposé
+### Principe retenu
 
 ```text
 Version  →  Structure  →  Tables  →  Définition (champs et index)
@@ -218,6 +222,14 @@ WooCommerce est une extension de WordPress. Les règles Joomla citent aussi des 
   elle est déduite, et cela doit se voir.
 - **Version sans structure :** elle n’a pas été relevée. Ne jamais l’interpréter comme « aucune table ».
 
+### Vue de lecture
+
+La vue `v_structures` réunit les informations dispersées par le partage des définitions. Elle donne une ligne par champ : outil,
+version, SGBD, table, position, champ, type, famille, valeur vide autorisée, valeur par défaut, vérifiée ou déduite.
+
+Elle ne stocke rien et ne sert qu’à la lecture. Toujours la filtrer par outil et par version : sans filtre, elle déplie toutes les
+versions, soit des millions de lignes.
+
 ### Règles de protection
 
 | Table | Contenu | Unicité |
@@ -256,15 +268,14 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 
 | N° | Question | Proposition |
 | --- | --- | --- |
-| 1 | Comment stocker les structures par version ? | [Solution D](#principe-proposé), définitions partagées |
-| 2 | « Structures » désigne-t-il aussi les répertoires et les fichiers des outils ? | Non au départ : base de données seulement |
-| 3 | Par quels outils commencer ? | Joomla, LimeSurvey et OwnCloud, déjà analysés par GhostRider |
-| 4 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
-| 5 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
-| 6 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 7 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 8 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 9 | Où héberger la base ? | À discuter quand le modèle sera validé |
+| 1 | « Structures » désigne-t-il aussi les répertoires et les fichiers des outils ? | Non au départ : base de données seulement |
+| 2 | Par quels outils commencer ? | Joomla, LimeSurvey et OwnCloud, déjà analysés par GhostRider |
+| 3 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
+| 4 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
+| 5 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 6 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 7 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
+| 8 | Où héberger la base ? | À discuter quand le modèle sera validé |
 
 ## Règles à respecter
 
@@ -294,7 +305,7 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 - [ ] Répondre aux [questions](#questions-à-trancher).
 - [ ] Relever à la main deux versions de Joomla pour vérifier le modèle.
 - [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
-- [ ] Écrire le script SQL de création.
+- [ ] Écrire le script SQL de création, avec la vue de lecture.
 - [ ] Reprendre le catalogue et les règles existantes.
 - [ ] Écrire l’outil de relevé, puis relever les premières versions.
 - [ ] Remesurer le volume avec de vraies structures.
@@ -307,7 +318,7 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 - **Empreintes :** deux relevés de la même version donnent la même empreinte ; un seul champ modifié en donne une autre.
 - **Partage :** ajouter une version sans changement ne crée ni structure ni définition.
 - **SGBD :** un même outil installé sur deux SGBD a deux structures distinctes pour la même version.
-- **Relecture :** la structure relue dans la base est identique à celle de l’installation.
+- **Relecture :** la structure relue par la vue est identique à celle de l’installation.
 - **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre SGBD.
 
 ## Critères de recette
