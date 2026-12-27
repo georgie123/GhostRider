@@ -119,6 +119,8 @@ et « CMS headless ».
   l’ajout.
 - 27 décembre 2026 : ne pas enregistrer le contenu d’un [fichier infecté contenant des accès](#fichiers-contenant-des-accès). Garder
   l’empreinte, le chemin et les alertes.
+- 27 décembre 2026 : un [fichier à la fois infecté et blanchi](#fichier-infecté-et-blanchi) reste suspect jusqu’à la décision de
+  l’auteur.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -529,7 +531,7 @@ ne sait pas faire. Il sert aussi aux fichiers blanchis, sans le chiffrement.
 
 La même empreinte peut se retrouver dans les deux schémas, après une erreur de tri.
 
-- **Règle proposée :** le fichier reste suspect tant que l’auteur n’a pas tranché. Une erreur de blanchiment serait bien plus grave,
+- **Règle :** l’ajout est accepté, et le fichier reste suspect tant que l’auteur n’a pas tranché. Une erreur de blanchiment serait bien plus grave,
   car elle masquerait le fichier sur tous les sites.
 - **Vue `v_conflits` :** elle liste les empreintes actives dans les deux schémas. Elle doit rester vide.
 - **Résolution :** retirer le fichier de l’un des deux schémas, avec un motif.
@@ -548,8 +550,7 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 | --- | --- | --- | --- |
 | 1 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
 | 2 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 3 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 4 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 3 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
