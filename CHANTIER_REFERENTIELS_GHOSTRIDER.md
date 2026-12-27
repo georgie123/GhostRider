@@ -7,7 +7,9 @@ Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec 
 - `outils_web` : les outils web et la structure de leurs bases. Première entrée prioritaire de la [road map](README.md#road-map) ;
 - `fichiers_blanchis` : les fichiers blanchis, leur empreinte et leur provenance. Partie « fichiers blanchis » de la deuxième entrée ;
 - `fichiers_infectes` : les fichiers infectés, leur empreinte, leur contenu chiffré et les alertes trouvées. Autre partie de la deuxième
-  entrée, préparée dans le [chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
+  entrée.
+
+Il réunit depuis le 27 décembre 2026 les anciens chantiers « base de référence » et « stockage des fichiers infectés ».
 
 ## Sommaire
 
@@ -38,9 +40,15 @@ Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec 
   - [Contenu des fichiers](#contenu-des-fichiers)
   - [Retirer un fichier](#retirer-un-fichier)
 - [Fichiers infectés](#fichiers-infectés)
+  - [Fichiers concernés](#fichiers-concernés)
   - [Tables du schéma `fichiers_infectes`](#tables-du-schéma-fichiers_infectes)
+  - [Pourquoi dans PostgreSQL](#pourquoi-dans-postgresql)
   - [Contenu chiffré](#contenu-chiffré)
+  - [Taille maximale](#taille-maximale)
+  - [Fichiers contenant des accès](#fichiers-contenant-des-accès)
+  - [Envoi et récupération](#envoi-et-récupération)
   - [Fichier infecté et blanchi](#fichier-infecté-et-blanchi)
+- [Sécurité](#sécurité)
 - [Questions à trancher](#questions-à-trancher)
 - [Règles à respecter](#règles-à-respecter)
 - [Points d’attention](#points-dattention)
@@ -64,9 +72,10 @@ Elle doit pouvoir répondre à ces questions :
 - ce fichier a-t-il été blanchi, quand, pourquoi, et de quel outil vient-il ?
 - ce fichier a-t-il déjà été trouvé infecté, et quelles alertes l’avaient signalé ?
 
-Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider n’en fait pas partie. L’envoi,
-la récupération et la sécurité des fichiers infectés restent décrits dans leur
-[chantier](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
+Le chantier porte uniquement sur la conception de la base. Les règles d’envoi, de
+récupération et de sécurité sont décrites pour la suite, mais leur développement dans GhostRider n’en fait pas partie.
+
+À long terme, garder les fichiers infectés doit permettre de les retrouver, de les étudier et d’améliorer les motifs de recherche.
 
 ## Point de départ
 
@@ -95,7 +104,10 @@ et « CMS headless ».
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
-- 27 décembre 2026 : enregistrer aussi en base les fichiers infectés, avec leur contenu, dans un troisième schéma.
+- 27 décembre 2026 : enregistrer aussi en base les fichiers infectés, avec leur contenu, dans un troisième schéma. Le contenu est
+  dans un champ `bytea`, avec une [taille maximale par fichier](#taille-maximale).
+- 27 décembre 2026 : réserver le stockage des fichiers infectés à l’auteur pour commencer. L’ouvrir à d’autres demanderait un serveur
+  intermédiaire, des comptes et une validation des ajouts.
 
 ## Une base, trois schémas
 
@@ -305,7 +317,7 @@ Pour chaque version, en local et sans aucun site réel :
 Utiliser toujours la même version de serveur pour un SGBD et la noter dans l’origine du relevé : la description d’une table peut
 changer d’une version de serveur à l’autre.
 
-Commencer par la dernière version de chaque branche de Joomla, puis relever les autres. Si la première et
+Pour le test, relever d’abord Joomla. Les versions à relever sont à [trancher](#questions-à-trancher). Si la première et
 la dernière version d’une branche ont la même structure, celles du milieu peuvent être déduites en attendant leur relevé.
 
 ## Fichiers blanchis
@@ -350,7 +362,7 @@ nouvelle liste de motifs et de rechercher leur provenance plus tard.
 - **Fichiers sensibles :** ne jamais enregistrer le contenu d’un fichier de configuration ou d’un fichier contenant des accès, comme
   `configuration.php` ou `.env`. Garder seulement son empreinte. Le champ `sensible` le signale, pour que le contenu ne soit pas ajouté
   plus tard par erreur. En cas de doute, traiter le fichier comme sensible.
-- **Taille :** fixer une limite d’après le répertoire de blanchiment existant. Au-delà, garder seulement l’empreinte.
+- **Fichier trop gros :** au-delà de la [taille maximale](#taille-maximale), garder seulement l’empreinte.
 
 ### Retirer un fichier
 
@@ -362,8 +374,13 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 
 ## Fichiers infectés
 
-Les règles d’envoi, de récupération et de sécurité sont dans le
-[chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md). Seules les tables sont décrites ici.
+### Fichiers concernés
+
+- **Quarantaine confirmée :** les fichiers sont dans `_Quarantaine GhostRider`, par site et par lot. L’auteur les a cochés, puis a
+  confirmé le nettoyage : c’est la source la plus sûre.
+- **Fichiers suspects d’un scan :** ce sont seulement des alertes. Ils ne sont pas tous infectés, et ne sont donc pas enregistrés.
+- **Fichier restauré depuis la quarantaine :** il n’était peut-être pas infecté.
+- **Fichiers protégés :** les `.htaccess` et les fichiers de configuration protégés ne vont jamais en quarantaine.
 
 ### Tables du schéma `fichiers_infectes`
 
@@ -383,6 +400,19 @@ Quatre tables, sur le même modèle que les fichiers blanchis.
 - **Provenance :** ni site, ni domaine, ni hébergeur, ni chemin. Le nom du fichier est gardé seul.
 - **Retrait :** un fichier ajouté par erreur, par exemple restauré depuis la quarantaine, est marqué comme retiré, sans être supprimé.
 
+### Pourquoi dans PostgreSQL
+
+| Solution | Avantages | Inconvénients |
+| --- | --- | --- |
+| A. Stockage objet privé, compatible S3 | Prévu pour de nombreux fichiers, changement d’hébergeur possible | Un service de plus à ouvrir et à payer |
+| B. Dans PostgreSQL | Un seul service | Base et sauvegardes vite volumineuses |
+| C. Dépôt GitHub privé | Déjà utilisé pour le projet | Pas prévu pour cet usage, risque de signalement, historique difficile à effacer |
+| D. Hébergement web classique | Souvent déjà payé | Antivirus de l’hébergeur, risque de suspension, fichiers exécutables en cas d’erreur |
+
+**Solution retenue : B, PostgreSQL.** L’auteur est seul à l’utiliser, et les fichiers infectés sont le plus souvent de petits
+scripts : volume à vérifier dans les quarantaines existantes. S’il devenait trop grand, les contenus pourraient passer dans un
+stockage objet, en gardant les empreintes en base.
+
 ### Contenu chiffré
 
 **Proposition, à valider.**
@@ -393,6 +423,31 @@ Quatre tables, sur le même modèle que les fichiers blanchis.
 - **Table séparée :** consulter les empreintes et les alertes ne lit jamais les contenus.
 - **Sauvegardes :** elles grossissent avec les contenus. Prévoir de sauvegarder ce schéma à part.
 
+- **Clé de secours :** Windows lie ses secrets à une session et à un poste. Sans copie de la clé, les contenus sont perdus en cas de
+  panne. Conserver une clé de secours hors du poste. Les empreintes et les alertes restent lisibles sans elle.
+- **Méthode éprouvée :** utiliser une bibliothèque de chiffrement reconnue, jamais un procédé écrit pour GhostRider.
+
+### Taille maximale
+
+À fixer d’après le répertoire de blanchiment et les quarantaines existantes. Un contenu plus gros est refusé, et le bilan l’indique.
+L’empreinte reste enregistrée.
+
+### Fichiers contenant des accès
+
+Une copie comme `configuration.php.bak` peut contenir des mots de passe. Avertir si le nom ou le contenu évoque un accès, et laisser
+le fichier décoché.
+
+**Proposition :** si l’auteur le coche quand même, enregistrer l’empreinte et les alertes, sans le contenu, comme pour un fichier
+blanchi sensible.
+
+### Envoi et récupération
+
+- **Envoi :** depuis « Quarantaine locale », dans la page Nettoyages, sur sélection et après confirmation. Le message donne le
+  nombre de fichiers et leur taille totale.
+- **Envoi interrompu :** il peut être repris, sans doublon.
+- **Récupération :** déchiffrer, vérifier l’empreinte, puis écrire dans un répertoire dédié de la zone fantôme.
+- **Après récupération :** ne jamais ouvrir ni exécuter le fichier, ni le remettre dans la copie d’un site.
+
 ### Fichier infecté et blanchi
 
 La même empreinte peut se retrouver dans les deux schémas, après une erreur de tri.
@@ -402,23 +457,33 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 - **Vue `v_conflits` :** elle liste les empreintes actives dans les deux schémas. Elle doit rester vide.
 - **Résolution :** retirer le fichier de l’un des deux schémas, avec un motif.
 
+## Sécurité
+
+- **Aucun secret dans l’exécutable ni dans le dépôt.** L’auteur saisit ses accès dans l’interface. Ils sont chiffrés par
+  Windows, comme les mots de passe de Scan BDD.
+- **Connexion chiffrée**, avec vérification du certificat du serveur.
+- **Comptes limités :** chaque compte accède seulement aux schémas et aux tables nécessaires.
+- **Hébergeur :** lire ses conditions avant de choisir. Le chiffrement ne dispense pas de respecter ses règles.
+
 ## Questions à trancher
 
-| N° | Question | Proposition |
-| --- | --- | --- |
-| 1 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
-| 2 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
-| 3 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
-| 4 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 5 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 6 | Quelle taille maximale pour un contenu ? | À fixer après examen du répertoire de blanchiment ; au-delà, empreinte seule |
-| 7 | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 8 | Un fichier infecté sensible est-il enregistré sans son contenu, comme un fichier blanchi ? | Oui, empreinte et alertes seulement |
-| 9 | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 10 | Où héberger la base ? | À discuter quand le modèle sera validé, conditions sur les fichiers malveillants comprises |
-
-Le chiffrement, la taille maximale et le choix des fichiers infectés à envoyer sont des questions du
-[chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md#questions-à-trancher).
+| N° | Sujet | Question | Proposition |
+| --- | --- | --- | --- |
+| 1 | Outils web | Quelles versions de Joomla relever pour le test ? | Les branches 5 et 6 en entier, soit 43 versions |
+| 2 | Outils web | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
+| 3 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 4 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 5 | Outils web | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
+| 6 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 7 | Infectés | Chiffrer les fichiers avant l’envoi ? | Oui, avec une [clé de secours](#contenu-chiffré) |
+| 8 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 9 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 10 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 11 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 12 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 13 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 14 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 15 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -429,6 +494,9 @@ Le chiffrement, la taille maximale et le choix des fichiers infectés à envoyer
 - Une information déduite ou non relevée n’est jamais présentée comme vérifiée.
 - Chaque relevé garde son origine et sa date.
 - Aucun fichier infecté lisible dans la base ou ses sauvegardes, et aucune clé de chiffrement à côté des contenus.
+- Rien n’est envoyé sans sélection ni confirmation.
+- Rien n’est supprimé en ligne depuis GhostRider.
+- Sans réglage ou sans connexion, GhostRider fonctionne exactement comme aujourd’hui.
 
 ## Points d’attention
 
@@ -447,6 +515,12 @@ Le chiffrement, la taille maximale et le choix des fichiers infectés à envoyer
 - **Blanchiments perdus :** dans l’interface, blanchir un fichier remplace celui d’un autre site qui a le même chemin. Le répertoire
   actuel est donc peut-être incomplet. La base n’a pas ce défaut, car elle distingue les fichiers par leur empreinte. La correction
   dans GhostRider reste à faire, hors de ce chantier.
+- **Fichiers trop courants :** un fichier vide ou presque a la même empreinte partout. Fixer une taille minimale pour enregistrer un
+  fichier infecté.
+- **Limite des empreintes :** un seul caractère changé donne une autre empreinte. La base complète les motifs, elle ne les remplace pas.
+
+Les premières réflexions sur les effets dans le scan et la signature des verdicts restent lisibles dans la
+[première version du chantier de stockage](https://github.com/georgie123/GhostRider/blob/acc051799c8de1d1cbc8a662b442db768197cf62/CHANTIER_STOCKAGE_EN_LIGNE.md).
 
 ## Étapes proposées
 
