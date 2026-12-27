@@ -17,6 +17,7 @@ nommée `outils_web`.
   - [Empreintes](#empreintes)
   - [Volume mesuré](#volume-mesuré)
 - [Tables prévues](#tables-prévues)
+  - [Schéma](#schéma)
   - [Catalogue](#catalogue)
   - [Structures](#structures)
   - [Règles de protection](#règles-de-protection)
@@ -140,6 +141,18 @@ premiers relevés.
 ## Tables prévues
 
 Seize tables, dans un schéma `outils_web`.
+
+### Schéma
+
+![Schéma des seize tables prévues et de leurs liens](ressources/images/maquettes/base-reference-tables.svg)
+
+- **Clé :** champ en gras qui identifie la ligne, seul ou avec les autres champs « clé » de la table.
+- **Lien :** champ qui renvoie vers une autre table.
+- **Trait :** une ligne du côté de la barre correspond à plusieurs lignes du côté de la fourche. Par exemple, une définition
+  peut servir à plusieurs structures.
+
+Les hébergeurs sont indépendants des outils. Les règles de protection désignent les tables et les champs par leur nom, sans lien
+avec les structures, car elles valent pour toutes les versions.
 
 ### Catalogue
 
