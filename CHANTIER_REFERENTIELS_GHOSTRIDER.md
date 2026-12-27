@@ -121,6 +121,8 @@ et « CMS headless ».
   l’empreinte, le chemin et les alertes.
 - 27 décembre 2026 : un [fichier à la fois infecté et blanchi](#fichier-infecté-et-blanchi) reste suspect jusqu’à la décision de
   l’auteur.
+- 27 décembre 2026 : [retirer un fichier](#retirer-un-fichier) ajouté par erreur le marque comme retiré et efface son contenu, pour les
+  fichiers blanchis comme pour les fichiers infectés.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -437,6 +439,8 @@ L’auteur charge les fichiers blanchis lui-même, plus tard. Le schéma est don
 Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le risque principal de ce schéma.
 
 - Retirer un fichier remplit la date et le motif du retrait, sans supprimer la ligne : l’historique reste lisible.
+- Son contenu est effacé en même temps, dans la même opération. S’il est retiré par erreur, l’auteur peut le recharger.
+- Le contenu effacé reste dans les sauvegardes déjà faites, jusqu’à leur remplacement.
 - Un fichier retiré n’est plus considéré comme blanchi.
 - Seul l’auteur ajoute ou retire des fichiers. Un accès en lecture ne permet aucune modification.
 
@@ -472,7 +476,8 @@ Quatre tables, sur le même modèle que les fichiers blanchis.
   qui servira au futur script de protection. Jamais de chemin complet du poste ou du serveur.
 - **Relecture du chemin :** un dossier peut porter le nom d’un client. Le script de chargement affiche donc le chemin avant l’ajout, et
   l’auteur peut le modifier ou l’effacer. Le nom seul est alors gardé.
-- **Retrait :** un fichier ajouté par erreur, par exemple restauré depuis la quarantaine, est marqué comme retiré, sans être supprimé.
+- **Retrait :** un fichier ajouté par erreur, par exemple restauré depuis la quarantaine, est [marqué comme retiré](#retirer-un-fichier) et
+  son contenu chiffré est effacé. L’empreinte, le chemin et les alertes restent.
 
 ### Pourquoi dans PostgreSQL
 
@@ -548,9 +553,8 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 
 | N° | Sujet | Question | Proposition |
 | --- | --- | --- | --- |
-| 1 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 2 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 3 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 1 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 2 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
@@ -631,6 +635,7 @@ Les extensions, les 12 types de sites et les structures n’y figurent pas : les
 - **Fichiers infectés :** avec un fichier inoffensif, le contenu récupéré et déchiffré a la même empreinte que l’original, et la base
   ne contient aucun passage lisible du fichier.
 - **Chemin :** un chemin complet du poste ou du serveur est refusé, et un chemin effacé pendant la relecture n’est pas enregistré.
+- **Retrait :** le fichier garde sa ligne et son motif, n’a plus de contenu et n’est plus pris en compte.
 - **Conflit :** une empreinte ajoutée dans les deux schémas apparaît dans `v_conflits`, puis en disparaît après un retrait.
 
 ## Critères de recette
