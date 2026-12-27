@@ -1,15 +1,18 @@
-# Chantier base de référence des outils web
+# Chantier référentiels de GhostRider
 
 **État au 27 décembre 2026 : conception à discuter, rien n’est créé. Les choix marqués « Proposition » ne sont pas validés.**
 
-Ce chantier répond à la première entrée prioritaire de la [road map](README.md#road-map) : une base PostgreSQL de référence,
-nommée `outils_web`.
+Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec deux schémas :
+
+- `outils_web` : les outils web et la structure de leurs bases. Première entrée prioritaire de la [road map](README.md#road-map) ;
+- `fichiers_blanchis` : les fichiers blanchis, leur empreinte et leur provenance. Partie « fichiers blanchis » de la deuxième entrée.
 
 ## Sommaire
 
 - [Objectif](#objectif)
 - [Point de départ](#point-de-départ)
 - [Décisions prises](#décisions-prises)
+- [Une base, deux schémas](#une-base-deux-schémas)
 - [Stocker les structures par version](#stocker-les-structures-par-version)
   - [Le problème](#le-problème)
   - [Solutions comparées](#solutions-comparées)
@@ -18,7 +21,7 @@ nommée `outils_web`.
   - [Empreintes](#empreintes)
   - [Volume mesuré](#volume-mesuré)
   - [Plusieurs SGBD](#plusieurs-sgbd)
-- [Tables prévues](#tables-prévues)
+- [Tables du schéma `outils_web`](#tables-du-schéma-outils_web)
   - [Schéma](#schéma)
   - [Catalogue](#catalogue)
   - [Structures](#structures)
@@ -26,6 +29,12 @@ nommée `outils_web`.
   - [Règles de protection](#règles-de-protection)
   - [Configurations par défaut](#configurations-par-défaut)
 - [Relever les structures](#relever-les-structures)
+- [Fichiers blanchis](#fichiers-blanchis)
+  - [Fonctionnement actuel](#fonctionnement-actuel)
+  - [Tables du schéma `fichiers_blanchis`](#tables-du-schéma-fichiers_blanchis)
+  - [Provenance](#provenance)
+  - [Contenu des fichiers](#contenu-des-fichiers)
+  - [Retirer un fichier](#retirer-un-fichier)
 - [Questions à trancher](#questions-à-trancher)
 - [Règles à respecter](#règles-à-respecter)
 - [Points d’attention](#points-dattention)
@@ -35,17 +44,20 @@ nommée `outils_web`.
 
 ## Objectif
 
-Concevoir une base qui décrit les outils web dans leur état sain : versions, tables, champs, index, règles de protection et
-configurations par défaut.
+Concevoir une base qui réunit ce que GhostRider doit savoir reconnaître comme sain :
 
-Elle doit pouvoir répondre à trois questions :
+- les outils web : versions, tables, champs, index, règles de protection et configurations par défaut ;
+- les fichiers blanchis, déjà vérifiés par l’auteur.
+
+Elle doit pouvoir répondre à ces questions :
 
 - quelles tables et quels champs contient telle version de tel outil ?
 - qu’est-ce qui change entre deux versions ?
 - quelles versions ont exactement cette structure ?
+- ce fichier a-t-il été blanchi, quand, pourquoi, et de quel outil vient-il ?
 
-Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider et le stockage en ligne des fichiers
-infectés, deuxième entrée de la road map, n’en font pas partie.
+Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider n’en fait pas partie. Le contenu
+des fichiers infectés a son propre [chantier](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
 
 ## Point de départ
 
@@ -55,6 +67,7 @@ infectés, deuxième entrée de la road map, n’en font pas partie.
 | Modèles Joomla, LimeSurvey et OwnCloud de `configs/` | 66 tables figées ou exclues, 23 champs sensibles | Directe |
 | Structures des tables | Rien | À relever |
 | Configurations par défaut | Rien | À relever |
+| Répertoire de blanchiment du poste de l’auteur | Fichiers déjà blanchis, sans provenance ni motif | À reprendre |
 
 Le catalogue compte 1 804 branches et 38 catégories d’outils. Certaines catégories se recoupent, comme « CMS », « CMS / blog »
 et « CMS headless ».
@@ -66,9 +79,25 @@ et « CMS headless ».
 - 27 décembre 2026 : ajouter une [vue de lecture](#vue-de-lecture), pour consulter une version sans relier les tables à la main.
 - 27 décembre 2026 : prévoir [plusieurs SGBD](#plusieurs-sgbd), car un même outil peut être installé sur des systèmes différents.
   Leur liste est ouverte, MySQL et MariaDB sont séparés, et les SGBD acceptés sont notés pour chaque branche.
-- 27 décembre 2026 : décrire seulement les bases de données. Les répertoires et les fichiers des outils ne font pas partie du
-  chantier.
+- 27 décembre 2026 : dans `outils_web`, décrire seulement les bases de données. Les répertoires et les fichiers des outils n’en
+  font pas partie.
 - 27 décembre 2026 : commencer par Joomla uniquement, pour tester le modèle. Les autres outils restent au catalogue.
+- 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
+- 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
+
+## Une base, deux schémas
+
+| Schéma | Contenu | Alimentation |
+| --- | --- | --- |
+| `outils_web` | Outils, versions, structures, règles, configurations | Relevés sur des installations officielles |
+| `fichiers_blanchis` | Fichiers vérifiés, empreintes, provenances | Décisions de l’auteur |
+
+- **Une seule base :** un fichier blanchi peut être relié directement à une version du catalogue, et PostgreSQL vérifie ce lien.
+  Il ne sait pas le faire entre deux bases.
+- **Deux schémas :** les droits et les sauvegardes peuvent être différents, et chaque partie évolue sans gêner l’autre.
+- **Lien à sens unique :** `fichiers_blanchis` utilise `outils_web`, jamais l’inverse.
+- **Empreintes des fichiers infectés :** si elles sont un jour enregistrées en base, un troisième schéma pourra les accueillir. Rien
+  n’est prévu pour l’instant.
 
 ## Stocker les structures par version
 
@@ -174,13 +203,13 @@ Une version a donc **une structure par SGBD**.
 - **Règles et configurations communes :** elles désignent les tables et les paramètres par leur nom, quel que soit le SGBD.
 - **Volume :** il augmente à peu près avec le nombre de SGBD relevés par outil. La mesure ci-dessus porte sur un seul.
 
-## Tables prévues
+## Tables du schéma `outils_web`
 
-Dix-huit tables, dans un schéma `outils_web`.
+Dix-huit tables.
 
 ### Schéma
 
-![Schéma des dix-huit tables prévues et de leurs liens](ressources/images/maquettes/base-reference-tables.svg)
+![Schéma des dix-huit tables prévues et de leurs liens](ressources/images/maquettes/referentiels-outils-web.svg)
 
 - **Clé :** champ en gras qui identifie la ligne, seul ou avec les autres champs « clé » de la table.
 - **Lien :** champ qui renvoie vers une autre table.
@@ -267,6 +296,57 @@ changer d’une version de serveur à l’autre.
 Commencer par la dernière version de chaque branche de Joomla, puis relever les autres. Si la première et
 la dernière version d’une branche ont la même structure, celles du milieu peuvent être déduites en attendant leur relevé.
 
+## Fichiers blanchis
+
+### Fonctionnement actuel
+
+Blanchir un fichier le copie dans un répertoire commun à tous les sites. Les scans calculent l’empreinte SHA-256 de ces copies et
+écartent tout fichier au contenu identique, quels que soient son nom et son chemin.
+
+Rien n’indique aujourd’hui d’où vient un fichier blanchi, ni pourquoi il l’a été.
+
+### Tables du schéma `fichiers_blanchis`
+
+Trois tables.
+
+![Schéma des trois tables de fichiers blanchis et de leurs liens avec les outils](ressources/images/maquettes/referentiels-fichiers-blanchis.svg)
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `fichiers` | Empreinte SHA-256, taille, date et motif du blanchiment, date et motif du retrait | Empreinte |
+| `fichiers_contenus` | Contenu du fichier, à part pour garder des listes légères | Fichier |
+| `fichiers_provenances` | Nom, chemin dans l’outil, outil, version, source et date du relevé | Fichier, outil, version et chemin |
+
+Un même contenu n’est enregistré qu’une fois, même s’il est blanchi sur plusieurs sites ou sous plusieurs noms.
+
+### Provenance
+
+- **Inconnue au départ :** le fichier n’a alors aucune ligne dans `fichiers_provenances`. Elle s’ajoute plus tard, sans modifier le
+  fichier.
+- **Plusieurs provenances possibles :** un même fichier existe souvent dans plusieurs versions, ou dans plusieurs outils.
+- **Outil connu, version inconnue :** la version reste vide.
+- **Extension :** c’est un outil du catalogue, [rattaché à un outil parent](#catalogue).
+- **Source :** où la provenance a été vérifiée, par exemple l’archive officielle d’une version. La retrouver dans une archive officielle
+  confirme aussi que le blanchiment était justifié.
+- **Site d’origine :** ne pas l’enregistrer. La provenance désigne l’outil, pas le site où le fichier a été trouvé.
+
+### Contenu des fichiers
+
+L’empreinte suffit aux scans. Garder aussi le contenu permet de relire une décision, de repasser les fichiers blanchis dans une
+nouvelle liste de motifs et de rechercher leur provenance plus tard.
+
+- **Fichiers sensibles :** ne jamais enregistrer le contenu d’un fichier de configuration ou d’un fichier contenant des accès, comme
+  `configuration.php` ou `.env`. Garder seulement son empreinte.
+- **Taille :** fixer une limite d’après le répertoire de blanchiment existant. Au-delà, garder seulement l’empreinte.
+
+### Retirer un fichier
+
+Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le risque principal de ce schéma.
+
+- Retirer un fichier remplit la date et le motif du retrait, sans supprimer la ligne : l’historique reste lisible.
+- Un fichier retiré n’est plus considéré comme blanchi.
+- Seul l’auteur ajoute ou retire des fichiers. Un accès en lecture ne permet aucune modification.
+
 ## Questions à trancher
 
 | N° | Question | Proposition |
@@ -276,11 +356,15 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 | 3 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
 | 4 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
 | 5 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 6 | Où héberger la base ? | À discuter quand le modèle sera validé |
+| 6 | Quels fichiers blanchis garder sans leur contenu ? | Fichiers sensibles ou trop gros : empreinte seule |
+| 7 | Quelle taille maximale pour un contenu ? | À fixer après examen du répertoire de blanchiment |
+| 8 | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 9 | Où héberger la base ? | À discuter quand le modèle sera validé |
 
 ## Règles à respecter
 
-- Aucune donnée d’un site réel : ni contenu, ni compte, ni mot de passe, ni nom de site.
+- Aucune donnée de la base d’un site réel, aucun compte, aucun mot de passe et aucun nom de site. Seuls les fichiers blanchis viennent
+  de sites réels, sans leur site d’origine.
 - Aucun accès à la base dans le dépôt, qui est public.
 - Noms des tables et des champs en français et en minuscules.
 - Une information déduite ou non relevée n’est jamais présentée comme vérifiée.
@@ -297,9 +381,12 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
   neuve et ne sont pas suspectes pour autant. Prévoir de décrire ces noms variables.
 - **Site mis à jour :** ses tables peuvent différer de celles d’une installation neuve de la même version. À essayer avant de
   conclure qu’une différence est anormale.
-- **Scan BDD :** l’utilisateur y choisit « MySQL / MariaDB » en un seul type. Pour comparer avec la base de référence, utiliser le
+- **Scan BDD :** l’utilisateur y choisit « MySQL / MariaDB » en un seul type. Pour comparer avec `outils_web`, utiliser le
   serveur réellement reconnu à la connexion.
 - **SGBD incohérent :** une structure peut être relevée pour un SGBD absent de `branches_sgbd`. Le signaler et compléter le relevé.
+- **Blanchiments perdus :** dans l’interface, blanchir un fichier remplace celui d’un autre site qui a le même chemin. Le répertoire
+  actuel est donc peut-être incomplet. La base n’a pas ce défaut, car elle distingue les fichiers par leur empreinte. La correction
+  dans GhostRider reste à faire, hors de ce chantier.
 
 ## Étapes proposées
 
@@ -311,6 +398,8 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 - [ ] Écrire l’outil de relevé, puis relever les premières versions.
 - [ ] Remesurer le volume avec de vraies structures.
 - [ ] Relever les configurations par défaut.
+- [ ] Examiner le répertoire de blanchiment : nombre, tailles et fichiers sensibles.
+- [ ] Reprendre les fichiers déjà blanchis, puis rechercher leur provenance dans les archives officielles de Joomla.
 - [ ] Mettre à jour la documentation technique.
 
 ## Contrôles
@@ -321,11 +410,16 @@ la dernière version d’une branche ont la même structure, celles du milieu pe
 - **SGBD :** un même outil installé sur deux SGBD a deux structures distinctes pour la même version.
 - **Relecture :** la structure relue par la vue est identique à celle de l’installation.
 - **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre SGBD.
+- **Fichiers blanchis :** un même contenu ajouté deux fois donne une seule ligne, et l’empreinte recalculée depuis le contenu enregistré
+  est identique.
+- **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
 
 ## Critères de recette
 
-- Les trois questions de l’[objectif](#objectif) ont une réponse exacte pour les versions relevées.
+- Les questions de l’[objectif](#objectif) ont une réponse exacte pour les versions relevées.
 - Un SGBD non accepté ne se confond pas avec un SGBD non relevé.
 - Les versions vérifiées, déduites et non relevées sont clairement distinguées.
 - Aucune définition n’est enregistrée deux fois.
-- La base ne contient aucune donnée d’un site réel.
+- Un fichier retiré n’apparaît plus parmi les fichiers blanchis, mais son historique reste visible.
+- Un fichier sans provenance connue est clairement signalé.
+- Aucun compte, mot de passe ni nom de site n’est enregistré.
