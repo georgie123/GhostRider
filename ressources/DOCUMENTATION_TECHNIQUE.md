@@ -601,6 +601,10 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 **27 décembre 2026 — version 1.7, `GhostRider-Dev.exe` fabriqué, en attente de validation.** La version 1.6.1, fabriquée la veille et jamais publiée, y est reprise. `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
 
+`GhostRider-Dev.exe` 1.7 a été fabriqué une seconde fois le 27 décembre au soir, avec les trois lots ci-dessous. SHA-256 : `716530e6ff6b70887b5fb0d7289044fa6e31ff75d70de096afec6008866ba32e`. Validation : 363 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 77 tests avec les modules extraits de l'exécutable, dont un ignoré ; scan, exports et évolution d'une ancienne base avec l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La version 1.6 lit et modifie toujours une base enrichie par la 1.7, sans perdre les domaines. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés et la recherche de contenus suspects sur la base du site de test, et l'essai sur une vraie base PostgreSQL.
+
+**Premier lot : noms, page Sites et scan BDD.**
+
 - `interface/__init__.py` et `interface/fenetre.py` : « Scan » devient « Scan fichiers », « Analyse BDD (en test) » devient « Scan BDD (en test) » et passe juste en dessous. Les pages sont désignées par un identifiant.
 - `interface/fenetre.py` : encart Grands principes dans Scan BDD (en test).
 - `interface/bases_donnees.py`, `secrets_windows.py` et `scan_bdd.py` (nouveaux), `fenetre.py`, `stockage.py`, `tableaux.py` et `composants.py` : [Scan BDD](#scan-bdd-de-linterface) fonctionnel et bases de données d'un site, dans l'édition `dev`. La table SQLite `bases_donnees` est ajoutée sans modifier les autres.
@@ -612,9 +616,9 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/scan_bdd.py` : type et version du serveur dans le journal et le classeur.
 - `interface/__init__.py` : version 1.7, et 1.7.0.0 dans les propriétés Windows.
 
-Validation sur Windows : 336 tests pour chaque édition, sans échec. Exécutable : version et profil, pilotes des bases embarqués, 50 tests avec les modules extraits, scan et exports de l'exécutable déplacé seul, menu et changement de langue dans la fenêtre Windows. Un lot de nettoyage créé avec l'ancien script reste confirmable et restaurable. SHA-256 de `GhostRider-Dev.exe` : `845570b6593c88feac3daf5d9703f004bfe5d35041978157c2a4bb727d0ad341`. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés dans la base du site de test et l'essai sur PostgreSQL.
+Validation de la première fabrication : 336 tests pour chaque édition, sans échec. Exécutable : version et profil, pilotes des bases embarqués, 50 tests avec les modules extraits, scan et exports de l'exécutable déplacé seul, menu et changement de langue dans la fenêtre Windows. Un lot de nettoyage créé avec l'ancien script reste confirmable et restaurable.
 
-**27 décembre 2026 — comptage des champs par type et des index, sources seulement.** `GhostRider-Dev.exe` 1.7 a été fabriqué avant et n'intègre pas ces modifications.
+**27 décembre 2026 — comptage des champs par type et des index.** Intégré à la seconde fabrication de `GhostRider-Dev.exe` 1.7.
 
 - `interface/scan_bdd.py` : sept familles de champs et trois sortes d'index à la place de « Champs texte », feuille « Types de champs », lecture des classeurs antérieurs.
 - `interface/tableaux.py` et `fenetre.py` : tableau de 15 colonnes avec défilement horizontal, détail des types au survol.
@@ -622,7 +626,7 @@ Validation sur Windows : 336 tests pour chaque édition, sans échec. Exécutabl
 
 Validation des sources : 340 tests pour chaque édition, sans échec, et essai sur des serveurs MySQL 8.0 et PostgreSQL 16 temporaires. Python s'est arrêté une fois anormalement à la fermeture d'un fichier de tests, défaut intermittent déjà connu.
 
-**27 décembre 2026 — recherche de contenus suspects dans les bases, sources seulement.** `GhostRider-Dev.exe` 1.7 n'intègre pas ces modifications. `GhostRider.exe` n'affiche ni la recherche ni les domaines.
+**27 décembre 2026 — recherche de contenus suspects dans les bases.** Intégrée à la seconde fabrication de `GhostRider-Dev.exe` 1.7. `GhostRider.exe` n'affiche ni la recherche ni les domaines.
 
 - `interface/recherche_bdd.py` et `fragments_bdd.py` (nouveaux), `modules/motifs_recherche.py` : [lecture par lots, analyse et classeur](#scan-bdd-de-linterface). Les listes de motifs existantes sont inchangées.
 - `interface/scan_bdd.py` : fonctions du classeur partagées avec la recherche.
@@ -630,7 +634,7 @@ Validation des sources : 340 tests pour chaque édition, sans échec, et essai s
 - `interface/fenetre.py` et `tableaux.py` : domaines dans la page Sites ; cases à cocher, second bouton, arrêt et tableau « Contenus suspects » dans la page Scan BDD. Une infobulle contenant du HTML est affichée comme du texte.
 - `interface/ressources/langues/en.json` : traductions correspondantes.
 
-Validation des sources : 363 tests pour chaque édition. Ceux qui ont échoué au premier passage, à cause des nouvelles colonnes et d'une erreur d'infobulle, ont été corrigés puis relancés avec succès. Recherche essayée sur des serveurs MySQL 8.0, MariaDB 11.2 et PostgreSQL 16 temporaires. Restent à faire : la fabrication et l'essai sur la base du site de test.
+Validation des sources : 363 tests pour chaque édition. Ceux qui ont échoué au premier passage, à cause des nouvelles colonnes et d'une erreur d'infobulle, ont été corrigés puis relancés avec succès. Recherche essayée sur des serveurs MySQL 8.0, MariaDB 11.2 et PostgreSQL 16 temporaires.
 
 ### Historique des recettes livrées
 
