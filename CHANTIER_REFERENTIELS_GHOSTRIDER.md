@@ -2,17 +2,19 @@
 
 **État au 27 décembre 2026 : conception à discuter, rien n’est créé. Les choix marqués « Proposition » ne sont pas validés.**
 
-Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec deux schémas :
+Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec trois schémas :
 
 - `outils_web` : les outils web et la structure de leurs bases. Première entrée prioritaire de la [road map](README.md#road-map) ;
-- `fichiers_blanchis` : les fichiers blanchis, leur empreinte et leur provenance. Partie « fichiers blanchis » de la deuxième entrée.
+- `fichiers_blanchis` : les fichiers blanchis, leur empreinte et leur provenance. Partie « fichiers blanchis » de la deuxième entrée ;
+- `fichiers_infectes` : les fichiers infectés, leur empreinte, leur contenu chiffré et les alertes trouvées. Autre partie de la deuxième
+  entrée, préparée dans le [chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
 
 ## Sommaire
 
 - [Objectif](#objectif)
 - [Point de départ](#point-de-départ)
 - [Décisions prises](#décisions-prises)
-- [Une base, deux schémas](#une-base-deux-schémas)
+- [Une base, trois schémas](#une-base-trois-schémas)
 - [Stocker les structures par version](#stocker-les-structures-par-version)
   - [Le problème](#le-problème)
   - [Solutions comparées](#solutions-comparées)
@@ -35,6 +37,10 @@ Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec 
   - [Provenance](#provenance)
   - [Contenu des fichiers](#contenu-des-fichiers)
   - [Retirer un fichier](#retirer-un-fichier)
+- [Fichiers infectés](#fichiers-infectés)
+  - [Tables du schéma `fichiers_infectes`](#tables-du-schéma-fichiers_infectes)
+  - [Contenu chiffré](#contenu-chiffré)
+  - [Fichier infecté et blanchi](#fichier-infecté-et-blanchi)
 - [Questions à trancher](#questions-à-trancher)
 - [Règles à respecter](#règles-à-respecter)
 - [Points d’attention](#points-dattention)
@@ -44,10 +50,11 @@ Ce chantier conçoit une seule base PostgreSQL, `referentiels_ghostrider`, avec 
 
 ## Objectif
 
-Concevoir une base qui réunit ce que GhostRider doit savoir reconnaître comme sain :
+Concevoir une base qui réunit ce que GhostRider doit savoir reconnaître :
 
 - les outils web : versions, tables, champs, index, règles de protection et configurations par défaut ;
-- les fichiers blanchis, déjà vérifiés par l’auteur.
+- les fichiers blanchis, déjà vérifiés par l’auteur ;
+- les fichiers infectés, déjà mis en quarantaine.
 
 Elle doit pouvoir répondre à ces questions :
 
@@ -55,9 +62,11 @@ Elle doit pouvoir répondre à ces questions :
 - qu’est-ce qui change entre deux versions ?
 - quelles versions ont exactement cette structure ?
 - ce fichier a-t-il été blanchi, quand, pourquoi, et de quel outil vient-il ?
+- ce fichier a-t-il déjà été trouvé infecté, et quelles alertes l’avaient signalé ?
 
-Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider n’en fait pas partie. Le contenu
-des fichiers infectés a son propre [chantier](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
+Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider n’en fait pas partie. L’envoi,
+la récupération et la sécurité des fichiers infectés restent décrits dans leur
+[chantier](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md).
 
 ## Point de départ
 
@@ -68,6 +77,7 @@ des fichiers infectés a son propre [chantier](CHANTIER_STOCKAGE_FICHIERS_INFECT
 | Structures des tables | Rien | À relever |
 | Configurations par défaut | Rien | À relever |
 | Répertoire de blanchiment du poste de l’auteur | Fichiers déjà blanchis, sans provenance ni motif | À reprendre |
+| Quarantaine confirmée du poste de l’auteur | Fichiers infectés, par site et par lot | À reprendre |
 
 Le catalogue compte 1 804 branches et 38 catégories d’outils. Certaines catégories se recoupent, comme « CMS », « CMS / blog »
 et « CMS headless ».
@@ -85,20 +95,21 @@ et « CMS headless ».
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
+- 27 décembre 2026 : enregistrer aussi en base les fichiers infectés, avec leur contenu, dans un troisième schéma.
 
-## Une base, deux schémas
+## Une base, trois schémas
 
 | Schéma | Contenu | Alimentation |
 | --- | --- | --- |
 | `outils_web` | Outils, versions, structures, règles, configurations | Relevés sur des installations officielles |
 | `fichiers_blanchis` | Fichiers vérifiés, empreintes, provenances | Décisions de l’auteur |
+| `fichiers_infectes` | Fichiers infectés, empreintes, contenus chiffrés, alertes | Quarantaines confirmées |
 
-- **Une seule base :** un fichier blanchi peut être relié directement à une version du catalogue, et PostgreSQL vérifie ce lien.
+- **Une seule base :** un fichier peut être relié directement à une version du catalogue, et PostgreSQL vérifie ce lien.
   Il ne sait pas le faire entre deux bases.
-- **Deux schémas :** les droits et les sauvegardes peuvent être différents, et chaque partie évolue sans gêner l’autre.
-- **Lien à sens unique :** `fichiers_blanchis` utilise `outils_web`, jamais l’inverse.
-- **Empreintes des fichiers infectés :** si elles sont un jour enregistrées en base, un troisième schéma pourra les accueillir. Rien
-  n’est prévu pour l’instant.
+- **Trois schémas :** les droits et les sauvegardes peuvent être différents, et chaque partie évolue sans gêner l’autre.
+- **Lien à sens unique :** les deux schémas de fichiers utilisent `outils_web`, jamais l’inverse.
+- **Blanchis et infectés séparés :** un compte peut lire les empreintes blanchies sans accéder au moindre fichier infecté.
 
 ## Stocker les structures par version
 
@@ -349,6 +360,48 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 - Un fichier retiré n’est plus considéré comme blanchi.
 - Seul l’auteur ajoute ou retire des fichiers. Un accès en lecture ne permet aucune modification.
 
+## Fichiers infectés
+
+Les règles d’envoi, de récupération et de sécurité sont dans le
+[chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md). Seules les tables sont décrites ici.
+
+### Tables du schéma `fichiers_infectes`
+
+Quatre tables, sur le même modèle que les fichiers blanchis.
+
+![Schéma des quatre tables de fichiers infectés et de leurs liens avec les outils](ressources/images/maquettes/referentiels-fichiers-infectes.svg)
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `fichiers` | Empreinte SHA-256, taille, sensible ou non, date d’ajout, date et motif du retrait | Empreinte |
+| `fichiers_contenus` | Contenu chiffré et référence de la clé utilisée, jamais la clé | Fichier |
+| `fichiers_alertes` | Catégorie et motif qui ont signalé le fichier | Fichier, catégorie et motif |
+| `fichiers_provenances` | Nom du fichier, outil et version du site touché, date du constat | Fichier, nom, outil et version |
+
+- **Empreinte :** calculée sur le fichier d’origine, avant chiffrement. C’est elle que les scans comparent.
+- **Alertes :** elles montrent quels motifs repèrent vraiment des fichiers infectés, et lesquels manquent.
+- **Provenance :** ni site, ni domaine, ni hébergeur, ni chemin. Le nom du fichier est gardé seul.
+- **Retrait :** un fichier ajouté par erreur, par exemple restauré depuis la quarantaine, est marqué comme retiré, sans être supprimé.
+
+### Contenu chiffré
+
+**Proposition, à valider.**
+
+- **Chiffré sur le poste, avant l’envoi :** la base et ses sauvegardes ne contiennent jamais de code malveillant lisible. Sinon,
+  l’antivirus du serveur pourrait bloquer ou supprimer des fichiers de PostgreSQL et abîmer toute la base.
+- **Compressé avant d’être chiffré :** un contenu chiffré ne se compresse presque plus.
+- **Table séparée :** consulter les empreintes et les alertes ne lit jamais les contenus.
+- **Sauvegardes :** elles grossissent avec les contenus. Prévoir de sauvegarder ce schéma à part.
+
+### Fichier infecté et blanchi
+
+La même empreinte peut se retrouver dans les deux schémas, après une erreur de tri.
+
+- **Règle proposée :** le fichier reste suspect tant que l’auteur n’a pas tranché. Une erreur de blanchiment serait bien plus grave,
+  car elle masquerait le fichier sur tous les sites.
+- **Vue `v_conflits` :** elle liste les empreintes actives dans les deux schémas. Elle doit rester vide.
+- **Résolution :** retirer le fichier de l’un des deux schémas, avec un motif.
+
 ## Questions à trancher
 
 | N° | Question | Proposition |
@@ -360,16 +413,22 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 | 5 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
 | 6 | Quelle taille maximale pour un contenu ? | À fixer après examen du répertoire de blanchiment ; au-delà, empreinte seule |
 | 7 | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 8 | Où héberger la base ? | À discuter quand le modèle sera validé |
+| 8 | Un fichier infecté sensible est-il enregistré sans son contenu, comme un fichier blanchi ? | Oui, empreinte et alertes seulement |
+| 9 | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 10 | Où héberger la base ? | À discuter quand le modèle sera validé, conditions sur les fichiers malveillants comprises |
+
+Le chiffrement, la taille maximale et le choix des fichiers infectés à envoyer sont des questions du
+[chantier des fichiers infectés](CHANTIER_STOCKAGE_FICHIERS_INFECTES.md#questions-à-trancher).
 
 ## Règles à respecter
 
-- Aucune donnée de la base d’un site réel, aucun compte, aucun mot de passe et aucun nom de site. Seuls les fichiers blanchis viennent
-  de sites réels, sans leur site d’origine.
+- Aucune donnée de la base d’un site réel, aucun compte, aucun mot de passe et aucun nom de site. Seuls les fichiers
+  blanchis et infectés viennent de sites réels, sans leur site d’origine.
 - Aucun accès à la base dans le dépôt, qui est public.
 - Noms des tables et des champs en français et en minuscules.
 - Une information déduite ou non relevée n’est jamais présentée comme vérifiée.
 - Chaque relevé garde son origine et sa date.
+- Aucun fichier infecté lisible dans la base ou ses sauvegardes, et aucune clé de chiffrement à côté des contenus.
 
 ## Points d’attention
 
@@ -401,6 +460,8 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 - [ ] Relever les configurations par défaut.
 - [ ] Examiner le répertoire de blanchiment : nombre, tailles et fichiers sensibles.
 - [ ] Reprendre les fichiers déjà blanchis, puis rechercher leur provenance dans les archives officielles de Joomla.
+- [ ] Examiner les quarantaines confirmées : nombre, tailles et fichiers sensibles.
+- [ ] Essayer le chiffrement, l’ajout et la récupération avec un fichier inoffensif.
 - [ ] Mettre à jour la documentation technique.
 
 ## Contrôles
@@ -415,6 +476,9 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
   est identique.
 - **Fichier sensible :** la base refuse d’enregistrer son contenu.
 - **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
+- **Fichiers infectés :** avec un fichier inoffensif, le contenu récupéré et déchiffré a la même empreinte que l’original, et la base
+  ne contient aucun passage lisible du fichier.
+- **Conflit :** une empreinte ajoutée dans les deux schémas apparaît dans `v_conflits`, puis en disparaît après un retrait.
 
 ## Critères de recette
 
