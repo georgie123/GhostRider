@@ -308,8 +308,8 @@ class ConnexionPostgresql:
             self.perdue = bool(self.connexion.closed)
             raise ErreurBase(_texte_erreur(erreur, '')) from None
 
-    def tables(self):
-        lignes = self.requete(SQL_POSTGRESQL)
+    def familles(self):
+        """Fonction donnant la famille d'un type depuis sa clé."""
         connus = {cle: (nom, categorie, contenu) for cle, nom, categorie, contenu in self.requete(SQL_TYPES_POSTGRESQL)}
 
         def famille(cle):
@@ -318,7 +318,10 @@ class ConnexionPostgresql:
                 cle = connus[cle][2]
             nom, categorie, _ = connus.get(cle, ('', '', 0))
             return 'Texte' if categorie == 'S' else _famille(nom, TYPES_POSTGRESQL)
+        return famille
 
+    def tables(self):
+        lignes, famille = self.requete(SQL_POSTGRESQL), self.familles()
         decrire = _decrire([(table, nom, famille(genre), nombre) for table, genre, nom, nombre in self.requete(SQL_CHAMPS_POSTGRESQL)],
                            self.requete(SQL_INDEX_POSTGRESQL))
         for cle, schema, nom, genre, estimation, taille, autorisee in lignes:
@@ -428,50 +431,55 @@ def dossier_resultats(identifiant, base_sqlite, acces):
         rang += 1
 
 
-def exporter(dossier, acces, lignes, date, version):
-    """Écrire le classeur en une fois : un export interrompu ne remplace jamais le précédent."""
-    classeur = Workbook()
-    feuille, types, origine = classeur.active, classeur.create_sheet('Types de champs'), classeur.create_sheet('Scan')
-    feuille.title = 'Tables'
+def remplir_feuille(cible, entetes, contenu, largeurs):
+    cible.append(entetes)
+    for cellule in cible[1]:
+        cellule.font, cellule.fill = Font(bold=True), PatternFill('solid', fgColor='D9D9D9')
+        cellule.alignment = Alignment(horizontal='center', vertical='center')
+    for rang, ligne in enumerate(contenu, 2):
+        for colonne, valeur in enumerate(ligne, 1):
+            cellule = cible.cell(rang, colonne)
+            if isinstance(valeur, str):
+                # Un texte commençant par « = » n'est pas une formule.
+                cellule.value, cellule.data_type = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '_', valeur), 's'
+            elif valeur is not None:
+                cellule.value = valeur
+                if isinstance(valeur, datetime):
+                    cellule.number_format = 'dd/mm/yyyy hh:mm'
+    for colonne, largeur in enumerate(largeurs, 1):
+        cible.column_dimensions[get_column_letter(colonne)].width = largeur
+    cible.freeze_panes = 'A2'
 
-    def remplir(cible, entetes, contenu, largeurs):
-        cible.append(entetes)
-        for cellule in cible[1]:
-            cellule.font, cellule.fill = Font(bold=True), PatternFill('solid', fgColor='D9D9D9')
-            cellule.alignment = Alignment(horizontal='center', vertical='center')
-        for rang, ligne in enumerate(contenu, 2):
-            for colonne, valeur in enumerate(ligne, 1):
-                cellule = cible.cell(rang, colonne)
-                if isinstance(valeur, str):
-                    # Un nom de table commençant par « = » reste un texte.
-                    cellule.value, cellule.data_type = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '_', valeur), 's'
-                elif valeur is not None:
-                    cellule.value = valeur
-                    if isinstance(valeur, datetime):
-                        cellule.number_format = 'dd/mm/yyyy hh:mm'
-        for colonne, largeur in enumerate(largeurs, 1):
-            cible.column_dimensions[get_column_letter(colonne)].width = largeur
-        cible.freeze_panes = 'A2'
 
-    remplir(feuille, COLONNES_CLASSEUR, [(l['schema'], l['table'], l['type'], l['enregistrements'], l['comptage'], l['champs'], *l['familles'], *l['index'],
-            None if l['taille'] is None else round(l['taille'] / 1024, 1), l['moteur'], l['creee'], l['modifiee']) for l in lignes],
-            (14, 42, 20, 18, 12, 10, *[12] * len(FAMILLES), *[19] * len(SORTES_INDEX), 14, 12, 18, 18))
-    remplir(types, COLONNES_TYPES, [(l['schema'], l['table'], *champ) for l in lignes for champ in l['types']], (14, 42, 30, 14, 12))
-    for cible in (feuille, types):
-        cible.auto_filter.ref = cible.dimensions
-    remplir(origine, ('Information', 'Valeur'), [*zip(('Type de base', 'Serveur', 'Port', 'Nom de la base'), _identite(acces)),
-            ('Date du scan', date), ('Tables', len(lignes)), ('Version du serveur', version)], (20, 42))
+def enregistrer_classeur(classeur, dossier, nom):
+    """Écrire en une fois : un export interrompu ne remplace jamais le précédent."""
     dossier.mkdir(parents=True, exist_ok=True)
     fd, temporaire = tempfile.mkstemp(prefix='.scan-bdd-', suffix='.xlsx', dir=dossier)
     os.close(fd)
     try:
         classeur.save(temporaire)
-        os.replace(temporaire, dossier / CLASSEUR_TABLES)
+        os.replace(temporaire, dossier / nom)
     except PermissionError:
         raise ValueError(t('Le fichier Excel de cette base est inaccessible. Fermez-le dans Excel, puis réessayez.')) from None
     finally:
         Path(temporaire).unlink(missing_ok=True)
-    return dossier / CLASSEUR_TABLES
+    return dossier / nom
+
+
+def exporter(dossier, acces, lignes, date, version):
+    classeur = Workbook()
+    feuille, types, origine = classeur.active, classeur.create_sheet('Types de champs'), classeur.create_sheet('Scan')
+    feuille.title = 'Tables'
+
+    remplir_feuille(feuille, COLONNES_CLASSEUR, [(l['schema'], l['table'], l['type'], l['enregistrements'], l['comptage'], l['champs'], *l['familles'], *l['index'],
+            None if l['taille'] is None else round(l['taille'] / 1024, 1), l['moteur'], l['creee'], l['modifiee']) for l in lignes],
+            (14, 42, 20, 18, 12, 10, *[12] * len(FAMILLES), *[19] * len(SORTES_INDEX), 14, 12, 18, 18))
+    remplir_feuille(types, COLONNES_TYPES, [(l['schema'], l['table'], *champ) for l in lignes for champ in l['types']], (14, 42, 30, 14, 12))
+    for cible in (feuille, types):
+        cible.auto_filter.ref = cible.dimensions
+    remplir_feuille(origine, ('Information', 'Valeur'), [*zip(('Type de base', 'Serveur', 'Port', 'Nom de la base'), _identite(acces)),
+            ('Date du scan', date), ('Tables', len(lignes)), ('Version du serveur', version)], (20, 42))
+    return enregistrer_classeur(classeur, dossier, CLASSEUR_TABLES)
 
 
 def scanner(identifiant, base_sqlite, acces, mot_de_passe, annoncer=lambda ligne: None):
@@ -499,6 +507,11 @@ def afficher_date(date):
     return t('{jour} {mois} {annee}', jour=date.day, mois=t(MOIS_FR[date.month - 1]), annee=date.year)
 
 
+def afficher_instant(date):
+    return t('{jour} {mois} {annee} à {heure}h{minute}', jour=date.day, mois=t(MOIS_FR[date.month - 1]), annee=date.year,
+             heure=date.hour, minute=f'{date.minute:02d}')
+
+
 def _lire_types(classeur):
     """Détail exact des champs de chaque table, dans l'ordre du classeur."""
     details = {}
@@ -512,7 +525,7 @@ def lire_resultats(identifiant, base_sqlite, acces):
     dossier = dossier_resultats(identifiant, base_sqlite, acces)
     fichier = dossier / CLASSEUR_TABLES
     if not fichier.is_file():
-        return dict(lignes=[], message=t('Aucun scan enregistré pour cette base.'), erreur=False, dossier=None)
+        return dict(lignes=[], message=t('Aucun scan enregistré pour cette base.'), erreur=False, dossier=None, tables={})
     classeur = load_workbook(fichier, read_only=True, data_only=True)
     try:
         date = next(v for n, v in classeur['Scan'].iter_rows(min_row=2, max_col=2, values_only=True) if n == 'Date du scan')
@@ -521,7 +534,7 @@ def lire_resultats(identifiant, base_sqlite, acces):
         anterieur = colonnes == COLONNES_ANTERIEURES
         if not anterieur and colonnes != COLONNES_CLASSEUR:
             raise ValueError(t('Le fichier Excel de cette base n’a pas les colonnes attendues.'))
-        lignes, details = [], {} if anterieur else _lire_types(classeur)
+        lignes, tables, details = [], {}, {} if anterieur else _lire_types(classeur)
 
         def entier(valeur, infobulle=None):
             return Cellule('' if valeur is None else afficher_nombre(valeur), valeur, infobulle)
@@ -529,7 +542,9 @@ def lire_resultats(identifiant, base_sqlite, acces):
         for valeurs in lues:
             ligne = dict(zip(colonnes, valeurs))
             schema, table, nombre, taille, modifiee = ligne['Schéma'] or '', str(ligne['Table']), ligne['Enregistrements'], ligne['Taille (Ko)'], ligne['Modifiée le']
-            lignes.append((nom_complet(dict(schema=schema, table=table)),
+            nom = nom_complet(dict(schema=schema, table=table))
+            tables[nom] = dict(schema=schema, table=table, enregistrements=nombre, estime=ligne['Comptage'] == 'estimé')
+            lignes.append((nom,
                            Cellule('' if nombre is None else ('≈ ' if ligne['Comptage'] == 'estimé' else '') + afficher_nombre(nombre), nombre),
                            entier(ligne['Champs'], details.get((schema, table))),
                            *(entier(ligne.get(colonne)) for colonne in (*FAMILLES, *SORTES_INDEX)),
@@ -537,9 +552,10 @@ def lire_resultats(identifiant, base_sqlite, acces):
                            Cellule('' if modifiee is None else afficher_date(modifiee), None if modifiee is None else modifiee.timestamp())))
     finally:
         classeur.close()
-    date = t('{jour} {mois} {annee} à {heure}h{minute}', jour=date.day, mois=t(MOIS_FR[date.month - 1]), annee=date.year,
-             heure=date.hour, minute=f'{date.minute:02d}')
-    message = t('{date} · {nombre} ligne(s) — lecture seule.', date=date, nombre=len(lignes)) if lignes else t('Aucune table visible dans cette base.')
+    date = afficher_instant(date)
+    message = '' if lignes else t('Aucune table visible dans cette base.')
+    phrase = t('{date} · {total} ligne(s) - {selection} sélectionnée(s) pour la recherche.').replace('{date}', date)
     if anterieur and lignes:
-        message += '\n' + t('Ce résultat vient d’une version antérieure. Relancez le scan pour obtenir les champs par type et les index.')
-    return dict(lignes=lignes, message=message, erreur=False, dossier=dossier)
+        conseil = '\n' + t('Ce résultat vient d’une version antérieure. Relancez le scan pour obtenir les champs par type et les index.')
+        phrase += conseil
+    return dict(lignes=lignes, message=message, erreur=False, dossier=dossier, tables=tables, phrase=phrase)

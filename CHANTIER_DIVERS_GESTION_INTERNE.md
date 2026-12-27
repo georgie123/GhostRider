@@ -95,7 +95,8 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 | `notes` | Suivi des incidents et anciens chantiers à garder | Permanent |
 | `temporaire` | Captures, journaux, recettes d’exécutables, essais | Vidé après chaque publication |
 
-- Donner au répertoire un nom neutre, qui ne dépend d’aucun outil particulier, et supprimer le niveau intermédiaire.
+- Nommer le répertoire `_outils_locaux`, un nom neutre qui ne dépend d’aucun outil particulier, et supprimer le niveau
+  intermédiaire : les cinq sous-répertoires sont placés directement dedans.
 - Ajouter un mode d’emploi court : rôle de chaque sous-répertoire, liste des outils, commande des tests.
 - Faire écrire les captures et les journaux des tests dans `temporaire`.
 - Ne plus y copier d’exécutable : l’historique Git et les publications suffisent.
@@ -109,6 +110,7 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
   légers.
 - [x] **Essais de logo et de bannière.** Décidé le 27 décembre 2026 : les déplacer hors de ce répertoire s’ils servent
   encore. Le demander à l’auteur au moment du rangement, avec leur nouvel emplacement.
+- [x] **Nom du répertoire.** Décidé le 27 décembre 2026 : `_outils_locaux`, à la racine de `GhostRider-Dev`.
 - [x] **Contrôles de la version 1.5.** Décidé le 27 décembre 2026 : garder seulement le bilan écrit, dans `notes`.
 
 ## Tâches
@@ -121,7 +123,9 @@ Garder une seule copie, dans `GhostRider-Dev`, là où se fait le développement
 - [ ] Ajouter aux outils un script qui crée l’archive datée, et l’appeler à la fin du cycle de publication.
 - [ ] Réunir les tests des deux copies dans `GhostRider-Dev`, en gardant la version la plus récente et en vérifiant
   chaque différence.
-- [ ] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins.
+- [ ] Refaire la liste des fichiers inutiles : la préparation de la 1.7 en a ajouté dans `GhostRider-Dev`.
+- [ ] Faire ignorer `_outils_locaux` par Git avant de le créer, pour ne jamais le publier.
+- [ ] Créer les sous-répertoires, déplacer les fichiers et adapter leurs chemins, y compris dans les tests et les outils.
 - [ ] Mettre à jour les consignes locales : emplacements, commande des tests, règle de nettoyage après publication.
 - [ ] Présenter à l’auteur la liste exacte des suppressions, puis supprimer après son accord.
 - [ ] Supprimer la copie de `GhostRider`, après réussite des contrôles.

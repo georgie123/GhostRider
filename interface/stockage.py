@@ -6,6 +6,7 @@ import re
 
 from modules.sp_params import chemin_base, charger_configuration
 from interface.base_connaissance import charger as charger_connaissances
+from interface.fragments_bdd import domaine_ascii, hote
 from interface.langues import t
 
 
@@ -24,7 +25,9 @@ CREATE TABLE sites (
     hebergeur TEXT,
     acces_ssh INTEGER CHECK (acces_ssh IN (0, 1)),
     configuration_id INTEGER REFERENCES configuration(id),
-    formule TEXT
+    formule TEXT,
+    domaine TEXT,
+    domaines_confiance TEXT
 );
 '''
 
@@ -34,6 +37,21 @@ def chemin_dossier(texte, base):
         raise ValueError(t('Renseignez le répertoire.'))
     chemin = Path(texte.strip()).expanduser()
     return (chemin if chemin.is_absolute() else base / chemin).resolve()
+
+
+def lire_domaine(texte):
+    """Domaine seul depuis un nom ou une adresse copiée du navigateur."""
+    saisie = texte.strip()
+    nom = hote(saisie if '//' in saisie else '//' + saisie)
+    if not re.fullmatch(r'(?=.{1,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9-]{1,63}|localhost', nom):
+        raise ValueError(t('Domaine non reconnu\u00a0: {domaine}', domaine=saisie))
+    # Garder à l'écran les accents saisis par l'utilisateur.
+    lisible = re.split(r'[/?#]', saisie.split('//')[-1])[0].rsplit('@')[-1].split(':')[0].strip().strip('.').lower().removeprefix('www.')
+    return lisible if domaine_ascii(lisible) == nom else nom
+
+
+def lire_domaines(texte):
+    return list(dict.fromkeys(map(lire_domaine, re.split(r'[\s,;]+', texte.strip())))) if texte.strip() else []
 
 
 class Stockage:
@@ -96,6 +114,9 @@ class Stockage:
             self._etendre_hebergeurs(c)
             if 'formule' not in colonnes:
                 c.execute('ALTER TABLE sites ADD COLUMN formule TEXT')
+            for colonne in ('domaine', 'domaines_confiance'):
+                if colonne not in colonnes:
+                    c.execute('ALTER TABLE sites ADD COLUMN ' + colonne + ' TEXT')
             c.execute('''CREATE TRIGGER IF NOT EXISTS sp_configuration_unique
                          BEFORE INSERT ON configuration
                          WHEN (SELECT COUNT(*) FROM configuration) >= 1
@@ -207,11 +228,19 @@ prefixe_tables TEXT)''')
         return site
 
     def enregistrer_site(self, identifiant, nom, repertoire, hebergeur=None, acces_ssh=None,
-                         type_outil=..., version=..., formule=...):
+                         type_outil=..., version=..., formule=..., domaine=..., domaines_confiance=...):
         if not nom.strip():
             raise ValueError(t('Renseignez le nom du site.'))
         if acces_ssh is not None and (type(acces_ssh) not in (int, bool) or acces_ssh not in (0, 1)):
             raise ValueError(t('Accès SSH non reconnu.'))
+        # Sans ces arguments, les domaines enregistrés sont conservés.
+        domaines = {}
+        if domaine is not ...:
+            if not (domaine or '').strip():
+                raise ValueError(t('Renseignez le domaine du site.'))
+            domaines['domaine'] = lire_domaine(domaine)
+        if domaines_confiance is not ...:
+            domaines['domaines_confiance'] = ', '.join(lire_domaines(domaines_confiance or '')) or None
         with self.connexion() as c:
             config = c.execute('SELECT * FROM configuration').fetchone()
             if not config:
@@ -256,11 +285,13 @@ prefixe_tables TEXT)''')
             valeurs = (nom.strip(), str(site.relative_to(travail)), config['id'], hebergeur, acces_ssh,
                        type_outil, version, formule)
             if identifiant is None:
-                return c.execute('INSERT INTO sites(site,repertoire_site_pirate,configuration_id,hebergeur,acces_ssh,type,version,formule) '
-                                 'VALUES (?,?,?,?,?,?,?,?)', valeurs).lastrowid
-            if c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=?,type=?,version=?,formule=? WHERE id=?',
-                         (*valeurs, identifiant)).rowcount != 1:
+                identifiant = c.execute('INSERT INTO sites(site,repertoire_site_pirate,configuration_id,hebergeur,acces_ssh,type,version,formule) '
+                                        'VALUES (?,?,?,?,?,?,?,?)', valeurs).lastrowid
+            elif c.execute('UPDATE sites SET site=?,repertoire_site_pirate=?,configuration_id=?,hebergeur=?,acces_ssh=?,type=?,version=?,formule=? WHERE id=?',
+                           (*valeurs, identifiant)).rowcount != 1:
                 raise ValueError(t('Le site à modifier n’existe plus.'))
+            for colonne, valeur in domaines.items():
+                c.execute('UPDATE sites SET ' + colonne + '=? WHERE id=?', (valeur, identifiant))
             return identifiant
 
     def bases(self, site_id):
