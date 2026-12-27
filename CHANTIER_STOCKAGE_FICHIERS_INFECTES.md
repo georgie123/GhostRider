@@ -40,6 +40,8 @@ peut en effacer un autre, restent lisibles dans la
 - 27 décembre 2026 : réserver ce stockage à l’auteur pour commencer. L’ouvrir à d’autres demanderait un serveur intermédiaire,
   des comptes et une validation des ajouts.
 - 27 décembre 2026 : enregistrer les empreintes en base, et traiter ce sujet séparément.
+- 27 décembre 2026 : stocker aussi le contenu des fichiers infectés dans PostgreSQL, dans un champ `bytea`, avec une taille
+  maximale par fichier. La suite de la réflexion rejoint la discussion sur la base PostgreSQL.
 
 ## Point de départ
 
@@ -53,13 +55,13 @@ peut en effacer un autre, restent lisibles dans la
 
 | N° | Question | Proposition |
 | --- | --- | --- |
-| 1 | Où stocker les fichiers ? | Dans un [stockage objet privé](#où-stocker-les-fichiers) compatible S3 |
-| 2 | Quel hébergeur, dans quel pays et à quel coût ? | À comparer, conditions sur les fichiers malveillants comprises |
+| 1 | Quelle taille maximale par fichier ? | À fixer d’après les quarantaines existantes |
+| 2 | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 | 3 | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
 | 4 | Chiffrer les fichiers avant l’envoi ? | Oui, avec une [clé de secours](#sécurité) |
 | 5 | Garder le nom d’origine en ligne ? | Oui, le nom seul ; ni site ni chemin |
 | 6 | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 7 | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, directement chez l’hébergeur |
+| 7 | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, directement dans la base |
 
 ## Où stocker les fichiers
 
@@ -70,15 +72,18 @@ peut en effacer un autre, restent lisibles dans la
 | C. Dépôt GitHub privé | Déjà utilisé pour le projet | Pas prévu pour cet usage, risque de signalement, historique difficile à effacer |
 | D. Hébergement web classique | Souvent déjà payé | Antivirus de l’hébergeur, risque de suspension, fichiers exécutables en cas d’erreur |
 
-**Proposition : la solution A.** Lire les conditions de l’hébergeur avant de choisir : le chiffrement ne dispense pas de
-respecter ses règles.
+**Solution retenue : B, PostgreSQL.** L’auteur est seul à l’utiliser, et les fichiers infectés sont le plus souvent de petits
+scripts : volume à vérifier dans les quarantaines existantes. S’il devenait trop grand, les contenus pourraient passer dans un
+stockage objet, en gardant les empreintes en base.
+
+Lire les conditions de l’hébergeur avant de choisir : le chiffrement ne dispense pas de respecter ses règles.
 
 ## Forme des fichiers en ligne
 
 - **Chiffrés sur le poste, avant l’envoi :** l’hébergeur ne voit jamais de code malveillant en clair.
-- **Nommés par leur empreinte, sans extension :** un même fichier trouvé sur plusieurs sites n’est stocké qu’une fois.
-- **Nom d’origine :** enregistré avec l’empreinte en base, pas dans le nom du fichier en ligne.
-- **Taille maximale :** à fixer d’après les quarantaines existantes.
+- **Identifiés par leur empreinte :** un même fichier trouvé sur plusieurs sites n’est stocké qu’une fois.
+- **Contenu dans une table à part :** consulter les empreintes et les noms ne lit pas les contenus.
+- **Taille maximale :** un fichier plus gros est refusé, et le bilan l’indique. Son empreinte reste enregistrée.
 
 ## Envoi et récupération
 
@@ -92,7 +97,7 @@ respecter ses règles.
 
 - **Aucun secret dans l’exécutable ni dans le dépôt.** L’auteur saisit ses accès dans l’interface. Ils sont chiffrés par
   Windows, comme les mots de passe de Scan BDD.
-- **Accès public interdit**, et clé d’accès limitée à ce seul espace de stockage.
+- **Connexion chiffrée**, avec vérification du certificat du serveur, et compte limité aux tables nécessaires.
 - **Clé de chiffrement à sauvegarder :** Windows lie ses secrets à une session et à un poste. Sans copie de la clé, les fichiers
   en ligne sont perdus en cas de panne. Prévoir une clé de secours, conservée hors du poste.
 - **Méthode éprouvée :** utiliser une bibliothèque de chiffrement reconnue, jamais un procédé écrit pour GhostRider.
