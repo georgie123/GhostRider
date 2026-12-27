@@ -84,6 +84,7 @@ et « CMS headless ».
 - 27 décembre 2026 : commencer par Joomla uniquement, pour tester le modèle. Les autres outils restent au catalogue.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
+- 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
 
 ## Une base, deux schémas
 
@@ -313,7 +314,7 @@ Trois tables.
 
 | Table | Contenu | Unicité |
 | --- | --- | --- |
-| `fichiers` | Empreinte SHA-256, taille, date et motif du blanchiment, date et motif du retrait | Empreinte |
+| `fichiers` | Empreinte SHA-256, taille, sensible ou non, date et motif du blanchiment, date et motif du retrait | Empreinte |
 | `fichiers_contenus` | Contenu du fichier, à part pour garder des listes légères | Fichier |
 | `fichiers_provenances` | Nom, chemin dans l’outil, outil, version, source et date du relevé | Fichier, outil, version et chemin |
 
@@ -336,7 +337,8 @@ L’empreinte suffit aux scans. Garder aussi le contenu permet de relire une dé
 nouvelle liste de motifs et de rechercher leur provenance plus tard.
 
 - **Fichiers sensibles :** ne jamais enregistrer le contenu d’un fichier de configuration ou d’un fichier contenant des accès, comme
-  `configuration.php` ou `.env`. Garder seulement son empreinte.
+  `configuration.php` ou `.env`. Garder seulement son empreinte. Le champ `sensible` le signale, pour que le contenu ne soit pas ajouté
+  plus tard par erreur. En cas de doute, traiter le fichier comme sensible.
 - **Taille :** fixer une limite d’après le répertoire de blanchiment existant. Au-delà, garder seulement l’empreinte.
 
 ### Retirer un fichier
@@ -356,10 +358,9 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 | 3 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
 | 4 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
 | 5 | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 6 | Quels fichiers blanchis garder sans leur contenu ? | Fichiers sensibles ou trop gros : empreinte seule |
-| 7 | Quelle taille maximale pour un contenu ? | À fixer après examen du répertoire de blanchiment |
-| 8 | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 9 | Où héberger la base ? | À discuter quand le modèle sera validé |
+| 6 | Quelle taille maximale pour un contenu ? | À fixer après examen du répertoire de blanchiment ; au-delà, empreinte seule |
+| 7 | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 8 | Où héberger la base ? | À discuter quand le modèle sera validé |
 
 ## Règles à respecter
 
@@ -412,6 +413,7 @@ Un fichier blanchi par erreur est écarté sur **tous** les sites. C’est le ri
 - **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre SGBD.
 - **Fichiers blanchis :** un même contenu ajouté deux fois donne une seule ligne, et l’empreinte recalculée depuis le contenu enregistré
   est identique.
+- **Fichier sensible :** la base refuse d’enregistrer son contenu.
 - **Provenance :** la base refuse un outil ou une version absents du catalogue, et une version qui appartient à un autre outil.
 
 ## Critères de recette
