@@ -102,6 +102,8 @@ et « CMS headless ».
   font pas partie.
 - 27 décembre 2026 : commencer par Joomla uniquement, pour tester le modèle. Les autres outils restent au catalogue.
 - 27 décembre 2026 : relever [les 181 versions de Joomla](#relever-les-structures) du catalogue, branches 2 à 6.
+- 27 décembre 2026 : relever Joomla sur MySQL, MariaDB et PostgreSQL. Une version qui n’accepte pas un de ces SGBD est notée comme
+  telle, sans relevé.
 - 27 décembre 2026 : créer une seule base, `referentiels_ghostrider`, avec un schéma `outils_web` et un schéma `fichiers_blanchis`.
 - 27 décembre 2026 : enregistrer en base les fichiers blanchis, avec leur empreinte, et leur provenance quand elle est connue.
 - 27 décembre 2026 : pour un [fichier blanchi sensible](#contenu-des-fichiers), enregistrer seulement l’empreinte, jamais le contenu.
@@ -489,16 +491,15 @@ La même empreinte peut se retrouver dans les deux schémas, après une erreur d
 | 1 | Outils web | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
 | 2 | Outils web | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
 | 3 | Outils web | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
-| 4 | Outils web | Par quels SGBD commencer ? | MySQL, MariaDB et PostgreSQL, que GhostRider-Dev sait scanner |
-| 5 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
-| 6 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
-| 7 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
-| 8 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
-| 9 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
-| 10 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
-| 11 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
-| 12 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
-| 13 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
+| 4 | Blanchis | Reprendre les fichiers déjà blanchis ? | Oui, après relecture, avec la mention « provenance inconnue » |
+| 5 | Infectés | Quels fichiers envoyer ? | Seulement ceux en quarantaine confirmée |
+| 6 | Infectés | Que faire des fichiers déjà en quarantaine ? | Les proposer à l’envoi, sans rien envoyer automatiquement |
+| 7 | Infectés | Garder le nom d’origine ? | Oui, le nom seul ; ni site ni chemin |
+| 8 | Infectés | Enregistrer le contenu d’un [fichier contenant des accès](#fichiers-contenant-des-accès) ? | Non, empreinte et alertes seulement |
+| 9 | Infectés | Comment retirer un fichier envoyé par erreur ? | Hors de GhostRider, en le marquant comme retiré dans la base |
+| 10 | Les deux | Quelle [taille maximale](#taille-maximale) pour un contenu ? | À fixer après examen des fichiers existants |
+| 11 | Les deux | Que faire si un fichier est à la fois infecté et blanchi ? | Le garder suspect jusqu’à la décision de l’auteur |
+| 12 | Base | Quel hébergeur PostgreSQL, dans quel pays et à quel coût ? | À comparer : espace inclus, sauvegardes et conditions sur les fichiers malveillants |
 
 ## Règles à respecter
 
