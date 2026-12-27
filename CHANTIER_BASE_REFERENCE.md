@@ -1,0 +1,268 @@
+# Chantier base de référence des outils web
+
+**État au 27 décembre 2026 : conception à discuter, rien n’est créé. Les choix marqués « Proposition » ne sont pas validés.**
+
+Ce chantier répond à la première entrée prioritaire de la [road map](README.md#road-map) : une base PostgreSQL de référence,
+nommée `outils_web`.
+
+## Sommaire
+
+- [Objectif](#objectif)
+- [Point de départ](#point-de-départ)
+- [Stocker les structures par version](#stocker-les-structures-par-version)
+  - [Le problème](#le-problème)
+  - [Solutions comparées](#solutions-comparées)
+  - [Principe proposé](#principe-proposé)
+  - [Exemple](#exemple)
+  - [Empreintes](#empreintes)
+  - [Volume mesuré](#volume-mesuré)
+- [Tables prévues](#tables-prévues)
+  - [Catalogue](#catalogue)
+  - [Structures](#structures)
+  - [Règles de protection](#règles-de-protection)
+  - [Configurations par défaut](#configurations-par-défaut)
+- [Relever les structures](#relever-les-structures)
+- [Questions à trancher](#questions-à-trancher)
+- [Règles à respecter](#règles-à-respecter)
+- [Points d’attention](#points-dattention)
+- [Étapes proposées](#étapes-proposées)
+- [Contrôles](#contrôles)
+- [Critères de recette](#critères-de-recette)
+
+## Objectif
+
+Concevoir une base qui décrit les outils web dans leur état sain : versions, tables, champs, index, règles de protection et
+configurations par défaut.
+
+Elle doit pouvoir répondre à trois questions :
+
+- quelles tables et quels champs contient telle version de tel outil ?
+- qu’est-ce qui change entre deux versions ?
+- quelles versions ont exactement cette structure ?
+
+Le chantier porte uniquement sur la conception de la base. Son utilisation par GhostRider et le stockage en ligne des fichiers
+infectés, deuxième entrée de la road map, n’en font pas partie.
+
+## Point de départ
+
+| Source existante | Contenu | Reprise |
+| --- | --- | --- |
+| `interface/ressources/base_connaissance.json` | 125 outils, 34 116 versions, 20 hébergeurs, 101 formules | Directe |
+| Modèles Joomla, LimeSurvey et OwnCloud de `configs/` | 66 tables figées ou exclues, 23 champs sensibles | Directe |
+| Structures des tables | Rien | À relever |
+| Configurations par défaut | Rien | À relever |
+
+Le catalogue compte 1 804 branches et 38 catégories d’outils. Certaines catégories se recoupent, comme « CMS », « CMS / blog »
+et « CMS headless ».
+
+## Stocker les structures par version
+
+### Le problème
+
+Recopier toutes les tables pour chaque version serait très lourd, alors que deux versions voisines ont presque toujours les
+mêmes tables. Avec 60 tables de 10 champs, les 34 116 versions donneraient plus de 20 millions de lignes, presque toutes
+identiques.
+
+### Solutions comparées
+
+| Solution | Avantage | Inconvénient |
+| --- | --- | --- |
+| A. Tout recopier pour chaque version | Très simple | Des millions de lignes répétées |
+| B. Dire « de telle version à telle version » pour chaque champ | Peu de lignes | Faux quand plusieurs branches avancent en parallèle |
+| C. Enregistrer seulement les changements d’une version à l’autre | Peu de lignes | Il faut rejouer tout l’historique pour lire une version |
+| D. Partager les définitions identiques, comme le fait Git | Peu de lignes, lecture directe, toujours exact | Une empreinte à calculer pour chaque relevé |
+
+**Pourquoi pas B :** pour 105 outils sur 125, l’ordre des numéros de version ne suit pas toujours l’ordre des dates. Un champ
+ajouté le même jour en 4.4.7 et en 5.0.2 serait attribué à tort à la 5.0.0, sortie avant.
+
+**Proposition : la solution D.**
+
+### Principe proposé
+
+```text
+Version  →  Structure  →  Tables  →  Définition (champs et index)
+```
+
+- **Une définition** décrit les champs et les index d’une table. Elle n’est stockée qu’une fois, même si cent versions
+  l’utilisent.
+- **Une structure** est une liste de tables, chacune avec sa définition. Elle est partagée par toutes les versions identiques.
+- **Une version** pointe vers sa structure. Si rien n’a changé, une seule ligne suffit pour l’ajouter.
+
+Comparer deux versions revient à comparer les numéros de leurs définitions, sans lire les champs.
+
+### Exemple
+
+Exemple fictif : la 5.0.1 ne change rien, la 5.1.0 ajoute un champ à `users`.
+
+| Version | Structure |
+| --- | --- |
+| 5.0.0 | S1 |
+| 5.0.1 | S1 |
+| 5.1.0 | S2 |
+
+| Structure | Table | Définition |
+| --- | --- | --- |
+| S1 | `content` | D1 |
+| S1 | `users` | D2 |
+| S2 | `content` | D1 |
+| S2 | `users` | **D3** |
+
+Seule D3 est nouvelle. Les champs de `content` ne sont enregistrés qu’une fois pour les trois versions.
+
+### Empreintes
+
+Une empreinte SHA-256 permet de savoir si une définition ou une structure existe déjà.
+
+- **Définition :** calculée sur les champs, dans l’ordre, et sur les index triés par nom. Le nom de la table n’en fait pas partie.
+- **Structure :** calculée sur la liste triée des noms de tables et des empreintes de leurs définitions.
+
+Avant le calcul, écrire les informations toujours de la même façon : nom sans le préfixe du site, types en minuscules et valeurs
+par défaut sous une forme unique. Sinon, deux tables identiques auraient deux empreintes.
+
+Une définition n’est jamais modifiée. Un changement crée une nouvelle définition.
+
+### Volume mesuré
+
+Essai du 27 décembre 2026 sur PostgreSQL 16, avec le vrai catalogue et des **structures fictives** : 60 tables, 10 champs et
+3 index par table, pour chacune des 34 116 versions. Hypothèses : 3 tables changent à chaque branche, et 1 table toutes les
+5 versions.
+
+| Mesure | Solution A, calculée | Solution D, mesurée |
+| --- | --- | --- |
+| Lignes de champs | 20 469 600 | 184 260 |
+| Taille | plus de 2 Go pour les seuls champs (estimation) | 87 Mo pour toute la base |
+
+Lire les 600 champs d’une version, ou trouver les tables différentes entre deux versions, prend moins d’une milliseconde.
+
+Les vrais volumes dépendront des outils. Beaucoup n’ont pas de base de données, comme Bootstrap ou React. À remesurer après les
+premiers relevés.
+
+## Tables prévues
+
+Seize tables, dans un schéma `outils_web`.
+
+### Catalogue
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `types_sites` | CMS, forum, e-commerce, etc. | Nom |
+| `outils` | Outil, type de site, langage, site officiel, présence d’une base de données, outil parent | Nom |
+| `outils_branches` | Branches de chaque outil | Outil et branche |
+| `outils_versions` | Version, branche, date de publication | Outil et version |
+| `hebergeurs` | Hébergeur, pays du siège, site officiel | Nom |
+| `hebergeurs_formules` | Formules de chaque hébergeur | Hébergeur et formule |
+
+**Outil parent :** une extension est un outil rattaché à un autre, avec ses propres versions et structures. Le cas existe déjà :
+WooCommerce est une extension de WordPress. Les règles Joomla citent aussi des tables d’extensions, comme `fabrik_lists` et
+`kunena_categories`.
+
+### Structures
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `definitions` | Type de base et empreinte | Type de base et empreinte |
+| `definitions_champs` | Position, nom, type, famille, valeur vide autorisée, valeur par défaut | Définition et nom du champ |
+| `definitions_index` | Nom, type et champs de l’index, dans l’ordre | Définition et nom de l’index |
+| `structures` | Outil, type de base et empreinte | Outil, type de base et empreinte |
+| `structures_tables` | Tables d’une structure et leur définition | Structure et nom de la table |
+| `structures_versions` | Structure de chaque version, origine et date du relevé, vérifiée ou déduite | Version et type de base |
+
+- **Familles de champs :** les sept du [scan BDD](CHANTIER_SCAN_BDD.md#compter-les-champs-par-type-et-les-index).
+- **Types d’index :** primaire, unique, non unique ou spatial.
+- **Type de base :** MySQL et MariaDB ensemble, ou PostgreSQL, comme dans le scan BDD. Un outil qui accepte les deux a une
+  structure pour chacun.
+- **Vérifiée ou déduite :** une structure relevée sur la version elle-même est vérifiée. Si elle est reprise d’une version voisine,
+  elle est déduite, et cela doit se voir.
+- **Version sans structure :** elle n’a pas été relevée. Ne jamais l’interpréter comme « aucune table ».
+
+### Règles de protection
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `regles_tables` | Ajout, modification et suppression figés, table exclue, motif | Outil et table |
+| `regles_champs` | Champs sensibles, motif | Outil, table et champ |
+
+Une table « figée totalement » dans les modèles actuels a les trois blocages. Les règles valent pour toutes les versions d’un outil.
+
+### Configurations par défaut
+
+| Table | Contenu | Unicité |
+| --- | --- | --- |
+| `parametres` | Nom, emplacement (fichier ou table), secret ou non, description | Outil, emplacement et nom |
+| `parametres_valeurs` | Valeur par défaut, valeur conseillée, motif | Paramètre et branche |
+
+Les valeurs sont données par branche, car elles changent rarement d’une version corrective à l’autre. À confirmer avec les
+premiers relevés.
+
+## Relever les structures
+
+Pour chaque version, en local et sans aucun site réel :
+
+1. Installer la version officielle sur une base vide.
+2. Lire la description des tables, des champs et des index, sans lire leur contenu.
+3. Retirer le préfixe et calculer les empreintes.
+4. Si la structure est connue, y rattacher la version. Sinon, l’ajouter avec ses seules nouvelles définitions.
+
+Commencer par la dernière version de chaque branche de Joomla, LimeSurvey et OwnCloud, puis relever les autres. Si la première et
+la dernière version d’une branche ont la même structure, celles du milieu peuvent être déduites en attendant leur relevé.
+
+## Questions à trancher
+
+| N° | Question | Proposition |
+| --- | --- | --- |
+| 1 | Comment stocker les structures par version ? | [Solution D](#principe-proposé), définitions partagées |
+| 2 | « Structures » désigne-t-il aussi les répertoires et les fichiers des outils ? | Non au départ : base de données seulement |
+| 3 | Par quels outils commencer ? | Joomla, LimeSurvey et OwnCloud, déjà analysés par GhostRider |
+| 4 | Faut-il relever toutes les versions ? | Oui à terme, en commençant par la dernière de chaque branche |
+| 5 | Comment traiter les extensions ? | Comme des outils rattachés à un outil parent |
+| 6 | Faut-il regrouper les 38 catégories d’outils ? | Oui, en une liste courte de types de sites, à valider |
+| 7 | Quelle base fait foi après la reprise du catalogue ? | PostgreSQL, à la place de la base Access |
+| 8 | Où héberger la base ? | À discuter quand le modèle sera validé |
+
+## Règles à respecter
+
+- Aucune donnée d’un site réel : ni contenu, ni compte, ni mot de passe, ni nom de site.
+- Aucun accès à la base dans le dépôt, qui est public.
+- Noms des tables et des champs en français et en minuscules.
+- Une information déduite ou non relevée n’est jamais présentée comme vérifiée.
+- Chaque relevé garde son origine et sa date.
+
+## Points d’attention
+
+- **Numéros de version :** ils ont 66 formes différentes, par exemple `7.10.0+261109` pour LimeSurvey. Les garder en texte et ne pas
+  les trier comme du texte : `5.10` passerait avant `5.9`.
+- **Dates absentes :** 87 versions n’ont pas de date de publication.
+- **Identifiants repris du catalogue :** après l’import, faire repartir la numérotation automatique après le plus grand
+  identifiant. Sinon, le premier ajout est refusé.
+- **Tables créées à l’usage :** LimeSurvey crée des tables pour chaque questionnaire. Elles ne figurent pas dans une installation
+  neuve et ne sont pas suspectes pour autant. Prévoir de décrire ces noms variables.
+- **Site mis à jour :** ses tables peuvent différer de celles d’une installation neuve de la même version. À essayer avant de
+  conclure qu’une différence est anormale.
+- **MariaDB :** un champ `JSON` y est enregistré en `longtext`. La même version peut donc donner deux descriptions selon le serveur.
+
+## Étapes proposées
+
+- [ ] Répondre aux [questions](#questions-à-trancher).
+- [ ] Relever à la main deux versions de Joomla pour vérifier le modèle.
+- [ ] Fixer la façon d’écrire les informations avant le calcul des empreintes.
+- [ ] Écrire le script SQL de création.
+- [ ] Reprendre le catalogue et les règles existantes.
+- [ ] Écrire l’outil de relevé, puis relever les premières versions.
+- [ ] Remesurer le volume avec de vraies structures.
+- [ ] Relever les configurations par défaut.
+- [ ] Mettre à jour la documentation technique.
+
+## Contrôles
+
+- **Catalogue :** mêmes nombres que dans le fichier JSON.
+- **Empreintes :** deux relevés de la même version donnent la même empreinte ; un seul champ modifié en donne une autre.
+- **Partage :** ajouter une version sans changement ne crée ni structure ni définition.
+- **Relecture :** la structure relue dans la base est identique à celle de l’installation.
+- **Cohérence :** la base refuse une structure rattachée à la version d’un autre outil ou à un autre type de base.
+
+## Critères de recette
+
+- Les trois questions de l’[objectif](#objectif) ont une réponse exacte pour les versions relevées.
+- Les versions vérifiées, déduites et non relevées sont clairement distinguées.
+- Aucune définition n’est enregistrée deux fois.
+- La base ne contient aucune donnée d’un site réel.
