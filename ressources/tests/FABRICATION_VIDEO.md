@@ -163,7 +163,7 @@ Textes à utiliser, dans l’ordre de la vidéo :
 | GhostRider, Zone fantôme | Vérification de l’emplacement de la zone fantôme |
 | GhostRider, Sites | Vérification de la configuration du site |
 | GhostRider, Scan | Analyse de la copie locale du site |
-| Explorateur, Diagnostics et ScanPur | Résultats produits par l’analyse |
+| Explorateur, Diagnostics et Scan fichiers | Résultats produits par l’analyse |
 | GhostRider, Diagnostics | 5 fichiers suspects trouvés |
 | Tableau Rapport, lignes surlignées | Pourquoi ces fichiers sont suspects |
 | Classeur Excel, anomalies surlignées | Un fichier Excel détaille chaque anomalie |
@@ -315,7 +315,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 1. Créer les cartons. Reprendre la version affichée en bas à gauche de GhostRider dans les captures :
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.6.1" -Langue $l
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.7" -Langue $l
    ```
 
    Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.

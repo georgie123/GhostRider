@@ -27,7 +27,7 @@ En vidéo : [le nettoyage complet d'un site Joomla piraté](https://www.youtube.
 - [Démarrer](#démarrer)
 - [Zone fantôme](#zone-fantôme)
 - [Sites](#sites)
-- [Scan](#scan)
+- [Scan fichiers](#scan-fichiers)
 - [Diagnostics](#diagnostics)
   - [Consulter les résultats](#consulter-les-résultats)
   - [Envoyer des fichiers au blanchiment](#envoyer-des-fichiers-au-blanchiment)
@@ -69,14 +69,14 @@ Chaque site utilise les dossiers communs de la *zone fantôme*.
   <a href="ressources/images/sites.png"><img src="ressources/images/sites.png" alt="Page Sites avec le dossier et les détails du site de test" width="800"></a>
 </p>
 
-## Scan
+## Scan fichiers
 
 Sélectionner un site enregistré puis lancer le scan. Un seul scan est exécuté à la fois, attendre sa fin avant d'en lancer un autre ou de fermer la fenêtre.
 
 Le début du scan vide la sélection **Blanchir** ; les résultats sont rechargés à sa fin. Scan et copie au blanchiment sont mutuellement exclusifs : attendre la fin de l'un avant de lancer l'autre.
 
 <p align="center">
-  <a href="ressources/images/scan.png"><img src="ressources/images/scan.png" alt="Page Scan après l’analyse du site de test, avec le journal d’exécution" width="800"></a>
+  <a href="ressources/images/scan.png"><img src="ressources/images/scan.png" alt="Page Scan fichiers après l’analyse du site de test, avec le journal d’exécution" width="800"></a>
 </p>
 
 ## Diagnostics
@@ -95,7 +95,7 @@ Cliquer sur **Actualiser** pour relire les résultats, notamment après un scan 
 Cocher **Blanchir**, puis **Envoyer au blanchiment**, sous Gestion à gauche. Les cases restent associées aux fichiers entre pages et tris ; l'envoi traite toute la sélection, y compris les pages non affichées. Actualiser ou changer de site efface la sélection. Sans sélection exploitable, l'envoi est désactivé. Les contrôles de pagination sont regroupés à droite sous chaque tableau.
 
 <p align="center">
-  <a href="ressources/images/diagnostics.png"><img src="ressources/images/diagnostics.png" alt="Page Diagnostics avec un fichier coché pour le blanchiment et le rapport ScanPur" width="800"></a>
+  <a href="ressources/images/diagnostics.png"><img src="ressources/images/diagnostics.png" alt="Page Diagnostics avec un fichier coché pour le blanchiment et le rapport de Scan fichiers" width="800"></a>
 </p>
 
 ## Nettoyages
@@ -106,14 +106,14 @@ Choisir un site, cocher les fichiers voulus et cliquer sur **Produire le script 
   <a href="ressources/images/nettoyages.png"><img src="ressources/images/nettoyages.png" alt="Page Nettoyages avec un fichier coché pour la production du script de nettoyage" width="800"></a>
 </p>
 
-Le bouton produit `ScanPur - Nettoyage.ztxt` dans le dossier des résultats. Les chemins non valides et les fichiers protégés, dont les `.htaccess`, sont exclus.
+Le bouton produit `Scan fichiers - Nettoyage.ztxt` dans le dossier des résultats. Les chemins non valides et les fichiers protégés, dont les `.htaccess`, sont exclus.
 
 Ouvrir le fichier et exécuter son bloc dans un terminal SSH Bash à la racine du site distant. Le bloc présente une simulation et demande de saisir **CONFIRMER** avant de déplacer les fichiers dans la quarantaine distante. GhostRider conserve le lot associé au site.
 
 Extrait du script produit pour deux fichiers. Les lignes `# […]` remplacent les parties non reproduites :
 
 ```bash
-# SÉLECTION NETTOYAGES SCANPUR
+# SÉLECTION NETTOYAGES SCAN FICHIERS
 # MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE
 
 CHEMIN_SITE="$PWD"
@@ -143,7 +143,7 @@ De retour dans **Nettoyages**, choisir **Confirmer le nettoyage SSH** après avo
 
 Pour exécuter le bloc plus tard, laisser le lot en attente. Il reste accessible après fermeture de GhostRider. Pour renoncer sans avoir exécuté le bloc, choisir **Annuler le lot**. Le nouveau script et le scan du même site redeviennent disponibles une fois le lot clos.
 
-La liste **Quarantaine locale** donne accès aux fichiers déplacés. Sélectionner une ligne et choisir **Restaurer le fichier** pour le remettre à son emplacement d’origine. Si un fichier est déjà présent, GhostRider conserve les deux. Lancer ScanPur à la demande pour obtenir un nouveau diagnostic.
+La liste **Quarantaine locale** donne accès aux fichiers déplacés. Sélectionner une ligne et choisir **Restaurer le fichier** pour le remettre à son emplacement d’origine. Si un fichier est déjà présent, GhostRider conserve les deux. Lancer **Scan fichiers** à la demande pour obtenir un nouveau diagnostic.
 
 ## Retrouver les rapports et les paramètres
 

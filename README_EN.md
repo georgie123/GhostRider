@@ -28,7 +28,7 @@ Watch the videos (in French): [the full cleanup of a hacked Joomla site](https:/
 - [Language](#language)
 - [Phantom zone](#phantom-zone)
 - [Sites](#sites)
-- [Scan](#scan)
+- [File scan](#file-scan)
 - [Diagnostics](#diagnostics)
   - [Viewing the results](#viewing-the-results)
   - [Sending files to the whitelist](#sending-files-to-the-whitelist)
@@ -76,14 +76,14 @@ All sites use the shared folders of the *phantom zone*.
   <a href="ressources/images/en/sites.png"><img src="ressources/images/en/sites.png" alt="Sites page with the folder and details of the test site" width="800"></a>
 </p>
 
-## Scan
+## File scan
 
 Select a saved site, then click **Run scan**. Only one scan runs at a time: wait for it to finish before starting another or closing the window.
 
 Starting a scan clears the **Whitelist** selection, and the results are reloaded when it finishes. A scan and a copy to the whitelist folder cannot run at the same time: wait for one to finish before starting the other.
 
 <p align="center">
-  <a href="ressources/images/en/scan.png"><img src="ressources/images/en/scan.png" alt="Scan page after scanning the test site, with the scan log in French" width="800"></a>
+  <a href="ressources/images/en/scan.png"><img src="ressources/images/en/scan.png" alt="File scan page after scanning the test site, with the scan log in French" width="800"></a>
 </p>
 
 ## Diagnostics
@@ -104,7 +104,7 @@ Select files in the **Whitelist** column, then click **Send to whitelist** at th
 Before you confirm, make sure the files are harmless: that check is up to you.
 
 <p align="center">
-  <a href="ressources/images/en/diagnostics.png"><img src="ressources/images/en/diagnostics.png" alt="Diagnostics page with one file selected for whitelisting and the ScanPur report" width="800"></a>
+  <a href="ressources/images/en/diagnostics.png"><img src="ressources/images/en/diagnostics.png" alt="Diagnostics page with one file selected for whitelisting and the File scan report" width="800"></a>
 </p>
 
 ## Cleanups
@@ -115,14 +115,14 @@ Choose a site, select the files you want and click **Generate cleanup script**. 
   <a href="ressources/images/en/cleanups.png"><img src="ressources/images/en/cleanups.png" alt="Cleanups page with one file selected for the cleanup script" width="800"></a>
 </p>
 
-The button creates `ScanPur - Nettoyage.ztxt` in the results folder. Invalid paths and protected files, including `.htaccess` files, are excluded.
+The button creates `Scan fichiers - Nettoyage.ztxt` in the results folder. Invalid paths and protected files, including `.htaccess` files, are excluded.
 
 Open the file and run its block in a Bash terminal connected over SSH, at the root of the remote site. The block starts with a dry run, then asks you to type **CONFIRM** before it moves the files to the remote quarantine. The script uses the interface language at the time it was generated: a script generated in French asks for **CONFIRMER** instead. GhostRider keeps the cleanup batch linked to the site.
 
 Excerpt from the script generated for two files. The `# […]` lines stand for the parts left out:
 
 ```bash
-# SCANPUR CLEANUP SELECTION
+# FILE SCAN CLEANUP SELECTION
 # QUARANTINE: NOTHING IS DELETED DIRECTLY
 
 CHEMIN_SITE="$PWD"
@@ -162,9 +162,9 @@ The main files keep their French names:
 
 | File | Contents |
 |---|---|
-| `ScanPur - Rapport Analyse.xlsx` and `.txt` | Scan report |
-| `_Fichiers Suspects Gestion ScanPur.xlsx` | Suspicious file management workbook |
-| `ScanPur - Nettoyage.ztxt` | Cleanup script |
+| `Scan fichiers - Rapport Analyse.xlsx` and `.txt` | Scan report |
+| `_Fichiers Suspects Gestion Scan fichiers.xlsx` | Suspicious file management workbook |
+| `Scan fichiers - Nettoyage.ztxt` | Cleanup script |
 
 The path of the results folder appears as soon as a scan starts, below the **Run scan** button and the scan status, just above **Full log**.
 

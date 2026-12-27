@@ -16,7 +16,7 @@ from modules.sp_params import charger_configuration, chemin_base
 def analyser(origine_execution='autonome'):
     base = chemin_base()
     configuration = charger_configuration(ID_SITE, base)
-    print('Configuration ScanPur : site ' + str(configuration.id_site) + ' — ' + configuration.site)
+    print('Configuration de Scan fichiers : site ' + str(configuration.id_site) + ' — ' + configuration.site)
     sp_scan.configurer(configuration, dossier_configuration=base.parent,
                        origine_execution=origine_execution)
     sp_scan.analyser()

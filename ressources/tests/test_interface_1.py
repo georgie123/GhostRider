@@ -200,7 +200,7 @@ def langue_au_demarrage():
 
 
 def version_executable(executable):
-    """Lit la version dans les propriétés Windows du fichier, par exemple 1.6.1 pour 1.6.1.0."""
+    """Lit la version dans les propriétés Windows du fichier, par exemple 1.7 pour 1.7.0.0."""
     import win32api
 
     try:
@@ -1573,7 +1573,7 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
             case.click_input()
         attendre_etat("Sélection pour le nettoyage", lambda: case.iface_toggle.CurrentToggleState == 1, 10)
 
-    script = dossier_scan / "ScanPur - Nettoyage.ztxt"
+    script = dossier_scan / "Scan fichiers - Nettoyage.ztxt"
     precedent = script.read_bytes() if script.is_file() else None
     dialogue = ouvrir_dialogue_nettoyage(fenetre, app_win32, app_uia,
                                         libelle_interface("Produire le script de nettoyage"),
@@ -1783,12 +1783,12 @@ def main(langue="fr"):
     explorateur.Navigate2(str(dossier_diagnostics))
     attendre_vue_explorateur(lambda: [explorateur], dossier_diagnostics)
     pause()
-    dossier_scanpur = dossier_diagnostics / "ScanPur"
-    if not dossier_scanpur.is_dir():
-        raise FileNotFoundError(f"Le dossier ScanPur est introuvable : {dossier_scanpur}")
-    afficher(f"Ouverture de {dossier_scanpur} dans l’Explorateur…")
-    explorateur.Navigate2(str(dossier_scanpur))
-    attendre_vue_explorateur(lambda: [explorateur], dossier_scanpur)
+    dossier_scan_fichiers = dossier_diagnostics / "Scan fichiers"
+    if not dossier_scan_fichiers.is_dir():
+        raise FileNotFoundError(f"Le dossier Scan fichiers est introuvable : {dossier_scan_fichiers}")
+    afficher(f"Ouverture de {dossier_scan_fichiers} dans l’Explorateur…")
+    explorateur.Navigate2(str(dossier_scan_fichiers))
+    attendre_vue_explorateur(lambda: [explorateur], dossier_scan_fichiers)
     pause()
     fenetre_ghostrider.set_focus()
     cliquer_controle_interface(fenetre_ghostrider, libelle_interface("Diagnostics"))
@@ -1835,7 +1835,7 @@ def main(langue="fr"):
     fenetre_ghostrider.set_focus()
     pause()
     tester_nettoyage(fenetre_ghostrider, application_placement, application_ghostrider,
-                      preparation, dossier_scanpur)
+                      preparation, dossier_scan_fichiers)
     afficher("Fin des manipulations automatisées.", "green")
 
 

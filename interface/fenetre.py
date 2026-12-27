@@ -1186,8 +1186,8 @@ class Fenetre(QMainWindow):
         vue.date.show()
         vue.chemin.setToolTip(str(resultat['racine']))
         vue.date.setText(resultat['date_scan'])
-        vue.etat.setText(t('Résultats ScanPur — cochez les fichiers pour produire les commandes.') if vue.rapport is None
-                         else t('Résultats ScanPur — cochez les fichiers à envoyer au blanchiment.'))
+        vue.etat.setText(t('Résultats de Scan fichiers — cochez les fichiers pour produire les commandes.') if vue.rapport is None
+                         else t('Résultats de Scan fichiers — cochez les fichiers à envoyer au blanchiment.'))
         if vue is self.nettoyages and vue.fichiers_quarantaine:
             try:
                 retires = fichiers_retires(identifiant, self.stockage.base, vue.fichiers_quarantaine)

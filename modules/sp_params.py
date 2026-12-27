@@ -25,7 +25,7 @@ def charger_configuration(id_site, base=None):
         raise ValueError('ID_SITE doit être un entier strictement positif.')
     fichier = Path(base or chemin_base()).expanduser().resolve()
     if not fichier.is_file():
-        raise ValueError('Base SQLite ScanPur introuvable : ' + str(fichier))
+        raise ValueError('Base SQLite de Scan fichiers introuvable : ' + str(fichier))
     connexion = None
     try:
         connexion = sqlite3.connect(fichier.as_uri() + '?mode=ro', uri=True, timeout=10)
@@ -35,9 +35,9 @@ def charger_configuration(id_site, base=None):
         sites = {r['name'] for r in connexion.execute('PRAGMA table_info(sites)')}
         communs = {r['name'] for r in connexion.execute('PRAGMA table_info(configuration)')}
         if not {'id', 'site', 'repertoire_site_pirate', 'configuration_id'} <= sites:
-            raise ValueError('La table sites ou ses champs ScanPur sont absents de la base SQLite.')
+            raise ValueError('La table sites ou ses champs pour Scan fichiers sont absents de la base SQLite.')
         if not {'id', 'zone_fantome', 'repertoire_blanchis'} <= communs:
-            raise ValueError('La table configuration ou ses champs ScanPur sont absents de la base SQLite.')
+            raise ValueError('La table configuration ou ses champs pour Scan fichiers sont absents de la base SQLite.')
         ligne = connexion.execute('''
             SELECT s.id, s.site, s.repertoire_site_pirate, s.configuration_id,
                    c.id AS configuration_trouvee, c.zone_fantome, c.repertoire_blanchis
@@ -57,7 +57,7 @@ def charger_configuration(id_site, base=None):
         return ConfigurationScanPur(ligne['id'], ligne['site'], ligne['zone_fantome'],
                                     ligne['repertoire_site_pirate'], ligne['repertoire_blanchis'])
     except sqlite3.Error:
-        raise ValueError('Impossible de lire la base SQLite ScanPur : fichier invalide, verrouillé ou inaccessible.') from None
+        raise ValueError('Impossible de lire la base SQLite de Scan fichiers : fichier invalide, verrouillé ou inaccessible.') from None
     finally:
         if connexion is not None:
             connexion.close()

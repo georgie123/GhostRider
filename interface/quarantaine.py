@@ -13,7 +13,7 @@ from interface.stockage import Stockage
 from modules import sp_scan
 
 
-NOM_SCRIPT = 'ScanPur - Nettoyage.ztxt'
+NOM_SCRIPT = 'Scan fichiers - Nettoyage.ztxt'
 NOM_QUARANTAINE = '_Quarantaine GhostRider'
 
 

@@ -7,7 +7,7 @@ from interface.langues import t
 from interface.quarantaine import NOM_SCRIPT, enregistrer_lot, publier_script
 from modules import sp_scan
 
-NOMS = (NOM_SCRIPT, 'ScanPur - Htaccess.ztxt')
+NOMS = (NOM_SCRIPT, 'Scan fichiers - Htaccess.ztxt')
 
 
 def cible_relative(texte):

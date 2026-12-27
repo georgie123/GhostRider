@@ -15,20 +15,20 @@ from modules.sp_scan import resoudreRepertoire
 from modules.chemins_analyses import valider_destination
 
 COLONNES = ('Fichier suspect', 'Chemin destination blanchiment')
-CLASSEUR = '_Fichiers Suspects Gestion ScanPur.xlsx'
+CLASSEUR = '_Fichiers Suspects Gestion Scan fichiers.xlsx'
 COLONNES_RAPPORT = ('Type', 'Catégorie', 'Chemin')
-CLASSEUR_RAPPORT = 'ScanPur - Rapport Analyse.xlsx'
-RAPPORT_TEXTE = 'ScanPur - Rapport Analyse.txt'
+CLASSEUR_RAPPORT = 'Scan fichiers - Rapport Analyse.xlsx'
+RAPPORT_TEXTE = 'Scan fichiers - Rapport Analyse.txt'
 # Phrases traduites à l'affichage.
 MESSAGES_GESTION = dict(
-    absent='Classeur de gestion ScanPur absent.',
-    verrouille='Le classeur de gestion ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
-    illisible='Impossible de lire le classeur de gestion ScanPur\u00a0: {erreur}',
+    absent='Classeur de gestion de Scan fichiers absent.',
+    verrouille='Le classeur de gestion de Scan fichiers est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
+    illisible='Impossible de lire le classeur de gestion de Scan fichiers\u00a0: {erreur}',
 )
 MESSAGES_RAPPORT = dict(
-    absent='Classeur Rapport ScanPur absent.',
-    verrouille='Le classeur Rapport ScanPur est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
-    illisible='Impossible de lire le classeur Rapport ScanPur\u00a0: {erreur}',
+    absent='Classeur Rapport de Scan fichiers absent.',
+    verrouille='Le classeur Rapport de Scan fichiers est inaccessible ou verrouillé. Fermez-le puis actualisez la page.',
+    illisible='Impossible de lire le classeur Rapport de Scan fichiers\u00a0: {erreur}',
 )
 MOIS_FR = ('janv', 'févr', 'mars', 'avr', 'mai', 'juin',
            'juil', 'août', 'sept', 'oct', 'nov', 'déc')
@@ -42,7 +42,7 @@ def lire_date_scan(dossier):
             return t('Date du scan indisponible')
         with fichier.open(encoding='utf-8-sig') as rapport:
             entete = rapport.readline(256).strip()
-        prefixe = 'RAPPORT DE SCANPUR - '
+        prefixe = 'RAPPORT DE SCAN FICHIERS - '
         if not entete.startswith(prefixe):
             return t('Date du scan indisponible')
         date = datetime.strptime(entete[len(prefixe):], '%Y-%m-%d %H:%M:%S')
@@ -57,7 +57,7 @@ def chemins_site(identifiant, base):
     travail = resoudreRepertoire(configuration.ZONE_FANTOME, Path(base).resolve().parent)
     site = resoudreRepertoire(configuration.REPERTOIRE_SITE_PIRATE, travail)
     racine = travail / (site.name + ' - Diagnostics')
-    sortie = racine / 'ScanPur'
+    sortie = racine / 'Scan fichiers'
     valider_destination(racine, sortie, travail)
     return configuration, travail, racine, sortie
 

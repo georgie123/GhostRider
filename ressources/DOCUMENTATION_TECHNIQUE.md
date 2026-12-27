@@ -46,6 +46,8 @@ Les idées et développements futurs validés par l’utilisateur sont suivis da
 
 ## ScanPur
 
+**Scan fichiers** est le nom affiché dans l'interface et dans les fichiers produits. **ScanPur** est son nom technique : programme `scans/ScanPur.py`, modules `sp_…` et noms dans le code. Il est conservé volontairement, pour ne pas changer la commande de lancement. Le nom affiché vient de la constante `NOM_SCAN` de `modules/sp_scan.py`. Les entrées datées de ce document gardent les noms en usage à leur date.
+
 ### Organisation du projet
 
 | Élément | Rôle |
@@ -66,7 +68,7 @@ L'interface lance le même module `scans.ScanPur` dans un processus séparé. So
 
 Les appels de génération des deux fichiers de nettoyage en fin de `modules/sp_scan.py` et les rappels d'exécution correspondants sont retirés dans les deux modes. La page Nettoyages conserve sa génération sur sélection explicite, sans modification de son gabarit. Les alertes sur les fichiers protégés et le `.htaccess` racine restent actives dans les deux modes.
 
-Le lanceur transmet aussi l'origine d'exécution au moteur : `autonome` par défaut, `interface` via l'option `--origine` ajoutée par le processus enfant de l'interface. Le rapport `Scan Pur - Rapport Analyse.txt` contient la ligne `Origine de l'exécution : mode autonome` ou `Origine de l'exécution : interface`. Cette indication est une métadonnée de lancement ; elle ne change ni la lecture SQLite ni les règles d'analyse. Elle est intégrée dans l'exécutable fabriqué le 27 octobre 2026.
+Le lanceur transmet aussi l'origine d'exécution au moteur : `autonome` par défaut, `interface` via l'option `--origine` ajoutée par le processus enfant de l'interface. Le rapport `Scan fichiers - Rapport Analyse.txt` contient la ligne `Origine de l'exécution : mode autonome` ou `Origine de l'exécution : interface`. Cette indication est une métadonnée de lancement ; elle ne change ni la lecture SQLite ni les règles d'analyse. Elle est intégrée dans l'exécutable fabriqué le 27 octobre 2026.
 
 Le moteur ScanPur n'a plus de sélection de profil `SYSTEME_CIBLE`. Son seuil de ligne longue est fixé à 800 caractères, comme auparavant pour le profil générique. La console et le rapport utilisent le nom du site chargé depuis SQLite. Ces changements sont intégrés dans l'exécutable du 27 octobre 2026. Les éventuelles évolutions ultérieures non fabriquées sont suivies dans l'[annexe des modifications en attente](#modifications-en-attente-de-fabrication).
 
@@ -193,7 +195,7 @@ Le dialogue final `BilanCommandes` utilise une disposition explicite de `QDialog
 
 Le constructeur `creer_cartes_diagnostics()` de `interface/fenetre.py` partage les cartes entre Scan, Diagnostics et Nettoyages. L’inventaire reste celui de `inventorier_diagnostics()` ; un clic depuis Scan sélectionne le site dans Diagnostics, affiche cette page et remonte aux tableaux. Les cartes sont relues à l’entrée de Scan et en fin d’exécution ; elles sont désactivées pendant un scan ou un blanchiment.
 
-`lire_date_scan()` de `interface/analyses.py` lit uniquement la première ligne de `ScanPur - Rapport Analyse.txt` (lecture limitée à 256 caractères, UTF-8 avec prise en charge du BOM). Le préfixe attendu est `RAPPORT DE SCANPUR - `, suivi de `%Y-%m-%d %H:%M:%S`, tel que produit par `construireRapportCourant()`. L’affichage utilise une liste explicite des mois français, indépendante de la langue de Windows : `14 nov 2026 à 9h36`, sans secondes ni zéro initial au jour ou à l’heure. Cette information figure dans les cartes et dans Résultats. Un rapport absent, inaccessible, symbolique, mal encodé ou avec un en-tête invalide donne « Date du scan indisponible ». Aucun repli sur l’horodatage du système de fichiers n’est effectué : les copies de blanchiment et les commandes ultérieures ne changent pas la date affichée. Il s’agit de la date de génération du rapport courant par le moteur, pas d’un nouvel historique d’exécutions ; un rapport interrompu peut être partiel.
+`lire_date_scan()` de `interface/analyses.py` lit uniquement la première ligne de `Scan fichiers - Rapport Analyse.txt` (lecture limitée à 256 caractères, UTF-8 avec prise en charge du BOM). Le préfixe attendu est `RAPPORT DE SCAN FICHIERS - `, suivi de `%Y-%m-%d %H:%M:%S`, tel que produit par `construireRapportCourant()`. L’affichage utilise une liste explicite des mois français, indépendante de la langue de Windows : `14 nov 2026 à 9h36`, sans secondes ni zéro initial au jour ou à l’heure. Cette information figure dans les cartes et dans Résultats. Un rapport absent, inaccessible, symbolique, mal encodé ou avec un en-tête invalide donne « Date du scan indisponible ». Aucun repli sur l’horodatage du système de fichiers n’est effectué : les copies de blanchiment et les commandes ultérieures ne changent pas la date affichée. Il s’agit de la date de génération du rapport courant par le moteur, pas d’un nouvel historique d’exécutions ; un rapport interrompu peut être partiel.
 
 ### Scan BDD de l’interface
 
@@ -201,7 +203,7 @@ Propre à l'édition `dev`, ce scan liste les tables d'une base sans tenir compt
 
 | Fichier | Rôle |
 |---|---|
-| `interface/bases_donnees.py` | Bloc « Bases de données » de la page Sites, fenêtre d'une base, essai de connexion, demande du mot de passe |
+| `interface/bases_donnees.py` | Contenu de l'encart « Bases de données » de la page Sites, fenêtre d'une base, essai de connexion, demande du mot de passe |
 | `interface/secrets_windows.py` | Chiffrement du mot de passe par Windows (DPAPI), appelé avec `ctypes` |
 | `interface/scan_bdd.py` | Connexion, liste des tables, comptage, classeur et relecture |
 | `interface/fenetre.py` | Page Scan BDD et exécution en arrière-plan (`ScanBase`) |
@@ -212,7 +214,7 @@ Propre à l'édition `dev`, ce scan liste les tables d'une base sans tenir compt
 
 **Durée.** Chaque requête est limitée à 45 secondes par le serveur (`max_execution_time`, `max_statement_time` ou `statement_timeout`) et, pour MySQL et MariaDB, par un délai de lecture de 50 secondes. Un dépassement abandonne le scan et conserve le classeur précédent. Exception : un comptage trop long est remplacé par l'estimation du serveur, et le scan continue après une reconnexion si nécessaire.
 
-**Résultats.** `[Nom du site] - Diagnostics/Scan BDD/[nom de la base]/Scan BDD - Tables.xlsx`, écrit en une seule fois. La feuille « Scan » enregistre le type, le serveur, le port et le nom de la base : une base de même nom sur un autre serveur reçoit un répertoire suivi de « - 2 ». L'utilisateur et le mot de passe n'y figurent pas. Les vues ne sont pas comptées. L'interface relit ce classeur ; un scan de fichiers et un scan BDD ne peuvent pas être lancés en même temps.
+**Résultats.** `[Nom du site] - Diagnostics/Scan BDD/[nom de la base]/Scan BDD - Tables.xlsx`, écrit en une seule fois. La feuille « Scan » enregistre le type, le serveur, le port et le nom de la base, puis la date, le nombre de tables et la version annoncée par le serveur, par exemple « MariaDB 10.11.6 », aussi affichée dans le journal. Les quatre premières lignes identifient la base ; ajouter toute nouvelle information après les autres : une base de même nom sur un autre serveur reçoit un répertoire suivi de « - 2 ». L'utilisateur et le mot de passe n'y figurent pas. Les vues ne sont pas comptées. L'interface relit ce classeur ; un scan de fichiers et un scan BDD ne peuvent pas être lancés en même temps.
 
 **Serveurs essayés.** MariaDB 10.11 et PostgreSQL 16, hors Windows et avec des données fictives. Le chiffrement du mot de passe par Windows est vérifié par un test automatique sur le poste de l'auteur. MySQL reste à essayer.
 
@@ -453,7 +455,7 @@ Pour actualiser : fournir une nouvelle source Access, relancer l'extraction, com
 
 Les chemins sont adaptés dans les sources et dans l’exécutable du 30 octobre ; la cohabitation et les reprises ont été validées sur données synthétiques.
 
-Les quatre scans de fichiers utilisent un dossier commun `ZONE_FANTOME / (nom du site local + ' - Diagnostics')`. Dans `modules/sp_scan.py`, `cheminRacineAnalyse` désigne ce dossier et `cheminAnalyse` son enfant `ScanPur`. Dans les trois moteurs CMS, `cheminRacineAnalyse` désigne le dossier commun et `cheminRacinePiratage` son enfant `Joomla`, `LimeSurvey` ou `OwnCloud`.
+Les quatre scans de fichiers utilisent un dossier commun `ZONE_FANTOME / (nom du site local + ' - Diagnostics')`. Dans `modules/sp_scan.py`, `cheminRacineAnalyse` désigne ce dossier et `cheminAnalyse` son enfant `Scan fichiers`. Dans les trois moteurs CMS, `cheminRacineAnalyse` désigne le dossier commun et `cheminRacinePiratage` son enfant `Joomla`, `LimeSurvey` ou `OwnCloud`.
 
 Toutes les sorties, y compris `_Pour IOC` et la liste des fichiers à restaurer, dépendent du sous-répertoire du moteur. Les caches gardent leurs noms et emplacements existants à la racine commune, avec les marqueurs de provenance des références saines. Leurs règles de validité et de recalcul restent inchangées. L’arborescence et la correspondance des noms sont présentées dans le [guide autonome](MODE_AUTONOME.md#organisation-des-résultats-et-des-caches).
 
@@ -467,7 +469,7 @@ La longueur seule au-delà de 800 caractères reste consultable dans les rapport
 
 Joomla, LimeSurvey et OwnCloud ne copient plus les répertoires entiers et ne les sélectionnent plus pour quarantaine sur le seul critère « absent de la référence + fichier signalé ». Les fonctions de copie, y compris aux points de contrôle, ne copient que les fichiers signalés. Le paramètre historique de répertoires est conservé pour compatibilité d’appel mais n’étend plus les copies. Dans les zones `data` OwnCloud, les fichiers suspects de sous-dossiers inconnus sont eux aussi retenus individuellement. Les vidages temporaires, la restauration des fichiers modifiés, les `.htaccess` et les permissions conservent leurs traitements distincts.
 
-Les noms courants de ScanPur sont uniformisés sans espace. Avant la préparation des nouvelles sorties, les anciens noms connus « Scan Pur » du seul sous-répertoire ScanPur courant sont déplacés sous `_Archives sorties ScanPur/<horodatage>`, sans perte de contenu. Les anciens résultats à la racine commune et les dossiers d’analyse renommés ne sont ni recherchés ni modifiés.
+Depuis la version 1.7, les sorties portent le nom « Scan fichiers », dans le sous-répertoire `Scan fichiers`. Les sous-répertoires `ScanPur` et le cache des versions précédentes restent intacts, sans être recherchés : relancer le scan du site. Avant la préparation des nouvelles sorties, les noms historiques « Scan Pur » éventuellement présents dans le sous-répertoire courant sont déplacés sous `_Archives sorties Scan fichiers/<horodatage>`, sans perte de contenu. Les anciens résultats à la racine commune et les dossiers d’analyse renommés ne sont ni recherchés ni modifiés.
 
 Les usages sont décrits dans la [lecture des résultats autonomes](MODE_AUTONOME.md#interpréter-les-alertes-et-copies-de-fichiers) et le [guide de l’interface](../README.md#retrouver-les-rapports-et-les-paramètres).
 
@@ -553,7 +555,7 @@ Cette passe ne modifie pas les listes de quarantaine déjà constituées. Une or
 
 Les scripts Bash sont écrits localement. Le mode de simulation est celui par défaut ; l'application réelle des opérations nécessite `--executer` et la confirmation demandée par le script. Le scan Python ne lance pas ces scripts. Les opérations de quarantaine déplacent les cibles dans un dossier horodaté sous le répertoire personnel distant et journalisent leur traitement.
 
-ScanPur ne génère plus `ScanPur - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh` en fin de scan, dans les deux modes. Le renouvellement des sorties connues reste inchangé. Le bouton de Nettoyages produit seul le `.ztxt` avec les cibles cochées admissibles. Le gabarit et le nom du dossier de quarantaine sont décrits dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment). Le retrait des appels automatiques ne modifie ni les détections ni les exports. Protection est désactivée dans cette version ; sa future production sera définie séparément.
+ScanPur ne génère plus `Scan fichiers - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh` en fin de scan, dans les deux modes. Le renouvellement des sorties connues reste inchangé. Le bouton de Nettoyages produit seul le `.ztxt` avec les cibles cochées admissibles. Le gabarit et le nom du dossier de quarantaine sont décrits dans [Diagnostics et blanchiment](#diagnostics-et-blanchiment). Le retrait des appels automatiques ne modifie ni les détections ni les exports. Protection est désactivée dans cette version ; sa future production sera définie séparément.
 
 Les CMS dérivent leur chemin distant de `DOMAINE_SITE` sous `sites/`. La suite comporte `SSH_1_Nettoyage…`, `SSH_2_Htaccess…`, `SSH_3_Chmod…` :
 
@@ -583,7 +585,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**26 décembre 2026 — version 1.6.1, `GhostRider-Dev.exe` fabriqué, en attente de validation.** `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
+**27 décembre 2026 — version 1.7, `GhostRider-Dev.exe` fabriqué, en attente de validation.** La version 1.6.1, fabriquée la veille et jamais publiée, y est reprise. `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
 
 - `interface/__init__.py` et `interface/fenetre.py` : « Scan » devient « Scan fichiers », « Analyse BDD (en test) » devient « Scan BDD (en test) » et passe juste en dessous. Les pages sont désignées par un identifiant.
 - `interface/fenetre.py` : encart Grands principes dans Scan BDD (en test).
@@ -591,9 +593,12 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/GhostRider.spec` et `requirements.txt` : pilotes `mysqlclient` et `psycopg2-binary`, à installer dans l'environnement de fabrication et embarqués seulement dans `GhostRider-Dev.exe`.
 - `interface/fenetre.py`, `analyses.py`, `blanchiment.py`, `commandes_ssh.py` et `stockage.py` : espace insécable avant « ? », « : » et « ; » dans les textes qui peuvent aller à la ligne. Le script SSH de nettoyage est inchangé.
 - `interface/ressources/langues/en.json` : traductions correspondantes.
-- `interface/__init__.py` : version 1.6.1, et 1.6.1.0 dans les propriétés Windows.
+- `modules/sp_scan.py`, `modules/sp_params.py`, `scans/ScanPur.py`, `interface/analyses.py`, `blanchiment.py`, `commandes_ssh.py`, `quarantaine.py` et `fenetre.py` : le nom affiché « ScanPur » devient « Scan fichiers » dans l'interface, les dossiers, les fichiers produits et le script de nettoyage. Dans le script, seuls le titre, la mention d'origine et le nom du journal changent.
+- `interface/fenetre.py` et `bases_donnees.py` : encart séparé pour les bases de données, sous la configuration du site, et « À compléter avant un scan BDD ».
+- `interface/scan_bdd.py` : type et version du serveur dans le journal et le classeur.
+- `interface/__init__.py` : version 1.7, et 1.7.0.0 dans les propriétés Windows.
 
-Validation sur Windows, pour les deux éditions : 334 tests, sans nouvel échec. Les 34 erreurs restantes sont identiques à celles relevées avant la publication de la version 1.6 : configurations actives, site de test et `pywin32` absents de cet environnement. Python s'arrête parfois anormalement à la fermeture de la suite, après l'affichage du bilan. Restent à faire : l'essai de l'interface et les scans de vraies bases.
+Validation sur Windows : 336 tests pour chaque édition, sans échec. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés dans la base du site de test et l'essai sur PostgreSQL.
 
 ### Historique des recettes livrées
 

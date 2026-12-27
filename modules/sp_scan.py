@@ -45,10 +45,14 @@ from modules.analyses_complementaires import ObfuscationLongue
 # =============================================================================
 
 
+# Nom affiché dans l'interface et les fichiers produits. ScanPur reste le nom technique du programme.
+NOM_SCAN = 'Scan fichiers'
+
+
 def configurer(configuration, dossier_configuration=None, *, origine_execution='autonome'):
     """Configurer les trois chemins avant le lancement, sans lire d'autre config."""
     global ZONE_FANTOME, REPERTOIRE_SITE_PIRATE, REPERTOIRE_BLANCHIS
-    global NOM_SCAN, NOM_PROGRAMME, NOM_SITE
+    global NOM_SITE
     global ORIGINE_EXECUTION
     global cheminTravail
     global cheminSite
@@ -71,52 +75,50 @@ def configurer(configuration, dossier_configuration=None, *, origine_execution='
     REPERTOIRE_SITE_PIRATE = configuration.REPERTOIRE_SITE_PIRATE
     REPERTOIRE_BLANCHIS = configuration.REPERTOIRE_BLANCHIS
     base = Path(dossier_configuration).resolve() if dossier_configuration else Path(configuration.__file__).resolve().parent
-    NOM_SCAN = 'ScanPur'
-    NOM_PROGRAMME = 'ScanPur'
     NOM_SITE = configuration.site
     if origine_execution not in ('autonome', 'interface'):
-        raise ValueError('Origine d’exécution ScanPur inconnue.')
+        raise ValueError('Origine d’exécution de Scan fichiers inconnue.')
     ORIGINE_EXECUTION = 'mode autonome' if origine_execution == 'autonome' else 'interface'
     cheminTravail = resoudreRepertoire(ZONE_FANTOME, base)
     cheminSite = resoudreRepertoire(REPERTOIRE_SITE_PIRATE, cheminTravail)
     CHEMIN_DOSSIER_BLANCHIS = resoudreRepertoire(REPERTOIRE_BLANCHIS, cheminTravail)
     cheminRacineAnalyse = cheminTravail / (cheminSite.name + ' - Diagnostics')
-    cheminAnalyse = cheminRacineAnalyse / 'ScanPur'
+    cheminAnalyse = cheminRacineAnalyse / NOM_SCAN
     cheminRapport = (
         cheminAnalyse
-        / 'ScanPur - Rapport Analyse.txt'.replace('ScanPur', NOM_SCAN)
+        / 'Scan fichiers - Rapport Analyse.txt'
     )
     cheminRapportExcel = (
         cheminAnalyse
-        / 'ScanPur - Rapport Analyse.xlsx'.replace('ScanPur', NOM_SCAN)
+        / 'Scan fichiers - Rapport Analyse.xlsx'
     )
     cheminDossierSuspectsArborescence = (
         cheminAnalyse
-        / '_Fichiers Suspects Arborescence - ScanPur'.replace('ScanPur', NOM_SCAN)
+        / '_Fichiers Suspects Arborescence - Scan fichiers'
     )
     cheminDossierSuspectsCumul = (
         cheminAnalyse
-        / '_Fichiers Suspects Cumul - ScanPur'.replace('ScanPur', NOM_SCAN)
+        / '_Fichiers Suspects Cumul - Scan fichiers'
     )
     cheminGestionFichiersSuspects = (
         cheminAnalyse
-        / '_Fichiers Suspects Gestion ScanPur.xlsx'.replace('ScanPur', NOM_PROGRAMME)
+        / '_Fichiers Suspects Gestion Scan fichiers.xlsx'
     )
     cheminScriptSSH = (
         cheminAnalyse
-        / 'ScanPur - Nettoyage.ztxt'
+        / 'Scan fichiers - Nettoyage.ztxt'
     )
     cheminScriptSSHHtaccess = (
         cheminAnalyse
-        / 'ScanPur_NettoyageHtaccess.sh'.replace('ScanPur', NOM_PROGRAMME)
+        / 'ScanPur_NettoyageHtaccess.sh'
     )
     cheminDossierIOC = cheminAnalyse / '_Pour IOC'
-    cheminIOCExcel = cheminDossierIOC / 'ScanPur - Hachages IOC.xlsx'.replace('ScanPur', NOM_SCAN)
-    cheminIOCJson = cheminDossierIOC / 'ScanPur - IOC.json'.replace('ScanPur', NOM_SCAN)
-    cheminIOCDoublons = cheminDossierIOC / 'ScanPur - Doublons Hash.txt'.replace('ScanPur', NOM_SCAN)
+    cheminIOCExcel = cheminDossierIOC / 'Scan fichiers - Hachages IOC.xlsx'
+    cheminIOCJson = cheminDossierIOC / 'Scan fichiers - IOC.json'
+    cheminIOCDoublons = cheminDossierIOC / 'Scan fichiers - Doublons Hash.txt'
     cheminCachePirate = (
         cheminRacineAnalyse
-        / '_Cache Index Site Piraté - ScanPur.json'.replace('ScanPur', NOM_SCAN)
+        / '_Cache Index Site Piraté - Scan fichiers.json'
     )
 
 
@@ -1370,7 +1372,7 @@ def nettoyerPourExcel(valeur):
 def enregistrerRapportExcel(
     cheminSortie,
     lignes,
-    nomOnglet='Scan pur',
+    nomOnglet=NOM_SCAN,
 ):
     entetes = lignes[0]
     donnees = lignes[1:]
@@ -1481,7 +1483,7 @@ ENTETE_SSH = (
 )
 TEXTES_GABARIT_SSH = (
     'SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE',
-    'PAR ScanPur.py',
+    'PAR Scan fichiers',
     'MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE',
     "ERREUR : impossible d'accéder à",
     'MODE :',
@@ -1506,7 +1508,7 @@ TEXTES_GABARIT_SSH = (
     'Éléments encore bloqués :',
 )
 AUTRES_TEXTES_SSH = (
-    'SÉLECTION NETTOYAGES SCANPUR',
+    'SÉLECTION NETTOYAGES SCAN FICHIERS',
     '[IGNORÉ - CHEMIN OU LIEN NON AUTORISÉ]',
     'Terminal interactif requis. Aucune modification.',
     'Aucune cible sélectionnée pour ce traitement. Aucune modification.',
@@ -1534,12 +1536,12 @@ def traduireGabaritSSH(gabarit, traduire):
     return re.sub(motif, lambda trouve: remplacements[trouve[0]], gabarit)
 
 
-def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES SCANPUR', traduire=None):
+def blocNettoyageAColler(elements, htaccess=False, titre='SÉLECTION NETTOYAGES SCAN FICHIERS', traduire=None):
     """Réutiliser le gabarit autonome ; seule son enveloppe interactive change.
 
     `traduire` est fournie par l'interface ; sans elle, le script reste en français.
     """
-    nom = ('ScanPur - Nettoyage.ztxt', 'ScanPur - Htaccess.ztxt')[int(htaccess)]
+    nom = ('Scan fichiers - Nettoyage.ztxt', 'Scan fichiers - Htaccess.ztxt')[int(htaccess)]
     mot = texteSSH(MOT_CONFIRMATION_SSH, traduire)
     entete = ''.join('# ' + texteSSH(ligne, traduire).replace('{mot}', mot) + '\n' for ligne in ENTETE_SSH)
     if not elements:
@@ -1593,7 +1595,7 @@ def genererScriptSSH(
     *, retourner_contenu=False, traduire=None,
 ):
     gabarit = '''#!/bin/bash
-# SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE __DATE_GENERATION__ PAR ScanPur.py
+# SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE __DATE_GENERATION__ PAR Scan fichiers
 # __TITRE_LOT__
 # MISE EN QUARANTAINE : AUCUNE SUPPRESSION DIRECTE
 # USAGE SIMULATION : ./__NOM_SCRIPT__
@@ -1603,7 +1605,7 @@ set -uo pipefail
 
 CHEMIN_SITE="$PWD"
 DOSSIER_QUARANTAINE="$HOME/Quarantaine Ghostrider $(date '+%Y-%m-%d - %H-%M-%S')"
-JOURNAL="$DOSSIER_QUARANTAINE/Journal Quarantaine ScanPur.txt"
+JOURNAL="$DOSSIER_QUARANTAINE/Journal Quarantaine Scan fichiers.txt"
 
 ELEMENTS=(
 __LISTE_ELEMENTS__
@@ -1727,7 +1729,6 @@ fi
 
     if traduire is not None:
         gabarit = traduireGabaritSSH(gabarit, traduire)
-    gabarit = gabarit.replace('ScanPur.py', globals().get('NOM_PROGRAMME', 'ScanPur') + '.py').replace('ScanPur', globals().get('NOM_SCAN', 'ScanPur'))
     contenu = gabarit.replace(
         '__DATE_GENERATION__',
         datetime.now().strftime(
@@ -1774,7 +1775,7 @@ def genererScriptSSHHtaccess(
     ]
 
     gabarit = '''#!/bin/bash
-# SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE __DATE_GENERATION__ PAR ScanPur.py
+# SCRIPT GÉNÉRÉ AUTOMATIQUEMENT LE __DATE_GENERATION__ PAR Scan fichiers
 # __TITRE_LOT__
 # SAUVEGARDE L'ORIGINAL PUIS REMPLACE UNIQUEMENT LES .htaccess SIGNALÉS.
 # LE .htaccess RACINE N'EST JAMAIS MODIFIÉ AUTOMATIQUEMENT.
@@ -1784,7 +1785,7 @@ def genererScriptSSHHtaccess(
 set -uo pipefail
 
 CHEMIN_SITE="$PWD"
-DOSSIER_QUARANTAINE="$HOME/Quarantaine ScanPur Htaccess $(date +%Y%m%d_%H%M%S)"
+DOSSIER_QUARANTAINE="$HOME/Quarantaine Scan fichiers Htaccess $(date +%Y%m%d_%H%M%S)"
 JOURNAL="$DOSSIER_QUARANTAINE/Journal Correction Htaccess.txt"
 
 ELEMENTS=(
@@ -1859,7 +1860,6 @@ else
 fi
 '''
 
-    gabarit = gabarit.replace('ScanPur.py', globals().get('NOM_PROGRAMME', 'ScanPur') + '.py').replace('ScanPur', globals().get('NOM_SCAN', 'ScanPur'))
     contenu = gabarit.replace(
         '__DATE_GENERATION__',
         datetime.now().strftime(
@@ -2032,7 +2032,7 @@ def nettoyerSortiesPrecedentes():
     )]
     presentes = [p for p in anciennes if p.exists()]
     if presentes:
-        archive = cheminAnalyse / '_Archives sorties ScanPur' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+        archive = cheminAnalyse / '_Archives sorties Scan fichiers' / datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         for source in presentes:
             if not source.resolve().is_relative_to(cheminAnalyse.resolve()):
                 raise ValueError('Ancienne sortie située hors du dossier d’analyse : ' + str(source))
@@ -2734,7 +2734,7 @@ def analyser():
             'Le .htaccess racine a été '
             'signalé mais ne sera jamais '
             'modifié automatiquement par '
-            + NOM_PROGRAMME + '. Vérification manuelle '
+            + NOM_SCAN + '. Vérification manuelle '
             'obligatoire.',
         ])
 

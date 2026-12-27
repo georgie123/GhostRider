@@ -27,7 +27,7 @@ def copier_selection(identifiant, base, lignes):
     reussies = set()
     try:
         config, travail, _, sortie = chemins_site(identifiant, base)
-        source = sortie / '_Fichiers Suspects Arborescence - ScanPur'
+        source = sortie / '_Fichiers Suspects Arborescence - Scan fichiers'
         brut = Path(config.REPERTOIRE_BLANCHIS).expanduser()
         blanchis = brut if brut.is_absolute() else travail / brut
         verifier_chemin(blanchis)

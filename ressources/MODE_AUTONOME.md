@@ -30,7 +30,9 @@ La zone fantôme, le dossier du site et celui des fichiers blanchis doivent exis
 
 ### Lancement de ScanPur
 
-Sans argument, ScanPur utilise la valeur `ID_SITE` définie dans `scans/ScanPur.py` :
+`ScanPur.py` lance le même scan que la page **Scan fichiers** de l'interface et produit les mêmes fichiers. **ScanPur** est son nom technique, conservé pour ne pas changer la commande de lancement.
+
+Sans argument, il utilise la valeur `ID_SITE` définie dans `scans/ScanPur.py` :
 
 ```powershell
 python -B scans/ScanPur.py
@@ -42,13 +44,13 @@ Pour choisir explicitement le site, utiliser son identifiant SQLite :
 python -B scans/ScanPur.py --id-site 2
 ```
 
-Les rapports sont produits dans `ZONE_FANTOME / (nom du dossier du site + " - Diagnostics") / ScanPur`. Le rapport TXT indique `Origine de l'exécution : mode autonome` pour ces lancements. Ne pas lancer une autre analyse de ce site en parallèle depuis l'interface.
+Les rapports sont produits dans `ZONE_FANTOME / (nom du dossier du site + " - Diagnostics") / Scan fichiers`. Le rapport TXT indique `Origine de l'exécution : mode autonome` pour ces lancements. Ne pas lancer une autre analyse de ce site en parallèle depuis l'interface.
 
-Les sorties sont nommées **ScanPur** (sans espace), par exemple `ScanPur - Rapport Analyse.txt`. Les anciennes sorties « Scan Pur » du dossier courant sont conservées dans `_Archives sorties ScanPur` lors d’une nouvelle analyse. Les dossiers d’analyse renommés par l’utilisateur restent intacts.
+Les sorties sont nommées **Scan fichiers**, par exemple `Scan fichiers - Rapport Analyse.txt`. Les dossiers `ScanPur` produits avant la version 1.7 restent intacts, mais ne sont plus consultés : relancer le scan pour retrouver le site dans l'interface. Les dossiers d’analyse renommés par l’utilisateur restent intacts.
 
-ScanPur ne produit plus automatiquement `ScanPur - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh`, même en présence de signaux forts ou de `.htaccess` signalés. Les diagnostics, copies de suspects, rapports, classeurs et exports IOC restent disponibles. Les anciennes sorties connues sont renouvelées selon les règles habituelles du scan.
+ScanPur ne produit plus automatiquement `Scan fichiers - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh`, même en présence de signaux forts ou de `.htaccess` signalés. Les diagnostics, copies de suspects, rapports, classeurs et exports IOC restent disponibles. Les anciennes sorties connues sont renouvelées selon les règles habituelles du scan.
 
-Pour produire `ScanPur - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles dans `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS`. GhostRider produit le fichier de commandes pour l'utilisateur. Dans GhostRider-Dev, le bouton de Protection est désactivé et la page Analyse BDD (en test) permet seulement de choisir un site. Les analyses BDD décrites ci-dessous se lancent en mode autonome.
+Pour produire `Scan fichiers - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles dans `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS`. GhostRider produit le fichier de commandes pour l'utilisateur. Dans GhostRider-Dev, le bouton de Protection est désactivé et la page Scan BDD (en test) liste seulement les tables d'une base. Les analyses BDD décrites ci-dessous se lancent en mode autonome.
 
 ## Joomla
 
@@ -157,14 +159,14 @@ Les quatre scans de fichiers peuvent analyser successivement la même copie loca
 
 ```text
 nom du dossier du site - Diagnostics/
-├── _Cache Index Site Piraté - ScanPur.json
+├── _Cache Index Site Piraté - Scan fichiers.json
 ├── _Cache Index Site Piraté Joo.json
 ├── _Cache Index Site Sain Joo.json
 ├── _Cache Index Site Piraté Ls.json
 ├── _Cache Index Site Sain Ls.json
 ├── _Cache Index Site Piraté Oc.json
 ├── _Cache Index Site Sain Oc.json
-├── ScanPur/
+├── Scan fichiers/
 ├── Joomla/
 ├── LimeSurvey/
 └── OwnCloud/
