@@ -1,7 +1,6 @@
 # Chantier code caché dans la base
 
-**État au 28 décembre 2026 : chantier rédigé, rien n’est développé. Les [choix proposés](#choix-à-valider) sont à valider par
-l’auteur avant de commencer.**
+**État au 28 décembre 2026 : les huit [décisions](#décisions-prises) sont prises par l’auteur. Rien n’est encore développé.**
 
 ## Sommaire
 
@@ -10,7 +9,7 @@ l’auteur avant de commencer.**
   - [Ce que fait le mode autonome](#ce-que-fait-le-mode-autonome)
   - [Ce que la recherche actuelle repère](#ce-que-la-recherche-actuelle-repère)
   - [Ce que voit un utilisateur sans tous les droits](#ce-que-voit-un-utilisateur-sans-tous-les-droits)
-- [Choix à valider](#choix-à-valider)
+- [Décisions prises](#décisions-prises)
 - [Code à lire](#code-à-lire)
   - [MySQL et MariaDB](#mysql-et-mariadb)
   - [PostgreSQL](#postgresql)
@@ -93,18 +92,21 @@ annoncerait donc à tort une base saine.
 
 Sur PostgreSQL, un simple lecteur voit tout le code, même celui d’un schéma auquel il n’a pas accès.
 
-## Choix à valider
+## Décisions prises
 
-| N° | Question | Proposition |
-| --- | --- | --- |
-| 1 | Quand lire ce code ? | Avec « Chercher les contenus suspects », avant les tables. Aucun nouveau bouton |
-| 2 | Dépend-il des tables cochées ? | Non. Tout le code de la base est lu : c’est rapide, et un déclencheur peut agir sur une autre table |
-| 3 | Que montrer ? | Tout le code trouvé, même sans signe suspect. Le code signalé vient en premier |
-| 4 | Où l’afficher ? | Dans un tableau « Code de la base », entre « Tables de la base » et « Contenus suspects » |
-| 5 | Où l’enregistrer ? | Dans deux nouvelles feuilles de `Scan BDD - Contenus suspects.xlsx` |
-| 6 | Enregistrer le code entier ? | Non, un extrait seulement, avec la commande qui permet de le consulter dans l’outil d’administration |
-| 7 | Montrer le compte qui a créé le code ? | Seulement « Compte utilisé » ou « Autre compte », sans son nom |
-| 8 | Faut-il traiter les vues ? | Oui, mais une vue sans signe suspect n’est que comptée : certains outils en créent beaucoup |
+Le 28 décembre 2026 :
+
+1. **Lecture :** le code est lu avec « Chercher les contenus suspects », avant les tables. Aucun nouveau bouton.
+2. **Portée :** tout le code de la base est lu, quelles que soient les tables cochées. Un déclencheur peut agir sur une autre table.
+3. **Affichage :** tout le code trouvé est affiché, même sans signe suspect, sauf les vues (décision 8). Le code signalé vient en
+   premier.
+4. **Emplacement :** un tableau « Code de la base », entre « Tables de la base » et « Contenus suspects ».
+5. **Enregistrement :** deux nouvelles feuilles dans `Scan BDD - Contenus suspects.xlsx`.
+6. **Code entier :** il n’est pas enregistré. Le fichier donne un extrait et la commande qui permet de consulter le code dans l’outil
+   d’administration.
+7. **Compte qui a créé le code :** seulement « Compte utilisé » ou « Autre compte », sans son nom. « Autre compte » n’est pas une
+   alerte.
+8. **Vues :** toutes sont analysées, mais seules les suspectes sont affichées. Les autres sont comptées.
 
 ## Code à lire
 
@@ -273,8 +275,9 @@ Seulement dans GhostRider-Dev :
 - **Tableau « Code de la base » :** Type, Nom, Table, Signes trouvés, Force, Créé le, Extrait. Paginé et trié comme les autres,
   avec l’extrait sur trois lignes, comme dans « Contenus suspects ».
 - **Ordre :** forces forte, moyenne et faible, puis code sans signe suspect.
-- **Ligne d’état au-dessus du tableau :** nombre d’objets trouvés, nombre signalé et types non vérifiés.
-- **Base sans code :** « Aucun code dans cette base. », seulement si tous les types ont pu être vérifiés.
+- **Ligne d’état au-dessus du tableau :** nombre d’objets trouvés, nombre signalé et types non vérifiés, puis les vues non affichées.
+  Exemple : « 12 vue(s) sans signe suspect ».
+- **Base sans code :** « Aucun code dans cette base. », seulement si tous les types ont pu être vérifiés et s’il n’y a aucune vue.
 - **Bouton :** « Chercher les contenus suspects » garde son nom et reste désactivé sans table cochée.
 - **Arrêt demandé :** le code est lu en premier, donc déjà enregistré si la recherche des tables est interrompue.
 - **Extrait en texte simple :** jamais interprété comme du HTML, y compris au survol.
@@ -289,8 +292,8 @@ Dans `Scan BDD - Contenus suspects.xlsx`, ajouter deux feuilles :
 
 Précisions :
 
-- **Commande de consultation :** par exemple ``SHOW CREATE TRIGGER `nom` ;``. Elle affiche le code sans l’exécuter. GhostRider ne la
-  lance pas.
+- **Commande de consultation :** par exemple ``SHOW CREATE TRIGGER `nom` ;``. Sur PostgreSQL, elle utilise les fonctions
+  `pg_get_…` citées plus haut. Elle affiche le code sans l’exécuter. GhostRider ne la lance pas.
 - **Sécurité :** les noms et les extraits commençant par `=` restent du texte.
 - **Fichier produit avant ce chantier :** il reste lisible. Le tableau « Code de la base » invite à relancer la recherche.
 - **Feuilles existantes :** leur nom, leurs colonnes et leur contenu ne changent pas.
@@ -300,7 +303,8 @@ Précisions :
 - **Extrait :** environ 150 caractères autour du premier signe trouvé, ou le début du code s’il n’y en a pas.
 - **Secrets masqués :** un mot de passe ou un jeton écrit dans le code est remplacé par « [MASQUÉ] », avec les règles actuelles.
   Une fonction qui utilise `dblink` contient souvent un mot de passe : prévoir ce cas dans les tests.
-- **Compte :** son nom et son serveur ne sont ni affichés ni enregistrés.
+- **Compte :** son nom et son serveur ne sont ni affichés ni enregistrés. Sur PostgreSQL, qui n’enregistre pas le créateur, comparer
+  le propriétaire.
 - **Journal :** des nombres et des types seulement, jamais de code.
 
 ## Règles à respecter
@@ -313,7 +317,7 @@ Précisions :
 
 ## Étapes
 
-- [ ] Valider les [choix proposés](#choix-à-valider).
+- [x] Répondre aux huit questions de départ : voir [Décisions prises](#décisions-prises).
 - [ ] Lire le code sur MySQL, MariaDB et PostgreSQL, avec les droits et la couverture : `interface/recherche_bdd.py`, ou un module
   séparé s’il devient trop long.
 - [ ] Ajouter les signes propres au code SQL et le décodage des textes : `modules/motifs_recherche.py` et
@@ -349,6 +353,7 @@ Sur MySQL, MariaDB et PostgreSQL :
 - Un déclencheur qui donne les droits d’administrateur est signalé avec une force forte.
 - Un script caché en hexadécimal dans un déclencheur est trouvé.
 - Tout déclencheur, événement, procédure ou fonction visible figure dans le tableau, même sans signe suspect.
+- Une vue suspecte figure dans le tableau. Les autres vues sont comptées.
 - Un droit manquant est annoncé clairement, avec le nom du droit à demander.
 - La recherche dans les tables donne les mêmes résultats qu’avant.
 - Aucun code n’est exécuté, et la base n’est pas modifiée.
