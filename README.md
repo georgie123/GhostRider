@@ -172,8 +172,7 @@ Certaines fonctionnalités de l'interface et/ou du mode autonome sont encore en 
 
 En priorité :
 
-- Réfléchir à la construction d'une base PostgreSQL de référence, hébergée en ligne : types de sites, structures, tables, configurations par défaut, etc.
-- Réfléchir au stockage en ligne des fichiers infectés et blanchis, pour pouvoir à long terme les récupérer et en ajouter depuis GhostRider.
+- Utiliser MetaWeb, la base de référence des outils web et des fichiers blanchis ou infectés, développée dans un projet séparé.
 
 Ensuite :
 
