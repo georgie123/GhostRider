@@ -616,13 +616,15 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**28 décembre 2026 — code caché dans les bases. En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** Sans effet visible dans `GhostRider.exe`, où la page Scan BDD n'existe pas.
+**28 décembre 2026 — code caché dans les bases, intégré à la cinquième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** Sans effet visible dans `GhostRider.exe`, où la page Scan BDD n'existe pas. SHA-256 : `86c3c278e51c9b72ced66694be2226a64a902a8e5a3401c12af26a3b76465580`.
 
 - `interface/code_bdd.py` (nouveau), `recherche_bdd.py`, `scan_bdd.py` et `modules/motifs_recherche.py` : [lecture du code de la base](#scan-bdd-de-linterface), signes propres au SQL, droits et couverture.
 - `interface/fenetre.py` : tableau « Code de la base » et phrase ajoutée à « Grands principes » dans Scan BDD.
 - `interface/ressources/langues/en.json` : traductions correspondantes.
 
-Validation des sources : 429 tests pour chaque édition, sans échec ; essais sur MySQL 8.0, MariaDB 11.2 et PostgreSQL 16, sur des serveurs temporaires et des données fictives, bases identiques avant et après ; affichage contrôlé en français et en anglais, dans une grande et une petite fenêtre.
+Validation des sources : 429 tests pour chaque édition, sans échec ; essais sur MySQL 8.0, MariaDB 11.2 et PostgreSQL 16, sur des serveurs temporaires et des données fictives, bases identiques avant et après ; affichage contrôlé en français et en anglais, dans une grande et une petite fenêtre. Pendant la fabrication, les 429 tests ont été relancés pour chaque édition : Python s'est arrêté une fois anormalement à la fermeture d'un fichier dont les 5 tests avaient réussi, défaut intermittent déjà connu ; neuf nouveaux passages de ce fichier ont réussi.
+
+Validation de l'exécutable : version, profil et pilotes embarqués ; 99 tests avec les modules extraits de l'exécutable, dont un ignoré ; scan et exports de l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La lecture du code n'a pas encore été essayée depuis l'exécutable sur une vraie base.
 
 **28 décembre 2026 — corrections de la version 1.7, intégrées à la quatrième fabrication de `GhostRider-Dev.exe` 1.7, validée par l'utilisateur le même jour. En attente de fabrication dans `GhostRider.exe`.** Elles viennent du test complet filmé de la troisième fabrication, réussi le même jour. `GhostRider.exe` ne les contient pas. SHA-256 : `4640d3e7df6007c92b937dfd11336a7979660e162211e57871818505fd754b54`.
 
