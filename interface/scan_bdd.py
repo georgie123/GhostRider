@@ -134,6 +134,10 @@ class ErreurBase(ValueError):
     pass
 
 
+class LiaisonPerdue(ErreurBase):
+    """La base ne répond plus, même après une nouvelle connexion."""
+
+
 def acces_manquants(acces):
     return [nom for cle, nom in (('serveur', t('Serveur')), ('nom_base', t('Nom de la base')), ('utilisateur', t('Utilisateur')))
             if not (acces.get(cle) or '').strip()]

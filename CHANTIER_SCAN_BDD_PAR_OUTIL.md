@@ -27,13 +27,13 @@ partie pour Joomla, LimeSurvey et OwnCloud.
 
 | Étape | Contenu | État |
 | --- | --- | --- |
-| 1 | Code caché dans la base | [Chantier séparé](CHANTIER_CODE_CACHE_BDD.md), indépendant de MetaWeb |
+| 1 | Code caché dans la base | Développé : [chantier séparé](PRÉ-ARCHIVAGE_CHANTIER_CODE_CACHE_BDD.md) |
 | 2 | Comptes à privilèges | En attente de MetaWeb |
 | 3 | Journaux | En attente de MetaWeb |
 | 4 | Corrections proposées | En attente de MetaWeb |
 | 5 | Blocage des tables sensibles | En attente de MetaWeb |
 
-L’étape 1 ne dépend d’aucun outil. Elle peut être développée sans attendre.
+L’étape 1 ne dépend d’aucun outil : elle a été développée sans attendre MetaWeb.
 
 Ce chantier fixe les besoins et les grands principes. Chaque étape sera détaillée, ou séparée dans son propre chantier, avant son
 développement.
@@ -152,7 +152,7 @@ extensions.
 
 - Produire un fichier SQL de blocage et un fichier SQL de déblocage, jamais exécutés par GhostRider.
 - S’appuyer sur des déclencheurs, comme les scripts autonomes. Leur nom et leur contenu doivent rester reconnus par
-  l’[étape 1](CHANTIER_CODE_CACHE_BDD.md#blocages-proposés-par-le-mode-autonome).
+  l’[étape 1](PRÉ-ARCHIVAGE_CHANTIER_CODE_CACHE_BDD.md#blocages-proposés-par-le-mode-autonome).
 - Ne proposer que les tables présentes dans la base du site.
 - Expliquer les conséquences : tant que le blocage est actif, l’administration du site ne peut plus modifier ces éléments, et une mise à
   jour de l’outil peut échouer.

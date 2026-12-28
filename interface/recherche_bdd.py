@@ -1,15 +1,15 @@
-"""Recherche de contenus suspects dans les champs texte et JSON d'une base, en lecture seule et par lots."""
+"""Recherche de contenus suspects dans le code, puis les champs texte et JSON d'une base, en lecture seule et par lots."""
 from datetime import datetime
 import re
 import time
 
 from openpyxl import Workbook, load_workbook
 
-from interface import scan_bdd
+from interface import code_bdd, scan_bdd
 from interface.fragments_bdd import FORCES, MASQUE, Domaines, analyser, est_secret
 from interface.langues import t
 from interface.scan_bdd import (
-    DUREE_MAX, SQL_MYSQL, SQL_POSTGRESQL, TYPES_MYSQL, ErreurBase, RequeteTropLongue, _famille, _identite, _texte_erreur,
+    DUREE_MAX, SQL_MYSQL, SQL_POSTGRESQL, TYPES_MYSQL, ErreurBase, LiaisonPerdue, RequeteTropLongue, _famille, _identite, _texte_erreur,
     afficher_instant, afficher_nombre, dossier_resultats, enregistrer_classeur, nom_complet, remplir_feuille,
 )
 from interface.tableaux import Cellule
@@ -264,10 +264,6 @@ class LecturePostgresql(Lecture):
                 connexion.connexion.autocommit = True
 
 
-class LiaisonPerdue(ErreurBase):
-    """La base ne répond plus, même après une nouvelle connexion."""
-
-
 class Session:
     """Connexion rouverte après une coupure ou une requête trop longue."""
     def __init__(self, acces, mot_de_passe):
@@ -423,7 +419,7 @@ def _preparer_table(table):
 
 
 def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None, avancer=lambda etat: None, arret=lambda: False):
-    """Inspecter les tables cochées ; renvoie les alertes, la couverture de chaque table et le bilan."""
+    """Lire le code de la base, puis inspecter les tables cochées ; renvoie les alertes, la couverture de chaque table et le bilan."""
     session = Session(acces, mot_de_passe)
     domaines, alertes, couverture = Domaines(domaines), [], []
     fin, lentes, dernier = '', 0, 0
@@ -431,6 +427,8 @@ def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None
         annoncer(t('Connexion réussie et chiffrée\u00a0: {base} sur {serveur}', base=acces['nom_base'], serveur=acces['serveur']) if session.connexion.chiffree
                  else t('Connexion réussie, mais non chiffrée car le serveur ne le permet pas\u00a0: {base} sur {serveur}', base=acces['nom_base'], serveur=acces['serveur']))
         version, connues = session.connexion.version, session.lecture.structure()
+        # Tout le code est lu, quelles que soient les tables cochées : un déclencheur peut agir sur une autre table.
+        code = code_bdd.lire(session, domaines, annoncer, arret)
         cochees = sum(table['cochee'] for table in tables)
         annoncer(t('Tables à inspecter\u00a0: {nombre}', nombre=cochees))
         rang = 0
@@ -484,7 +482,7 @@ def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None
     etats = [ligne[2] for ligne in couverture]
     bilan = dict(fin=fin, completes=etats.count(COMPLETE), partielles=etats.count(PARTIELLE), non_lues=etats.count(NON_LUE),
                  trouves=sum(ligne[9] for ligne in couverture))
-    return alertes, couverture, dict(bilan, version=version)
+    return alertes, couverture, dict(bilan, version=version, code=code)
 
 
 def exporter(dossier, acces, alertes, couverture, bilan, date):
@@ -495,6 +493,7 @@ def exporter(dossier, acces, alertes, couverture, bilan, date):
     remplir_feuille(portee, COLONNES_COUVERTURE, couverture, (14, 34, 12, 44, 50, 34, 16, 20, 24, 18, 20))
     for feuille in (contenus, portee):
         feuille.auto_filter.ref = feuille.dimensions
+    code_bdd.ajouter_feuilles(classeur, bilan['code'])
     remplir_feuille(origine, ('Information', 'Valeur'), [*zip(('Type de base', 'Serveur', 'Port', 'Nom de la base'), _identite(acces)),
                     ('Date de la recherche', date), ('Version du serveur', bilan['version']), ('Recherche complète', 'Non' if bilan['fin'] else 'Oui'),
                     ('Tables lues en entier', bilan['completes']), ('Tables partielles', bilan['partielles']), ('Tables non lues', bilan['non_lues']),
@@ -505,8 +504,9 @@ def exporter(dossier, acces, alertes, couverture, bilan, date):
 def chercher(identifiant, base_sqlite, acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None, avancer=lambda etat: None, arret=lambda: False):
     dossier = dossier_resultats(identifiant, base_sqlite, acces)
     alertes, couverture, bilan = inspecter(acces, mot_de_passe, tables, domaines, annoncer, avancer, arret)
-    # Une recherche arrêtée avant toute lecture ne remplace pas la précédente.
-    bilan['enregistree'] = bool(not bilan['fin'] or bilan['completes'] or bilan['partielles'])
+    # Une recherche arrêtée avant la lecture d'une table ne remplace pas la précédente ; sans précédente, le code déjà lu est gardé.
+    bilan['enregistree'] = bool(not bilan['fin'] or bilan['completes'] or bilan['partielles']
+                                or (bilan['code']['lu'] and not (dossier / CLASSEUR_CONTENUS).exists()))
     if bilan['enregistree']:
         fichier = exporter(dossier, acces, alertes, couverture, bilan, datetime.now().replace(microsecond=0))
         annoncer(t('Fichier Excel enregistré\u00a0: {fichier}', fichier=fichier.name))
@@ -521,7 +521,14 @@ def phrase_bilan(bilan):
         phrases.append(t('{nombre} table(s) lue(s) en partie seulement.', nombre=bilan['partielles']))
     if bilan['non_lues']:
         phrases.append(t('{nombre} table(s) non lue(s).', nombre=bilan['non_lues']))
+    if 'code' in bilan:
+        phrases.append(code_bdd.phrase(bilan['code']))
     return ' '.join(phrases)
+
+
+def lire_code(dossier):
+    """Relire le code trouvé par la dernière recherche."""
+    return code_bdd.relire(dossier / CLASSEUR_CONTENUS if dossier else None)
 
 
 def lire_contenus(dossier):

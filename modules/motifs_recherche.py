@@ -275,3 +275,48 @@ MOTS_DE_SPAM_BDD = (
     (r'\breplica\s+(?:watch(?:es)?|handbags?)\b', ('replica',)), (r'\bcheap\s+(?:jerseys?|nike|handbags?)\b', ('cheap',)),
     (r'\bporno?\b', ('porn',)), (r'\bescort\s+(?:girls?|services?)\b', ('escort',)), (r'\bessay\s+writing\b', ('essay',)),
 )
+
+
+# CODE ENREGISTRÉ DANS LA BASE (interface/code_bdd.py) : DÉCLENCHEURS, ÉVÉNEMENTS, PROCÉDURES, FONCTIONS, RÈGLES ET VUES.
+# CES SIGNES S'AJOUTENT AUX FRAGMENTS CI-DESSUS. LES COMMENTAIRES SQL SONT DÉJÀ RETIRÉS ET LES TEXTES CODÉS DÉJÀ DÉCODÉS.
+SIGNE_COMPTES_SQL, SIGNE_LANGAGE_SQL, SIGNE_TEXTE_CODE_SQL = 'Écriture dans les comptes ou les droits', 'Langage sans restriction', 'Texte codé'
+SIGNES_CODE_SQL = (
+    (SIGNE_COMPTES_SQL, 'Forte'),
+    ('Fichier du serveur', 'Forte'),
+    ('Commande du système', 'Forte'),
+    ('Accès à un autre serveur', 'Moyenne'),
+    (SIGNE_LANGAGE_SQL, 'Moyenne'),
+    ('Requête construite pendant l’exécution', 'Faible'),
+    (SIGNE_TEXTE_CODE_SQL, 'Faible'),
+)
+# TABLES RECONNUES À LA FIN DE LEUR NOM, SANS TENIR COMPTE DU PRÉFIXE NI DE L'OUTIL
+TABLES_DE_COMPTES_SQL = r'(?:users|user_usergroup_map|usergroups|usermeta|permissions|user_groups|user_in_groups|group_user|authtoken)'
+PARTIE_DE_NOM_SQL = r'(?:`[^`]{1,64}`|"[^"]{1,64}"|[\w$%]{1,64})'
+TABLE_DE_COMPTES_SQL = (r'(?:' + PARTIE_DE_NOM_SQL + r'\s*\.\s*)?(?:`[^`]{0,60}' + TABLES_DE_COMPTES_SQL + r'`|"[^"]{0,60}' + TABLES_DE_COMPTES_SQL
+                        + r'"|[\w$]{0,60}' + TABLES_DE_COMPTES_SQL + r'(?![\w$]))')
+OPTIONS_ECRITURE_SQL = r'(?:\s+(?:LOW_PRIORITY|HIGH_PRIORITY|DELAYED|QUICK|IGNORE|ONLY)){0,3}'
+# SEULE UNE ÉCRITURE EST SIGNALÉE : LIRE LA TABLE DES COMPTES EST COURANT
+MOTIFS_CODE_SQL = (
+    (SIGNE_COMPTES_SQL, r'\b(?:INSERT|REPLACE|MERGE)' + OPTIONS_ECRITURE_SQL + r'\s+INTO\s+' + TABLE_DE_COMPTES_SQL),
+    (SIGNE_COMPTES_SQL, r'\b(?:INSERT|REPLACE)' + OPTIONS_ECRITURE_SQL + r'\s+' + TABLE_DE_COMPTES_SQL + r'\s*(?:\(|VALUES?\b|SELECT\b|SET\b)'),
+    (SIGNE_COMPTES_SQL, r'\bUPDATE' + OPTIONS_ECRITURE_SQL + r'\s+' + TABLE_DE_COMPTES_SQL + r'[^;]{0,300}?\bSET\b'),
+    (SIGNE_COMPTES_SQL, r'\bDELETE' + OPTIONS_ECRITURE_SQL + r'\s+FROM\s+(?:ONLY\s+)?' + TABLE_DE_COMPTES_SQL),
+    (SIGNE_COMPTES_SQL, r'\bTRUNCATE(?:\s+TABLE)?\s+(?:ONLY\s+)?' + TABLE_DE_COMPTES_SQL),
+    # COMPTES ET DROITS DU SERVEUR LUI-MÊME
+    (SIGNE_COMPTES_SQL, r'\b(?:CREATE|ALTER)\s+(?:USER|ROLE)\b'),
+    (SIGNE_COMPTES_SQL, r'\bGRANT\s+(?:ALL|SELECT|INSERT|UPDATE|DELETE|EXECUTE|SUPER|FILE|USAGE)\b[^;]{0,300}?\bTO\b'),
+    ('Fichier du serveur', r'\bINTO\s+(?:OUTFILE|DUMPFILE)\b'),
+    ('Fichier du serveur', r'\b(?:LOAD_FILE|lo_export|lo_import|pg_read_file|pg_read_binary_file|pg_file_write)\s*\('),
+    ('Fichier du serveur', r'\bCOPY\b[^;]{1,500}?\b(?:TO|FROM)\s+E?\''),
+    ('Commande du système', r'\bsys_(?:exec|eval)\s*\('),
+    ('Commande du système', r'\b(?:TO|FROM)\s+PROGRAM\s+(?:E?\'|\$)'),
+    ('Accès à un autre serveur', r'\bdblink\w{0,30}\s*\('),
+    ('Accès à un autre serveur', r'\bhttp_(?:get|post|put|patch|delete|head)\s*\('),
+    ('Requête construite pendant l’exécution', r'\bPREPARE\s+' + PARTIE_DE_NOM_SQL + r'\s+FROM\b'),
+    ('Requête construite pendant l’exécution', r'\bEXECUTE\s+(?!(?:FUNCTION|PROCEDURE|ON)\b)[\w\'"$(]'),
+    (SIGNE_TEXTE_CODE_SQL, r'\bFROM_BASE64\s*\('),
+    (SIGNE_TEXTE_CODE_SQL, r'\bdecode\s*\([^;]{1,2000}?,\s*\'base64\'\s*\)'),
+)
+# UN DÉCLENCHEUR PLACÉ SUR UNE TABLE DE COMPTES PEUT CHANGER LA LIGNE EN COURS SANS AUCUN INSERT NI UPDATE. LES DATES DE SUIVI SONT ADMISES
+CHAMP_SENSIBLE_SQL = r'\bNEW\s*\.\s*[`"]?(?!\w{0,40}(?:date|time|modif|updat|creat|_at\b))\w{1,64}[`"]?\s*:?='
+MOTIFS_LIGNE_DE_COMPTE_SQL = (r'\bSET\b(?:(?!\b(?:WHERE|SELECT|THEN)\b)[^;]){0,500}?' + CHAMP_SENSIBLE_SQL, r'(?:;|\bBEGIN|\bTHEN|\bELSE|\bLOOP)\s*' + CHAMP_SENSIBLE_SQL)

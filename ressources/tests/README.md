@@ -49,16 +49,19 @@ Ces fichiers ne sont pas fournis : les fichiers infectés déclencheraient les a
 
 La page **Scan BDD** n’existe que dans GhostRider-Dev. Le test la contrôle seulement si `BASE_SCAN_BDD` est renseignée. Il lit la base sans jamais y écrire. Préparer d’abord :
 
-- une base réservée aux essais, qui contient des contenus suspects fictifs et inoffensifs ;
+- une base réservée aux essais, qui contient des contenus suspects fictifs et inoffensifs, et si possible des déclencheurs fictifs ;
 - ses accès, avec le mot de passe, dans la page **Sites** de GhostRider-Dev ;
 - le champ **Domaine du site**, dans la même page : sans lui, la recherche est refusée ;
 - le fichier `contenus_suspects_attendus.json`, dans ce dossier, qui liste les contenus à retrouver. Il est ignoré par Git.
 
 ```json
 [
- {"table": "articles", "champ": "texte", "enregistrement": "id = 35", "famille": "Code PHP"}
+ {"table": "articles", "champ": "texte", "enregistrement": "id = 35", "famille": "Code PHP"},
+ {"code": "nom_du_declencheur", "signe": "Script externe"}
 ]
 ```
+
+Les lignes `code` sont facultatives : elles désignent un déclencheur à retrouver dans « Code de la base ». Pour le créer et le relire, l’utilisateur de la base doit avoir le droit `TRIGGER`.
 
 Le test vérifie ces éléments avant toute action et s’arrête s’il en manque un.
 
@@ -106,7 +109,7 @@ Le script prend toujours l’exécutable dans `interface/dist` du dossier `Ghost
 16. **Contrôle du serveur.** Le script ouvre une nouvelle fenêtre FileZilla et lit les dossiers des cinq témoins dans `/sites/_Site de test`, sans rien modifier. Les deux témoins nettoyés doivent être absents et les trois fichiers blanchis présents. Pendant cette étape, ne toucher ni au clavier ni à la souris. Si tout est conforme, le script rouvre pendant deux secondes chacun des deux dossiers d’où les témoins nettoyés ont disparu, puis FileZilla se ferme et le test continue. Sinon, le test s’arrête avant la confirmation dans GhostRider, indique les fichiers en cause et laisse FileZilla ouvert. Le lot reste en attente : vérifier le bilan du script SSH, puis terminer ou annuler le lot avant de relancer le test. Un dossier illisible arrête aussi le test : il ne vaut pas preuve de nettoyage.
 17. **Contrôle et restauration locale.** Le test confirme le lot dans GhostRider et vérifie que les deux témoins sont en quarantaine locale et que les trois fichiers blanchis sont intacts. Après deux secondes, il restaure les deux témoins via GhostRider pour préparer la prochaine recette.
 
-18. **Scan BDD, avec GhostRider-Dev seulement.** Le script choisit le site et la base de test, lance le scan, puis la recherche de contenus suspects dans toutes les tables. Il attend au plus 5 minutes pour le scan et 30 minutes pour la recherche. Il lit ensuite `Scan BDD - Contenus suspects.xlsx` et vérifie que chaque contenu attendu est signalé, au bon endroit et dans la bonne famille. Il vérifie aussi que le tableau affiché correspond au classeur. Les autres contenus signalés sont seulement comptés : une base réelle peut en contenir. Un contenu manquant ou une recherche incomplète arrête le test. Cette étape vient en dernier : son échec ne remet pas en cause les précédentes.
+18. **Scan BDD, avec GhostRider-Dev seulement.** Le script choisit le site et la base de test, lance le scan, puis la recherche de contenus suspects dans toutes les tables. Il attend au plus 5 minutes pour le scan et 30 minutes pour la recherche. Il lit ensuite `Scan BDD - Contenus suspects.xlsx` et vérifie que chaque contenu attendu est signalé, au bon endroit et dans la bonne famille. Il vérifie aussi que le tableau affiché correspond au classeur et que les déclencheurs attendus, s’il y en a, sont signalés dans la feuille « Code de la base ». Les autres contenus signalés sont seulement comptés : une base réelle peut en contenir. Un contenu manquant ou une recherche incomplète arrête le test. Cette étape vient en dernier : son échec ne remet pas en cause les précédentes.
 
 ### Résultat attendu
 

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from interface import NOM_APPLICATION, PAGES, PAGES_MENU, VERSION
-from interface import recherche_bdd, scan_bdd
+from interface import code_bdd, recherche_bdd, scan_bdd
 from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
 from interface.bases_donnees import BlocBases, EssaiConnexion, FenetreBase, nom_base, obtenir_mot_de_passe
 from interface.cartes import CarteSelection
@@ -425,7 +425,7 @@ class Fenetre(QMainWindow):
     def _tableaux(self):
         return dict(gestion=self.diagnostics.gestion, rapport=self.diagnostics.rapport,
                     nettoyages=self.nettoyages.gestion, quarantaine=self.nettoyages.quarantaine, tables=self.tables_bdd,
-                    contenus=self.contenus_bdd)
+                    code=self.code_base, contenus=self.contenus_bdd)
 
     def reconstruire(self):
         """Refaire le contenu dans la langue courante, sans perdre ce qui est affiché ou saisi."""
@@ -1003,6 +1003,7 @@ class Fenetre(QMainWindow):
             t('Le scan lit votre base de données sans jamais la modifier.\n'
             'Il est abandonné si une requête dure plus de 45 secondes.\n'
             'La recherche de contenus suspects lit le contenu des tables cochées, sans rien modifier. Un contenu suspect n’est pas forcément une infection.\n'
+            'Elle lit aussi le code enregistré dans la base, comme les déclencheurs, sans jamais l’exécuter.\n'
             'Les extraits sont enregistrés dans un fichier Excel sur votre ordinateur. Ils peuvent contenir des données personnelles\u00a0: '
             'vérifiez-les avant de partager ce fichier.')))
         carte = self.carte(page, t('Lancer un scan BDD'))
@@ -1052,6 +1053,8 @@ class Fenetre(QMainWindow):
         self.tables_bdd.actions.addWidget(self.dossier_bdd)
         self.tables_bdd.actions.addStretch()
         page.addWidget(self.tables_bdd)
+        self.code_base = TableauPagine(t('Code de la base'), code_bdd.COLONNES_AFFICHEES, large=True, texte_long=True)
+        page.addWidget(self.code_base)
         self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True, texte_long=True)
         page.addWidget(self.contenus_bdd)
         page.addStretch()
@@ -1098,13 +1101,16 @@ class Fenetre(QMainWindow):
         modele.coches = {modele.cle(ligne) for ligne in modele.originales} - decochees
         self.tables_bdd.actualiser()
         self.dossier_bdd.setEnabled(self.dossier_tables is not None)
-        contenus = dict(lignes=[], message=t('Choisissez une base pour consulter ses contenus suspects.'), erreur=False)
-        if acces is not None:
-            try:
-                contenus = recherche_bdd.lire_contenus(self.dossier_tables)
-            except Exception as erreur:
-                contenus.update(message=str(erreur), erreur=True)
-        self.contenus_bdd.afficher(contenus)
+        for tableau, lire, invitation in (
+                (self.code_base, recherche_bdd.lire_code, t('Choisissez une base pour consulter son code.')),
+                (self.contenus_bdd, recherche_bdd.lire_contenus, t('Choisissez une base pour consulter ses contenus suspects.'))):
+            contenu = dict(lignes=[], message=invitation, erreur=False)
+            if acces is not None:
+                try:
+                    contenu = lire(self.dossier_tables)
+                except Exception as erreur:
+                    contenu.update(message=str(erreur), erreur=True)
+            tableau.afficher(contenu)
 
     def actualiser_action_scan_bdd(self):
         acces = self.acces_choisi()

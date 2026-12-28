@@ -1417,12 +1417,21 @@ def lire_contenus_attendus():
         raise FileNotFoundError(f"Liste des contenus suspects attendus introuvable : {CONTENUS_ATTENDUS}")
     try:
         attendus = {(ligne["table"], ligne["champ"], ligne["enregistrement"]): ligne["famille"]
-                    for ligne in json.loads(CONTENUS_ATTENDUS.read_text(encoding="utf-8"))}
+                    for ligne in json.loads(CONTENUS_ATTENDUS.read_text(encoding="utf-8")) if "code" not in ligne}
     except (ValueError, KeyError, TypeError) as erreur:
         raise ValueError(f"{CONTENUS_ATTENDUS.name} est illisible. Refaites la base de test.") from erreur
     if not attendus:
         raise ValueError(f"{CONTENUS_ATTENDUS.name} ne contient aucun contenu attendu.")
     return attendus
+
+
+def lire_code_attendu():
+    """Lit les déclencheurs à retrouver : {nom: signe}. Une base de test préparée avant ce contrôle n’en a aucun."""
+    try:
+        return {ligne["code"]: ligne["signe"]
+                for ligne in json.loads(CONTENUS_ATTENDUS.read_text(encoding="utf-8")) if "code" in ligne}
+    except (ValueError, KeyError, TypeError) as erreur:
+        raise ValueError(f"{CONTENUS_ATTENDUS.name} est illisible. Refaites la base de test.") from erreur
 
 
 def verifier_acces_scan_bdd(connexion, identifiant):
@@ -1443,6 +1452,7 @@ def verifier_acces_scan_bdd(connexion, identifiant):
     if not mots_de_passe[0]:
         raise RuntimeError("Le mot de passe de la base de test n’est pas enregistré dans la page Sites de GhostRider-Dev.")
     lire_contenus_attendus()
+    lire_code_attendu()
 
 
 def verifier_preparation():
@@ -1793,6 +1803,14 @@ def controler_contenus_suspects(lignes, attendus):
     return len(set(trouves) - set(attendus))
 
 
+def controler_code_suspect(lignes, attendus):
+    """Vérifie que chaque déclencheur attendu est signalé dans le code de la base."""
+    trouves = {ligne.get("Nom"): ligne.get("Signes trouvés", "").split(", ") for ligne in lignes}
+    absents = [f"{nom} : {signe}" for nom, signe in attendus.items() if signe not in trouves.get(nom, ())]
+    if absents:
+        raise RuntimeError(f"{len(absents)} code(s) suspect(s) attendu(s) sur {len(attendus)} non signalé(s) :\n- " + "\n- ".join(absents))
+
+
 def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
     """Liste les tables, cherche les contenus suspects, puis vérifie le classeur Excel. Rien n’est écrit dans la base."""
     attendus = lire_contenus_attendus()
@@ -1828,6 +1846,10 @@ def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
         raise RuntimeError("Le tableau des contenus suspects ne correspond pas au classeur Excel.")
     afficher(f"Les {len(attendus)} contenus suspects attendus ont été trouvés, avec {autres} autre(s) contenu(s) à vérifier.",
              "green")
+    code_attendu = lire_code_attendu()
+    if code_attendu:
+        controler_code_suspect(lire_feuille(classeurs[0], "Code de la base"), code_attendu)
+        afficher(f"Les {len(code_attendu)} déclencheurs suspects attendus ont été trouvés dans le code de la base.", "green")
     pause()
 
 

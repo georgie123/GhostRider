@@ -1,6 +1,7 @@
 # Chantier code caché dans la base
 
-**État au 28 décembre 2026 : les huit [décisions](#décisions-prises) sont prises par l’auteur. Rien n’est encore développé.**
+**État au 28 décembre 2026 : développé dans le code et testé, pas encore visible dans une interface fabriquée. Il reste deux
+[étapes](#étapes) à faire avec l’auteur.**
 
 ## Sommaire
 
@@ -212,6 +213,8 @@ redirections, spam et signatures. Les catégories et les forces ne changent pas.
   de départ : `users`, `user_usergroup_map`, `usergroups`, `usermeta`, `permissions`, `user_groups`, `user_in_groups`, `group_user`
   et `authtoken`.
 - **Lecture ou écriture :** seule une écriture est signalée. Lire la table des comptes, par exemple dans une vue, est courant.
+- **Ligne en cours :** un déclencheur placé sur une table de comptes est signalé s’il change la ligne en cours, par exemple avec
+  `SET NEW.block = 0`. Une date de suivi, comme `modified`, est admise.
 - **Écriture hors d’un déclencheur :** la même règle vaut pour les événements, les procédures et les fonctions.
 - **Code légitime :** une boutique ou un forum peut mettre à jour ses comptes par un déclencheur. Le vocabulaire reste donc
   « code suspect », jamais « code infecté ».
@@ -257,8 +260,8 @@ pourrait sinon nommer son déclencheur `bloquer_…` pour ne pas être vu.
   un autre compte. Leur absence n’est confirmée que si le compte a un droit sur les procédures de la base (`EXECUTE`,
   `CREATE ROUTINE` ou `ALTER ROUTINE`).
 - **Droits donnés par un rôle :** l’essai montre qu’ils n’apparaissent pas dans ces deux tables, sur MySQL comme sur MariaDB,
-  alors que le code est bien visible. Le code trouvé est affiché, mais l’état reste « Non vérifié ». Chercher pendant le
-  développement un moyen sûr de reconnaître ces droits.
+  alors que le code est bien visible. Le code trouvé est affiché, mais l’état reste « Non vérifié ». Seul le droit
+  `EVENT` peut être confirmé autrement : le serveur refuse `SHOW EVENTS` sans lui.
 - **Ne pas utiliser `SHOW GRANTS` :** sur MariaDB, sa réponse contient le mot de passe haché du compte.
 - **Message final :** il doit citer ce qui n’a pas été vérifié. Exemple : « Aucun code suspect trouvé. Les déclencheurs et les
   événements n’ont pas pu être vérifiés : votre utilisateur n’a pas le droit de les voir. »
@@ -279,7 +282,8 @@ Seulement dans GhostRider-Dev :
   Exemple : « 12 vue(s) sans signe suspect ».
 - **Base sans code :** « Aucun code dans cette base. », seulement si tous les types ont pu être vérifiés et s’il n’y a aucune vue.
 - **Bouton :** « Chercher les contenus suspects » garde son nom et reste désactivé sans table cochée.
-- **Arrêt demandé :** le code est lu en premier, donc déjà enregistré si la recherche des tables est interrompue.
+- **Arrêt demandé :** le code est lu en premier, donc déjà enregistré si la recherche des tables est interrompue. Exception : avant la
+  lecture de la première table, le résultat précédent, s’il existe, est conservé.
 - **Extrait en texte simple :** jamais interprété comme du HTML, y compris au survol.
 
 ### Fichier Excel
@@ -318,18 +322,20 @@ Précisions :
 ## Étapes
 
 - [x] Répondre aux huit questions de départ : voir [Décisions prises](#décisions-prises).
-- [ ] Lire le code sur MySQL, MariaDB et PostgreSQL, avec les droits et la couverture : `interface/recherche_bdd.py`, ou un module
-  séparé s’il devient trop long.
-- [ ] Ajouter les signes propres au code SQL et le décodage des textes : `modules/motifs_recherche.py` et
-  `interface/fragments_bdd.py`.
-- [ ] Ajouter les deux feuilles au fichier Excel et continuer à lire les anciens fichiers.
-- [ ] Ajouter le tableau à la page Scan BDD : `interface/fenetre.py`.
-- [ ] Traduire les textes : `interface/ressources/langues/en.json`.
-- [ ] Écrire les tests internes et essayer sur des serveurs temporaires.
-- [ ] Mettre à jour `ressources/DOCUMENTATION_TECHNIQUE.md`, y compris l’annexe des modifications en attente, et les consignes
+- [x] Lire le code sur MySQL, MariaDB et PostgreSQL, avec les droits et la couverture : nouveau module
+  `interface/code_bdd.py`, appelé par `interface/recherche_bdd.py`.
+- [x] Ajouter les signes propres au code SQL et le décodage des textes : `modules/motifs_recherche.py` et
+  `interface/code_bdd.py`.
+- [x] Ajouter les deux feuilles au fichier Excel et continuer à lire les anciens fichiers.
+- [x] Ajouter le tableau à la page Scan BDD : `interface/fenetre.py`.
+- [x] Traduire les textes : `interface/ressources/langues/en.json`.
+- [x] Écrire les tests internes et essayer sur des serveurs temporaires.
+- [x] Mettre à jour `ressources/DOCUMENTATION_TECHNIQUE.md`, y compris l’annexe des modifications en attente, et les consignes
   locales.
-- [ ] Ajouter un déclencheur fictif à la base de test de l’auteur et le contrôler dans le test de l’interface. Mettre à jour
-  `ressources/tests/README.md`. Le compte qui prépare la base de test doit avoir le droit de créer un déclencheur.
+- [x] Prévoir deux déclencheurs fictifs dans la préparation de la base de test, les contrôler dans le test de l’interface et mettre à
+  jour `ressources/tests/README.md`.
+- [ ] Refaire la base de test, par l’auteur. Son compte doit avoir le droit de créer un déclencheur.
+- [ ] Essayer la recherche dans l’interface, sur la base de test.
 
 ## Contrôles
 
