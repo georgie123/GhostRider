@@ -604,7 +604,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**28 décembre 2026 — corrections de la version 1.7, pas encore fabriquées.** Elles viennent du test complet filmé de `GhostRider-Dev.exe` 1.7, réussi le même jour. Les exécutables déjà fabriqués ne les contiennent pas.
+**28 décembre 2026 — corrections de la version 1.7, intégrées à la quatrième fabrication de `GhostRider-Dev.exe` 1.7, validée par l'utilisateur le même jour. En attente de fabrication dans `GhostRider.exe`.** Elles viennent du test complet filmé de la troisième fabrication, réussi le même jour. `GhostRider.exe` ne les contient pas. SHA-256 : `4640d3e7df6007c92b937dfd11336a7979660e162211e57871818505fd754b54`.
 
 - `interface/recherche_bdd.py` : force « Faible » et explication pour les adresses notées par Joomla, colonne « Explication », lecture des classeurs antérieurs.
 - `interface/fragments_bdd.py` : mots des filtres antispam ignorés.
@@ -612,11 +612,11 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/fenetre.py` : Scan BDD dans l'encart Parcours de `GhostRider-Dev`, et bouton « Produire le script de nettoyage » grisé quand il est désactivé, dans les deux éditions.
 - `interface/ressources/langues/en.json` : traductions correspondantes.
 
-Validation des sources : 409 tests pour chaque édition, sans échec. Un fichier de tests de l'édition stable s'est arrêté anormalement une fois, défaut intermittent déjà connu ; relancé huit fois, il réussit. L'affichage a été contrôlé hors écran avec le classeur de la base de test. Restent à faire : la fabrication et une nouvelle recherche sur cette base.
+Validation : 409 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 97 tests avec les modules extraits de l'exécutable, dont un ignoré ; scan et exports de l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. Recherche rejouée avec l'exécutable sur la base de test : les 13 contenus fictifs sont trouvés, et les autres alertes passent de 45 à 42. L'essai de l'utilisateur est validé.
 
-**27 décembre 2026 — version 1.7, `GhostRider-Dev.exe` fabriqué, en attente de validation.** La version 1.6.1, fabriquée la veille et jamais publiée, y est reprise. `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
+**27 décembre 2026 — version 1.7, `GhostRider-Dev.exe` fabriqué et validé le 28 décembre 2026. En attente de fabrication dans `GhostRider.exe`.** La version 1.6.1, fabriquée la veille et jamais publiée, y est reprise. `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
 
-`GhostRider-Dev.exe` 1.7 a été fabriqué une troisième fois le 28 décembre 2026, avec tous les lots ci-dessous. SHA-256 : `446f3d6be0acb1f10df93f0a615cb5fa454b4bea38a35be9a8dde96d008f29ee`. Validation : 392 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 97 tests avec les modules extraits de l'exécutable, dont trois ignorés ; scan, exports et évolution d'une ancienne base avec l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La version 1.6 lit et modifie toujours une base enrichie par la 1.7, sans perdre les domaines. L'essai de l'utilisateur, commencé le 27 décembre sur la deuxième fabrication, est correct jusqu'ici. Restent à faire : un blanchiment d'essai dans l'interface, l'essai du scan BDD et de la recherche de contenus suspects sur une grosse base, et l'essai sur une vraie base PostgreSQL.
+`GhostRider-Dev.exe` 1.7 a été fabriqué une troisième fois le 28 décembre 2026, avec tous les lots ci-dessous. SHA-256 : `446f3d6be0acb1f10df93f0a615cb5fa454b4bea38a35be9a8dde96d008f29ee`. Cet exécutable est remplacé par la quatrième fabrication. Validation : 392 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 97 tests avec les modules extraits de l'exécutable, dont trois ignorés ; scan, exports et évolution d'une ancienne base avec l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La version 1.6 lit et modifie toujours une base enrichie par la 1.7, sans perdre les domaines. Le test complet du 28 décembre a réussi, avec un blanchiment et la recherche de contenus suspects sur une grosse base. Reste à faire : l'essai sur une vraie base PostgreSQL.
 
 **Premier lot : noms, page Sites et scan BDD.**
 
