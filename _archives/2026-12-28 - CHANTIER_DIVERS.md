@@ -74,7 +74,7 @@ BDD (en test) n’avait ni l’un ni l’autre.
   plus que la fonctionnalité est en préparation : il décrit le scan et la recherche de contenus suspects ;
 - le bouton « Lancer le scan BDD » est actif dès qu’une base prête à être scannée est choisie.
 
-Le fonctionnement du scan est décrit dans le [chantier Scan BDD](PRÉ-ARCHIVAGE_CHANTIER_SCAN_BDD.md). La page Protection ne
+Le fonctionnement du scan est décrit dans le [chantier Scan BDD](2026-12-28%20-%20CHANTIER_SCAN_BDD.md). La page Protection ne
 change pas : son bouton reste grisé.
 
 **Contrôles :** présentation de l’encart comparée à celle de Protection, puis bouton avec et sans base choisie, en français et
@@ -251,7 +251,7 @@ au-dessus de lui.
 **À modifier :** l’outil vidéo local `portrait.py`, fonction `fond`, pour les scènes seulement. Dessiner une variante de
 `Fantome.svg` avec les pupilles en (24 ; 26,3) et (40 ; 26,3), au lieu de (26 ; 32) et (42 ; 32). Ne pas changer le titre et
 la fin, où les yeux sont entiers, ni `Fantome.svg`, utilisé par l’interface. Indiquer ce choix dans
-[FABRICATION_VIDEO.md](ressources/tests/FABRICATION_VIDEO.md#version-en-portrait).
+[FABRICATION_VIDEO.md](https://github.com/georgie123/GhostRider/blob/dev/ressources/tests/FABRICATION_VIDEO.md#version-en-portrait).
 
 La vidéo déjà publiée ne change pas.
 

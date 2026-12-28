@@ -2,7 +2,7 @@
 
 Cinq corrections relevées le 28 décembre 2026, pendant le test complet filmé de `GhostRider-Dev.exe` 1.7.
 
-**État : à valider par l’auteur. Aucune correction n’est commencée.**
+**État : validé par l’auteur le 28 décembre 2026, avec les propositions décrites. Développement en cours.**
 
 ## Sommaire
 
@@ -13,8 +13,8 @@ Cinq corrections relevées le 28 décembre 2026, pendant le test complet filmé 
   - [Extraits coupés](#extraits-coupés)
   - [Scan BDD absent de Parcours](#scan-bdd-absent-de-parcours)
   - [Bouton rouge désactivé](#bouton-rouge-désactivé)
-- [Décisions à prendre](#décisions-à-prendre)
-- [Points repris des chantiers figés](#points-repris-des-chantiers-figés)
+- [Décisions prises](#décisions-prises)
+- [Points repris des chantiers archivés](#points-repris-des-chantiers-archivés)
 - [Documents et tests à mettre à jour](#documents-et-tests-à-mettre-à-jour)
 - [Critères de recette](#critères-de-recette)
 
@@ -118,7 +118,7 @@ GhostRider garde son texte actuel, car sa page Scan BDD n’existe pas.
 
 ### Bouton rouge désactivé
 
-- [ ] À faire, si l’auteur confirme.
+- [ ] À faire.
 
 **Constat :** dans Nettoyages, le bouton « Produire le script de nettoyage » est désactivé quand aucun fichier n’est coché,
 mais il reste rouge vif. Il semble cliquable et ne réagit pas.
@@ -130,16 +130,16 @@ rouge dès qu’un fichier est coché. Son nom, son action et le script produit 
 
 **À modifier :** `interface/fenetre.py`, style `nettoyer:disabled`. Le changement concerne GhostRider et GhostRider-Dev.
 
-## Décisions à prendre
+## Décisions prises
 
-- [ ] Adresses notées par Joomla : les garder en force « Faible », comme proposé, ou ne plus les signaler du tout ?
-- [ ] Bouton rouge : les consignes locales demandent de garder ce bouton à l’identique. Confirmer qu’il peut être grisé quand
-  il est désactivé.
+Le 28 décembre 2026 :
 
-## Points repris des chantiers figés
+- Adresses notées par Joomla : elles restent signalées, avec la force « Faible » et une explication.
+- Bouton rouge : il est grisé quand il est désactivé, dans les deux éditions. Le reste du bouton est inchangé.
 
-Ces points restent ouverts dans les deux chantiers préfixés « PRÉ-ARCHIVAGE_ ». Les suivre ici permet d’archiver ces
-chantiers, après accord de l’auteur.
+## Points repris des chantiers archivés
+
+Ces points restaient ouverts dans les deux chantiers archivés le 28 décembre 2026. Ils sont maintenant suivis ici.
 
 Du chantier Scan BDD :
 

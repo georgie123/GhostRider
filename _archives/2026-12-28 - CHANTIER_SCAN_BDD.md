@@ -721,33 +721,33 @@ entier. »
 ## Maquettes
 
 Ces dessins montrent la liste des tables telle qu’elle était prévue, avant l’essai et la recherche, avec le menu et
-la version prévus par le [chantier divers](CHANTIER_DIVERS.md). Les noms, les adresses et les tables sont fictifs.
+la version prévus par le [chantier divers](2026-12-28%20-%20CHANTIER_DIVERS.md). Les noms, les adresses et les tables sont fictifs.
 
 ### Maquette de la page Sites
 
 Depuis l’essai, « Bases de données » a son [propre encart](#champs), sous la configuration du site.
 
-![Page Sites avec deux bases de données enregistrées](ressources/images/maquettes/scan-bdd-1-sites.svg)
+![Page Sites avec deux bases de données enregistrées](../ressources/images/maquettes/scan-bdd-1-sites.svg)
 
 ### Maquette de la fenêtre d’une base
 
 Elle s’ouvre avec « Ajouter une base » ou « Modifier ». Ici, le test de connexion a réussi.
 
-![Fenêtre de modification d’une base de données](ressources/images/maquettes/scan-bdd-2-base.svg)
+![Fenêtre de modification d’une base de données](../ressources/images/maquettes/scan-bdd-2-base.svg)
 
 ### Maquette des messages d’échec
 
-![Messages affichés quand la connexion échoue](ressources/images/maquettes/scan-bdd-3-messages.svg)
+![Messages affichés quand la connexion échoue](../ressources/images/maquettes/scan-bdd-3-messages.svg)
 
 ### Maquette de la page Scan BDD
 
-![Page Scan BDD prête à lancer un scan](ressources/images/maquettes/scan-bdd-4-page.svg)
+![Page Scan BDD prête à lancer un scan](../ressources/images/maquettes/scan-bdd-4-page.svg)
 
 ### Maquette des résultats
 
 La même page, une fois le scan terminé. L’encart « Grands principes » reste en haut de la page ; il n’est pas redessiné ici.
 
-![Page Scan BDD avec la liste des tables](ressources/images/maquettes/scan-bdd-5-tables.svg)
+![Page Scan BDD avec la liste des tables](../ressources/images/maquettes/scan-bdd-5-tables.svg)
 
 ## Règles à respecter
 
