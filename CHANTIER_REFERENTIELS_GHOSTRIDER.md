@@ -621,7 +621,7 @@ ouvrir les pages : à relire avant de souscrire.
 - **Limite des empreintes :** un seul caractère changé donne une autre empreinte. La base complète les motifs, elle ne les remplace pas.
 
 Les premières réflexions sur les effets dans le scan et la signature des verdicts restent lisibles dans la
-[première version du chantier de stockage](https://github.com/georgie123/GhostRider/blob/acc051799c8de1d1cbc8a662b442db768197cf62/CHANTIER_STOCKAGE_EN_LIGNE.md).
+[première version du chantier de stockage](https://github.com/georgie123/GhostRider/blob/0ac115d119c8962e99c6bc6db36493adf75b2de4/CHANTIER_STOCKAGE_EN_LIGNE.md).
 
 ### Fichier JSON de GhostRider
 
