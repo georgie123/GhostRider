@@ -601,7 +601,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 **27 décembre 2026 — version 1.7, `GhostRider-Dev.exe` fabriqué, en attente de validation.** La version 1.6.1, fabriquée la veille et jamais publiée, y est reprise. `GhostRider.exe` reste en 1.6 et n'intègre pas ces modifications.
 
-`GhostRider-Dev.exe` 1.7 a été fabriqué une seconde fois le 27 décembre au soir, avec les trois lots ci-dessous. SHA-256 : `716530e6ff6b70887b5fb0d7289044fa6e31ff75d70de096afec6008866ba32e`. Validation : 363 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 77 tests avec les modules extraits de l'exécutable, dont un ignoré ; scan, exports et évolution d'une ancienne base avec l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La version 1.6 lit et modifie toujours une base enrichie par la 1.7, sans perdre les domaines. Restent à faire : l'essai de l'interface par l'utilisateur, la comparaison des nombres relevés et la recherche de contenus suspects sur la base du site de test, et l'essai sur une vraie base PostgreSQL.
+`GhostRider-Dev.exe` 1.7 a été fabriqué une troisième fois le 28 décembre 2026, avec tous les lots ci-dessous. SHA-256 : `446f3d6be0acb1f10df93f0a615cb5fa454b4bea38a35be9a8dde96d008f29ee`. Validation : 392 tests pour chaque édition, sans échec ; version, profil et pilotes embarqués ; 97 tests avec les modules extraits de l'exécutable, dont trois ignorés ; scan, exports et évolution d'une ancienne base avec l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows. La version 1.6 lit et modifie toujours une base enrichie par la 1.7, sans perdre les domaines. L'essai de l'utilisateur, commencé le 27 décembre sur la deuxième fabrication, est correct jusqu'ici. Restent à faire : un blanchiment d'essai dans l'interface, l'essai du scan BDD et de la recherche de contenus suspects sur une grosse base, et l'essai sur une vraie base PostgreSQL.
 
 **Premier lot : noms, page Sites et scan BDD.**
 
@@ -636,11 +636,11 @@ Validation des sources : 340 tests pour chaque édition, sans échec, et essai s
 
 Validation des sources : 363 tests pour chaque édition. Ceux qui ont échoué au premier passage, à cause des nouvelles colonnes et d'une erreur d'infobulle, ont été corrigés puis relancés avec succès. Recherche essayée sur des serveurs MySQL 8.0, MariaDB 11.2 et PostgreSQL 16 temporaires.
 
-**27 décembre 2026 — un blanchiment n'en efface plus un autre.** Pas encore fabriqué : absent de la seconde fabrication de `GhostRider-Dev.exe` 1.7. Concerne aussi `GhostRider.exe`.
+**27 décembre 2026 — un blanchiment n'en efface plus un autre.** Intégré à la troisième fabrication de `GhostRider-Dev.exe` 1.7. Concerne aussi `GhostRider.exe`, pas encore refabriqué.
 
 - `interface/blanchiment.py` : [copie numérotée](#diagnostics-et-blanchiment) si la destination contient déjà un autre fichier, sans doublon pour un contenu identique. Les textes de l'interface et les scans sont inchangés.
 
-Validation des sources : 8 essais sous Linux avec des données fictives, dont trois sites avec le même chemin et des contenus différents, un contenu déjà blanchi, des noms sans extension, un lien refusé et un échec de copie. Restent à lancer sous Windows : les tests internes, dont un éventuel test qui attendrait encore le remplacement, et un essai dans l'interface.
+Validation des sources : 8 essais sous Linux avec des données fictives, dont trois sites avec le même chemin et des contenus différents, un contenu déjà blanchi, des noms sans extension, un lien refusé et un échec de copie. Tests internes réussis sous Windows, y compris avec le code extrait de l'exécutable. Reste un essai dans l'interface.
 
 ### Historique des recettes livrées
 
