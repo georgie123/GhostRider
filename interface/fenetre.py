@@ -107,9 +107,9 @@ QFrame#carte { background: white; border: 1px solid #DADADA; border-radius: 8px;
 QFrame#carteGrisee { background: #E5E5E5; border: 1px solid #DADADA; border-radius: 8px; }
 QFrame#carteGrisee QLabel { color: #777777; }
 QFrame#carte:focus { border: 2px solid #0F6CBD; }
-QPushButton#nettoyer:disabled { background: #A4262C; color: white; border-color: #A4262C; }
 QPushButton#nettoyer { background: #A4262C; color: white; border-color: #A4262C; }
 QPushButton#nettoyer:hover { background: #861C22; }
+QPushButton#nettoyer:disabled { color: #777777; background: #E5E5E5; border-color: #DADADA; }
 QLabel { background: transparent; }
 QLabel#titre { font-size: 28px; font-weight: 600; }
 QLabel#section { font-size: 18px; font-weight: 600; }
@@ -553,7 +553,13 @@ class Fenetre(QMainWindow):
             '2. Enregistrer les sites et leurs copies locales dans <b>Sites</b>.<br>'
             '3. Sélectionner un site et lancer le scan dans <b>Scan fichiers</b>.<br>'
             '4. Blanchiments éventuels dans <b>Diagnostics</b>.<br>'
-            '5. Suppressions éventuelles dans <b>Nettoyages</b>.'))
+            '5. Suppressions éventuelles dans <b>Nettoyages</b>.') if 'scan_bdd' not in PAGES_MENU else
+            t('1. Préparer la zone fantôme et le répertoire de blanchiment (<b>Zone fantôme</b>).<br>'
+            '2. Enregistrer les sites et leurs copies locales dans <b>Sites</b>.<br>'
+            '3. Sélectionner un site et lancer le scan dans <b>Scan fichiers</b>.<br>'
+            '4. Chercher les contenus suspects d’une base de données dans <b>Scan BDD (en test)</b>.<br>'
+            '5. Blanchiments éventuels dans <b>Diagnostics</b>.<br>'
+            '6. Suppressions éventuelles dans <b>Nettoyages</b>.'))
         etapes.setTextFormat(Qt.TextFormat.RichText)
         parcours.addWidget(etapes)
         page.addWidget(encart_avertissement(t('Qu’est-ce que la zone fantôme\u00a0?'), t("C'est le répertoire de travail principal. "
@@ -1046,7 +1052,7 @@ class Fenetre(QMainWindow):
         self.tables_bdd.actions.addWidget(self.dossier_bdd)
         self.tables_bdd.actions.addStretch()
         page.addWidget(self.tables_bdd)
-        self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True)
+        self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True, texte_long=True)
         page.addWidget(self.contenus_bdd)
         page.addStretch()
 

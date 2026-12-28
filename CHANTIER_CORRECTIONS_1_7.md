@@ -2,7 +2,8 @@
 
 Cinq corrections relevées le 28 décembre 2026, pendant le test complet filmé de `GhostRider-Dev.exe` 1.7.
 
-**État : validé par l’auteur le 28 décembre 2026, avec les propositions décrites. Développement en cours.**
+**État : validé par l’auteur le 28 décembre 2026, avec les propositions décrites. Développement terminé,
+reste à essayer.**
 
 ## Sommaire
 
@@ -32,7 +33,7 @@ Le test est allé jusqu’au bout, sans erreur :
 
 ### Adresses notées par Joomla
 
-- [ ] À faire.
+- [x] Développé et testé le 28 décembre 2026. Reste à essayer après la prochaine fabrication.
 
 **Constat :** 41 des 45 autres alertes viennent de la table `j4_redirect_links`, dont 23 de force « Forte ». Elles passent
 avant de vrais problèmes.
@@ -62,7 +63,7 @@ pas une infection.
 
 ### Filtres antispam pris pour du spam
 
-- [ ] À faire.
+- [x] Développé et testé le 28 décembre 2026. Reste à essayer après la prochaine fabrication.
 
 **Constat :** 3 alertes « Forte » viennent de la table `j4_fabrik_elements`. Le contenu signalé est une liste de mots
 interdits dans un formulaire, écrite sous la forme `.*crypto.*|.*bitcoin.*|…`. Le site est donc signalé parce qu’il se protège.
@@ -80,7 +81,7 @@ relit facilement.
 
 ### Extraits coupés
 
-- [ ] À faire.
+- [x] Développé et testé le 28 décembre 2026. Reste à essayer après la prochaine fabrication.
 
 **Constat :** dans le tableau « Contenus suspects », l’extrait est la dernière colonne. Il sort de l’écran : il faut défiler
 vers la droite pour lire l’information la plus utile.
@@ -99,7 +100,7 @@ interprété.
 
 ### Scan BDD absent de Parcours
 
-- [ ] À faire.
+- [x] Développé et testé le 28 décembre 2026. Reste à essayer après la prochaine fabrication.
 
 **Constat :** dans la page Zone fantôme, l’encart « Parcours » présente les étapes, mais pas Scan BDD.
 
@@ -118,7 +119,7 @@ GhostRider garde son texte actuel, car sa page Scan BDD n’existe pas.
 
 ### Bouton rouge désactivé
 
-- [ ] À faire.
+- [x] Développé et testé le 28 décembre 2026. Reste à essayer après la prochaine fabrication.
 
 **Constat :** dans Nettoyages, le bouton « Produire le script de nettoyage » est désactivé quand aucun fichier n’est coché,
 mais il reste rouge vif. Il semble cliquable et ne réagit pas.

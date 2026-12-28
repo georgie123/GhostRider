@@ -26,6 +26,9 @@ _SPAM = [(re.compile(motif, re.I), exiges) for motif, exiges in MOTS_DE_SPAM_BDD
 _TOUJOURS = [motif for *_, motif, exiges in _MOTIFS + _SPAM if not exiges]
 _INDICES = re.compile('|'.join(sorted({re.escape(exige) for *_, exiges in _MOTIFS + _SPAM for exige in exiges} | {'<', 'createelement', 'location'})))
 PETITE_VALEUR = 5000
+# Mot d'un filtre, comme « .*crypto.*|.*bitcoin.*| » : le site s'en protège, il ne le publie pas.
+_AVANT_DANS_UN_FILTRE, _APRES_DANS_UN_FILTRE = re.compile(r'(\|)?[\s(^]*\.\*\s*$'), re.compile(r'\s*\.\*[\s)]*(\|)?')
+_SIGNATURE_DE_FILTRE = 'we have hacked'
 _URL = r'(?:https?:)?//[^\s"\'<>\\)]+'
 # Une balise entière : un chevron placé entre guillemets n'en marque pas la fin.
 _BALISE = re.compile(r'<([a-z][\w:-]*)([^"\'<>]*(?:(?:"[^"]{0,20000}"|\'[^\']{0,20000}\')[^"\'<>]*)*)>', re.I)
@@ -132,13 +135,24 @@ def _possible(exiges, minuscules):
     return not exiges or any(exige in minuscules for exige in exiges)
 
 
+def _dans_un_filtre(texte, trouve):
+    avant = _AVANT_DANS_UN_FILTRE.search(texte, max(0, trouve.start() - 20), trouve.start())
+    apres = avant and _APRES_DANS_UN_FILTRE.match(texte, trouve.end())
+    return bool(apres and (avant[1] or apres[1]))
+
+
+def _hors_filtre(motif, texte):
+    """Première occurrence qui n'est pas un mot d'un filtre."""
+    return next((trouve for trouve in motif.finditer(texte) if not _dans_un_filtre(texte, trouve)), None)
+
+
 def _chercher(texte, domaines):
     """Fragments d'un texte : (famille, position, contenu trouvé)."""
     minuscules = texte.lower()
     if len(texte) < PETITE_VALEUR and not _INDICES.search(minuscules) and not any(motif.search(texte) for motif in _TOUJOURS):
         return
     for famille, motif, exiges in _MOTIFS:
-        trouve = _possible(exiges, minuscules) and motif.search(texte)
+        trouve = _possible(exiges, minuscules) and (_hors_filtre(motif, texte) if motif.pattern == _SIGNATURE_DE_FILTRE else motif.search(texte))
         if trouve:
             yield famille, trouve.start(), trouve[0]
     if '<' in texte:
@@ -156,7 +170,7 @@ def _chercher(texte, domaines):
                 yield 'Redirection', changement.start(), changement[0]
     mots = {}
     for motif, exiges in _SPAM:
-        trouve = _possible(exiges, minuscules) and motif.search(texte)
+        trouve = _possible(exiges, minuscules) and _hors_filtre(motif, texte)
         if trouve:
             mots.setdefault(trouve[0].strip().lower(), trouve)
     if len(mots) >= MOTS_DE_SPAM_DIFFERENTS_BDD:

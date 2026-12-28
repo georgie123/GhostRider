@@ -1,5 +1,6 @@
 """Tableaux de consultation : tri global et pagination de 10 à 100 lignes."""
 from html import escape
+import re
 
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, Qt as TexteQt
@@ -219,17 +220,27 @@ class ModelePagine(QAbstractTableModel):
             return t(self.colonnes[section])
 
 
+class TexteSurPlusieursLignes(QStyledItemDelegate):
+    """Texte qui peut passer à la ligne même dans une longue suite sans espace, comme une adresse."""
+    def displayText(self, valeur, langue):
+        return re.sub(r'(\S{12})(?=\S)', '\\1\u200b', super().displayText(valeur, langue))
+
+
 class VueLarge(QTableView):
     """Vue de nombreuses colonnes : le nom de la ligne reste lisible et le reste défile horizontalement."""
     LARGEUR_LISIBLE, LARGEUR_CASE = 320, 85
 
-    def __init__(self):
+    def __init__(self, texte_long=False):
         super().__init__()
+        # Colonne dont le texte passe à la ligne et occupe la largeur restante, à la place du nom.
+        self.texte_long = texte_long
         self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
 
     def ajuster(self):
         entete, colonnes = self.horizontalHeader(), self.model().columnCount()
         entete.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        # Mesurer chaque colonne sur une seule ligne.
+        self.setWordWrap(False)
         police = QFont(self.font())
         police.setPixelSize(12)
         police.setWeight(QFont.Weight.DemiBold)
@@ -242,8 +253,14 @@ class VueLarge(QTableView):
             largeurs[0] = self.LARGEUR_CASE
         for colonne in range(colonnes):
             self.setColumnWidth(colonne, largeurs[colonne])
-        contenu, autres = min(largeurs[nom], self.LARGEUR_LISIBLE), sum(largeurs) - largeurs[nom]
-        self.setColumnWidth(nom, max(contenu, self.viewport().width() - autres))
+        self.setWordWrap(self.texte_long)
+        extensible = colonnes - 1 if self.texte_long else nom
+        contenu = min(largeurs[extensible], self.LARGEUR_LISIBLE)
+        if self.texte_long:
+            largeurs[nom] = min(largeurs[nom], self.LARGEUR_LISIBLE)
+            self.setColumnWidth(nom, largeurs[nom])
+        autres = sum(largeurs) - largeurs[extensible]
+        self.setColumnWidth(extensible, max(contenu, self.viewport().width() - autres))
         self.defile = contenu + autres > self.viewport().width()
 
     def hauteur_defilement(self):
@@ -252,7 +269,8 @@ class VueLarge(QTableView):
 
 
 class TableauPagine(QFrame):
-    def __init__(self, titre, colonnes, parent=None, cochable=False, large=False, case='Blanchir', longueur_cle=None, usage=None):
+    def __init__(self, titre, colonnes, parent=None, cochable=False, large=False, case='Blanchir', longueur_cle=None, usage=None,
+                 texte_long=False):
         super().__init__(parent)
         self.setObjectName('carte')
         self.phrase_selection = t('{total} ligne(s) - {selection} sélectionnée(s) pour blanchiment.')
@@ -277,7 +295,7 @@ class TableauPagine(QFrame):
             selection.addWidget(self.tout_cocher)
             selection.addStretch()
             disposition.addLayout(selection)
-        self.vue = VueLarge() if large else QTableView()
+        self.vue = VueLarge(texte_long) if large else QTableView()
         self.vue.setAccessibleName((usage or t('{titre} — sélection pour blanchiment') if cochable
                                     else t('{titre} — lecture seule')).format(titre=titre))
         self.vue.setModel(self.modele)
@@ -288,7 +306,11 @@ class TableauPagine(QFrame):
         self.vue.setWordWrap(False)
         self.vue.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.vue.verticalHeader().hide()
-        self.vue.verticalHeader().setDefaultSectionSize(40)
+        # Trois lignes de texte au plus pour la colonne qui passe à la ligne.
+        self.hauteur_ligne = 80 if texte_long else 40
+        self.vue.verticalHeader().setDefaultSectionSize(self.hauteur_ligne)
+        if texte_long:
+            self.vue.setItemDelegateForColumn(len(colonnes) - 1, TexteSurPlusieursLignes(self.vue))
         self.vue.horizontalHeader().setMinimumSectionSize(40)
         self.vue.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.vue.horizontalHeader().setStyleSheet('QHeaderView::section { font-size: 12px; padding: 10px 6px; }')
@@ -406,4 +428,4 @@ class TableauPagine(QFrame):
 
     def ajuster_hauteur(self):
         defilement = self.vue.hauteur_defilement() if isinstance(self.vue, VueLarge) else 0
-        self.vue.setFixedHeight(self.vue.horizontalHeader().sizeHint().height() + max(1, self.modele.rowCount()) * 40 + 4 + defilement)
+        self.vue.setFixedHeight(self.vue.horizontalHeader().sizeHint().height() + max(1, self.modele.rowCount()) * self.hauteur_ligne + 4 + defilement)

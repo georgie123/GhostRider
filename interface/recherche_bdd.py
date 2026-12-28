@@ -18,7 +18,7 @@ CLASSEUR_CONTENUS = 'Scan BDD - Contenus suspects.xlsx'
 COLONNES_SUSPECTS = ('Table', 'Champ', 'Enregistrement', 'Famille', 'Force', 'Extrait')
 # Noms français : ils identifient les colonnes du classeur.
 COLONNES_CONTENUS = ('Schéma', 'Table', 'Champ', 'Type de champ', 'Enregistrement', 'Famille', 'Catégorie', 'Force', 'Fragments trouvés',
-                     'Extrait', 'Longueur')
+                     'Extrait', 'Longueur', 'Explication')
 COLONNES_COUVERTURE = ('Schéma', 'Table', 'État', 'Raison', 'Champs inspectés', 'Champs ignorés', 'Champs binaires', 'Enregistrements lus',
                        'Enregistrements au scan', 'Contenus suspects', 'Contenus enregistrés')
 COMPLETE, PARTIELLE, NON_LUE, SANS_OBJET = 'Complète', 'Partielle', 'Non lue', 'Sans objet'
@@ -29,6 +29,11 @@ RAISONS = dict(
     vue='Vue\u00a0: son contenu vient d’autres tables.', partitions='Son contenu est lu dans ses partitions.',
     coupure='Le serveur ne répond plus.', externe='Table située sur un autre serveur.', sans_champ='Aucun champ texte ou JSON à inspecter.',
 )
+# Champs que Joomla remplit avec les demandes des visiteurs : une attaque y laisse sa trace, sans avoir forcément réussi.
+TABLE_DES_DEMANDES, CHAMPS_DES_DEMANDES = '_redirect_links', ('old_url', 'referer')
+# Traduite à l'affichage, en français dans le classeur.
+EXPLICATION_DEMANDE = ('Adresse demandée par un visiteur et notée par Joomla. Il s’agit le plus souvent d’une tentative d’attaque, '
+                       'pas d’une infection.')
 LOT, PETIT_LOT, TABLES_LENTES = 500, 50, 3
 # Une valeur plus longue est lue à part, en morceaux recollés avant la recherche.
 VALEUR_LONGUE, MORCEAU = 100_000, 1_000_000
@@ -325,12 +330,16 @@ class _Table:
             if alerte is None:
                 continue
             self.trouves += 1
-            for famille in alerte.familles:
+            demande = table['table'].lower().endswith(TABLE_DES_DEMANDES) and champ['nom'].lower() in CHAMPS_DES_DEMANDES
+            # Comptées à part, les demandes des visiteurs ne prennent pas la place des autres alertes.
+            familles = [(famille, demande) for famille in alerte.familles]
+            for famille in familles:
                 self.par_famille[famille] = self.par_famille.get(famille, 0) + 1
-            if any(self.par_famille[famille] <= ALERTES_PAR_FAMILLE for famille in alerte.familles):
+            if any(self.par_famille[famille] <= ALERTES_PAR_FAMILLE for famille in familles):
                 self.alertes.append((table['schema'], table['table'], champ['nom'], champ['type'],
                                      _decrire_cle(table['cle'], cle) if table['cle'] else '', ', '.join(alerte.familles), alerte.categorie,
-                                     alerte.force, ' | '.join(alerte.fragments), alerte.extrait, len(contenu)))
+                                     FORCES[-1] if demande else alerte.force, ' | '.join(alerte.fragments), alerte.extrait, len(contenu),
+                                     EXPLICATION_DEMANDE if demande else ''))
         self.lus += 1
 
 
@@ -482,7 +491,7 @@ def exporter(dossier, acces, alertes, couverture, bilan, date):
     classeur = Workbook()
     contenus, portee, origine = classeur.active, classeur.create_sheet('Couverture'), classeur.create_sheet('Recherche')
     contenus.title = 'Contenus suspects'
-    remplir_feuille(contenus, COLONNES_CONTENUS, alertes, (14, 34, 24, 18, 28, 32, 20, 12, 50, 90, 12))
+    remplir_feuille(contenus, COLONNES_CONTENUS, alertes, (14, 34, 24, 18, 28, 32, 20, 12, 50, 90, 12, 60))
     remplir_feuille(portee, COLONNES_COUVERTURE, couverture, (14, 34, 12, 44, 50, 34, 16, 20, 24, 18, 20))
     for feuille in (contenus, portee):
         feuille.auto_filter.ref = feuille.dimensions
@@ -524,14 +533,16 @@ def lire_contenus(dossier):
     try:
         infos = dict(classeur['Recherche'].iter_rows(min_row=2, max_col=2, values_only=True))
         lues = classeur['Contenus suspects'].iter_rows(values_only=True)
-        if tuple(next(lues)) != COLONNES_CONTENUS:
+        colonnes = tuple(next(lues))
+        # Un classeur antérieur n'a pas la colonne « Explication ».
+        if colonnes not in (COLONNES_CONTENUS, COLONNES_CONTENUS[:-1]):
             raise ValueError(t('Le fichier Excel de cette base n’a pas les colonnes attendues.'))
         lignes = []
-        for schema, table, champ, _, cle, familles, _, force, fragments, extrait, _ in lues:
-            noms = familles.split(', ')
+        for schema, table, champ, _, cle, familles, _, force, fragments, extrait, _, *explication in lues:
+            noms, explication = familles.split(', '), explication[0] if explication else None
             lignes.append((nom_complet(dict(schema=schema or '', table=str(table))), str(champ), str(cle or t('Sans clé')),
                            Cellule(', '.join(map(t, noms)), familles.casefold(), str(fragments or ''), a_droite=False),
-                           Cellule(t(force), FORCES.index(force) + 1, a_droite=False), str(extrait or '')))
+                           Cellule(t(force), FORCES.index(force) + 1, t(explication) if explication else None, a_droite=False), str(extrait or '')))
     finally:
         classeur.close()
     bilan = dict(trouves=infos['Contenus suspects'], completes=infos['Tables lues en entier'], partielles=infos['Tables partielles'], non_lues=infos['Tables non lues'])
