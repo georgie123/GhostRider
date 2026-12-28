@@ -1,6 +1,6 @@
 # Chantier de gestion interne : travailler depuis dev
 
-**État au 28 décembre 2026 : à valider par l’auteur. Rien n’est déplacé.**
+**État au 28 décembre 2026 : validé par l’auteur, à réaliser après la publication de la 1.7. Rien n’est déplacé.**
 
 Les sessions de travail sont ouvertes dans `GhostRider`, donc affichées sur `master`, alors que tout le développement se fait
 dans `GhostRider-Dev`, sur `dev`. Ce chantier prévoit de les rattacher à `GhostRider-Dev`, avec leurs notes de travail et leurs
@@ -11,7 +11,7 @@ réglages. Il ne touche ni au programme ni à l’interface.
 - [Objectif](#objectif)
 - [Constat](#constat)
 - [Organisation proposée](#organisation-proposée)
-- [Décisions à prendre](#décisions-à-prendre)
+- [Décisions prises](#décisions-prises)
 - [Tâches](#tâches)
   - [Préparer](#préparer)
   - [Essayer avec une seule session](#essayer-avec-une-seule-session)
@@ -49,20 +49,22 @@ Relevé le 28 décembre 2026.
   vidéos et des sauvegardes.
 - Le cycle de développement et de publication ne change pas.
 
-## Décisions à prendre
+## Décisions prises
 
-- [ ] **Sessions concernées.** Proposition : déplacer les cinq sessions, et archiver au lieu de déplacer celles qui sont
-  terminées.
-- [ ] **Session d’essai.** Proposition : commencer par la moins utilisée.
-- [ ] **Moment.** Proposition : après la publication de la 1.7, pour ne pas perturber le cycle en cours.
-- [ ] **Sauvegarde.** Proposition : une copie datée des notes et de l’historique dans `_old`, ignoré par Git, gardée jusqu’à la
-  publication suivante. Elle est sur le même disque : elle protège d’une erreur, pas d’une panne.
+Décidé par l’auteur le 28 décembre 2026.
+
+- [x] **Sessions concernées.** Déplacer les cinq sessions, et archiver au lieu de déplacer celles qui sont terminées.
+- [x] **Session d’essai.** Commencer par la moins utilisée.
+- [x] **Moment.** Après la publication de la 1.7, pour ne pas perturber le cycle en cours.
+- [x] **Sauvegarde.** Une copie datée des notes et de l’historique dans `_old`, ignoré par Git, gardée jusqu’à la publication
+  suivante. Elle est sur le même disque : elle protège d’une erreur, pas d’une panne.
 
 ## Tâches
 
 ### Préparer
 
-- [ ] Faire trancher les points ci-dessus par l’auteur.
+- [x] Faire trancher les points ci-dessus par l’auteur.
+- [ ] Attendre la publication de la 1.7.
 - [ ] Attendre qu’aucune session ne soit en train de travailler et que les deux répertoires n’aient aucune modification en
   attente.
 - [ ] Faire la sauvegarde datée, puis vérifier qu’elle se relit à l’identique.
