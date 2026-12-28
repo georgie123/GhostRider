@@ -22,6 +22,7 @@
   - [6. Monter la vidéo](#6-monter-la-vidéo)
   - [7. Contrôler et livrer](#7-contrôler-et-livrer)
   - [8. Nettoyer après validation](#8-nettoyer-après-validation)
+- [Vidéo provisoire](#vidéo-provisoire)
 - [Version en portrait](#version-en-portrait)
 - [Cas d’arrêt](#cas-darrêt)
 - [Difficultés rencontrées](#difficultés-rencontrées)
@@ -31,7 +32,7 @@
 
 Un fichier MP4 dans `ressources/videos` de `GhostRider`, qui remplit toutes ces conditions :
 
-- le test est montré dans l’ordre, de l’ouverture de GhostRider jusqu’à la mise en quarantaine locale des deux fichiers. La préparation du test et la restauration finale ne sont pas montrées ;
+- le test est montré dans l’ordre, de l’ouverture de GhostRider jusqu’à la mise en quarantaine locale des deux fichiers, puis dans Scan BDD si l’édition filmée a cette page. La préparation du test et la restauration finale ne sont pas montrées ;
 - aucun mot sensible n’est lisible, et les fenêtres restent reconnaissables ;
 - la vidéo est un enchaînement de captures fixes, avec un [texte d’action](#textes-daction) en bas et une musique d’ambiance discrète : environ 2 min 30, 15 Mo, 1440 × 912 ;
 - elle a été contrôlée image par image avant la livraison.
@@ -97,6 +98,7 @@ Le test ne peut pas être mené sans lui. Annoncer ces moments **dès le départ
 - **Écran filmé :** `DISPLAY1`, en 2880 × 1800 avec une échelle de 200 %, libre de toute autre fenêtre.
 - **Deuxième écran obligatoire :** il reçoit la fenêtre de suivi, PyCharm, la console du test et le navigateur. Le test seul fonctionne avec un écran, mais pas le tournage : ces fenêtres seraient filmées ou recouvertes. S’il n’y a qu’un écran, demander à l’utilisateur d’en brancher un deuxième et ne pas filmer avant.
 - **Test :** les conditions de la partie « Lancer le test » du README des tests.
+- **Scan BDD, pour une vidéo de `dev` :** les conditions de la partie « Base de test pour Scan BDD » du README des tests. `controler.py` affiche le nom de la base et le nombre de contenus attendus.
 - **Premier passage :** filmer de préférence un test déjà réussi dans la même langue, avec le même exécutable. Avec l’accord de l’utilisateur, on peut filmer dès le premier passage pour lui éviter un test de plus. Dans ce cas, le prévenir qu’un échec oblige à refaire la prise, et ne garder la vidéo que si le test réussit jusqu’au bout.
 - **Windows :** Windows 11, Windows PowerShell 5.1 (`powershell.exe`) et la reconnaissance de texte en français. Aucun logiciel vidéo à installer.
 - **Alimentation :** poste branché sur le secteur, du tournage jusqu’à la fin du floutage.
@@ -113,6 +115,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 | `etapes.py` | Contient les textes d’action, date chaque étape du test dans `etapes.json` et fait défiler les pages de GhostRider |
 | `capture.py` | Capture `DISPLAY1` à chaque changement, environ une fois par seconde, et dès qu’une fenêtre ou un dialogue apparaît |
 | `commun.ps1` | Liste des mots sensibles et lecture du texte |
+| `reduire.py` | Réduit les captures sans les flouter, pour une [vidéo provisoire](#vidéo-provisoire) seulement |
 | `flouter.ps1` | Écarte les images de transition, masque les fenêtres étrangères et floute les mots sensibles ; retire les deux lignes internes des listes |
 | `relire.ps1` | Cherche les mots sensibles et les lignes internes restants |
 | `planche.ps1` | Réunit plusieurs images numérotées pour le contrôle visuel |
@@ -120,7 +123,7 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 | `raisons.py` | Photographie le Rapport de GhostRider et le classeur Excel, hors des écrans, et surligne les raisons |
 | `portrait.py` | Compose les images, les cartons et le montage de la version en portrait |
 | `masquer.py` | Masque à la main une zone oubliée d’une image floutée |
-| `cartons.ps1` | Crée les cartons de titre, de nettoyage SSH, de contrôle sur le serveur et de fin |
+| `cartons.ps1` | Crée les cartons de titre, de nettoyage SSH, de contrôle sur le serveur, de scan de la base et de fin |
 | `monter.py` | Écarte la préparation du test, puis calcule l’ordre, la durée et le texte de chaque image |
 | `musique.py` | Compose la musique d’ambiance, à la durée exacte de la vidéo |
 | `assembler.ps1` | Dessine le bandeau de texte sous chaque image et produit le MP4, avec la musique |
@@ -137,7 +140,8 @@ Les outils sont dans `ressources/outils_video/` de `GhostRider`, un dossier loca
 - **Le nettoyage SSH est montré** et annoncé par un carton « Nettoyage SSH » sans autre texte. Ne pas écrire « Pause » ni « étape non filmée ». Il est tiré d’une capture d’écran du terminal de l’hébergeur, après l’exécution réelle : seul le terminal est montré, jamais la page du navigateur.
 - **La raison de l’infection est montrée** juste après « 5 fichiers suspects trouvés », en paysage comme en portrait : le tableau Rapport, avec les lignes `BACKDOOR` surlignées en jaune, puis le classeur Excel, avec les anomalies surlignées. Ces deux images viennent de `raisons.py`, pas de la capture du test.
 - **Après le nettoyage SSH, la vidéo retourne dans FileZilla** pour constater la disparition des deux fichiers. Un carton « Contrôle sur le serveur » l’annonce et chacun des deux dossiers reste 4 secondes à l’écran.
-- **La vidéo s’adresse à un futur utilisateur.** Dans la vraie vie, son site est déjà en ligne, avec des fichiers infectés. Ne pas montrer ce qui sert seulement à préparer le test : la suppression et l’envoi du site dans FileZilla, puis le vidage de `_Fichiers blanchis`. La vidéo commence donc à l’ouverture de GhostRider. `monter.py` écarte ces images lui-même. De même, elle s’arrête sur « 2 fichier(s) déplacé(s) dans la quarantaine locale », avant le dialogue « Restaurer le fichier ».
+- **La vidéo s’adresse à un futur utilisateur.** Dans la vraie vie, son site est déjà en ligne, avec des fichiers infectés. Ne pas montrer ce qui sert seulement à préparer le test : la suppression et l’envoi du site dans FileZilla, puis le vidage de `_Fichiers blanchis`. La vidéo commence donc à l’ouverture de GhostRider. `monter.py` écarte ces images lui-même. De même, le nettoyage s’arrête sur « 2 fichier(s) déplacé(s) dans la quarantaine locale », avant le dialogue « Restaurer le fichier » : `monter.py` écarte aussi cette restauration.
+- **Scan BDD est montré après le nettoyage des fichiers**, si l’édition filmée a cette page. Un carton « Scan de la base de données » l’annonce. La vidéo montre le choix de la base, la liste des tables, puis la recherche et les contenus suspects.
 - La musique d’ambiance est celle de `musique.py`, choisie par l’utilisateur : la même dans les deux langues, à faible volume. Elle est entièrement synthétisée, donc sans licence ni auteur à citer. Ne pas la remplacer par un morceau existant sans vérifier sa licence.
 - Dans un chemin, seul le nom d’utilisateur est masqué : `C:\Users\█████\_Zone fantôme`.
 - Les cartons sont dans la langue de la vidéo. Ils ont un fond blanc, des bandeaux et un titre bleus. Sur tous les cartons, le fantôme GhostRider est géant, coupé par le bord droit : un seul de ses yeux est visible. Le texte est à gauche. Ne pas utiliser de fond gris uni.
@@ -173,6 +177,9 @@ Textes à utiliser, dans l’ordre de la vidéo :
 | Terminal SSH | Met les 2 fichiers infectés en quarantaine sur le serveur |
 | FileZilla, contrôle du serveur | Les 2 fichiers ont disparu du serveur |
 | GhostRider, confirmation du nettoyage | GhostRider met aussi leur copie locale en quarantaine |
+| GhostRider, Scan BDD, liste des tables | Liste des tables de la base, lue sans rien modifier |
+| GhostRider, Scan BDD, recherche | Recherche de contenus suspects dans toute la base |
+| GhostRider, Scan BDD, résultats | Chaque contenu suspect est situé, avec un extrait |
 
 ### Défilement des pages
 
@@ -182,7 +189,7 @@ Quand une page de GhostRider dépasse l’écran, sa barre de défilement est vi
 
 - **Mouvement :** descendre lentement jusqu’en bas, s’y arrêter 2 secondes, puis revenir en haut.
 - **Vitesse :** avancer par petits pas, avec une pause d’au moins 1,5 seconde à chaque pas. `capture.py` prend environ une image par seconde : un défilement continu serait saccadé ou perdu. Deux pas successifs gardent une partie commune, pour que l’œil suive.
-- **Moment :** une seule fois par page, quand son contenu est complet, donc après le choix du site dans Sites, Diagnostics et Nettoyages, et avant de cocher des cases ou d’ouvrir un dialogue.
+- **Moment :** une seule fois par page, quand son contenu est complet, donc après le choix du site dans Sites, Diagnostics et Nettoyages, à la fin de la recherche dans Scan BDD, et avant de cocher des cases ou d’ouvrir un dialogue.
 - **Limites :** seulement la barre de la page de GhostRider. Ne pas faire défiler les listes intérieures, le journal du scan, FileZilla ni l’Explorateur. Si la page tient dans l’écran, ne rien faire.
 - **Sécurité :** ne déplacer que la barre, sans clic ni molette, qui pourrait changer la valeur d’une liste. Vérifier que la page est revenue en haut avant de laisser le test continuer.
 - **Montage :** `monter.py` garde ces images à leur vitesse réelle. Le [texte d’action](#textes-daction) de la page reste affiché pendant tout le défilement.
@@ -194,9 +201,11 @@ Mots à flouter dans toutes les images, où qu’ils apparaissent :
 - le nom d’utilisateur Windows et les noms propres, y compris dans le nom d’un appareil ;
 - le nom de la connexion FileZilla et celui du site réel ;
 - l’identifiant et le serveur FTP, son adresse IP, l’hébergeur et les noms de domaine ;
-- dans le terminal SSH, l’invite `utilisateur@serveur` et le chemin du compte d’hébergement ;
+- dans le terminal SSH, l’invite `utilisateur@serveur` et le chemin du compte d’hébergement, surtout le long code qui identifie ce compte ;
 - les dossiers distants qui portent le nom d’un autre site ;
-- les dossiers personnels de l’arborescence de l’Explorateur.
+- les dossiers personnels de l’arborescence de l’Explorateur ;
+- dans Sites et Scan BDD : le serveur, l’utilisateur et le nom réel de la base, et le domaine du site ;
+- dans la colonne « Extrait » de Scan BDD : tout nom, initiales, adresse ou message d’une vraie personne. La base de test est copiée d’un vrai site et la reconnaissance de texte ne connaît pas ces mots : **lire chaque extrait en taille réelle** et masquer avec `masquer.py`. Laisser lisible le code suspect.
 
 Une fenêtre étrangère au test est remplacée par un fond uni.
 
@@ -318,7 +327,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.7" -Langue $l
    ```
 
-   Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.
+   Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur, `c5.png` le scan de la base et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.
 
 2. Préparer les deux images qui montrent la raison de l’infection, tant que les résultats du test sont encore dans la zone fantôme. Ajouter `--grand "$v\grand"` si le portrait est prévu :
 
@@ -333,6 +342,8 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
    ```powershell
    & .\.venv\Scripts\python.exe -X utf8 -B "$o\monter.py" --index "$v\brut\index.json" --images "$v\flou" --sortie "$v\montage.json" --carton raisons:0150:5 --carton excel:0150:8 --carton c2:0203:3 --carton t1:0203:2 --carton t2:0203:6 --carton t3:0203:3 --carton t4:0203:1.5 --carton t5:0203:6 --carton c4:0203 --tenir 0207:4 --tenir 0209:4 --jusque 0215
    ```
+
+   Pour une vidéo avec Scan BDD, retirer `--jusque`, puis ajouter `--carton c5:0230`, où `0230` est la première image de cette page. Ajouter `--accelerer` pour ramener la recherche, d’environ une minute, à quelques secondes : garder à vitesse normale son début et son résultat. Garder les résultats lisibles avec `--tenir`.
 
    `monter.py` indique combien d’images de préparation sont écartées et par quelle image la vidéo commence. Il signale par `ATTENTION` tout texte d’action qui n’apparaît sur aucune image : chercher alors l’image manquante avant de continuer.
 
@@ -379,6 +390,40 @@ Après son accord, vérifier le contenu du dossier, puis supprimer les captures 
 ```powershell
 Remove-Item -Recurse "$v\brut"
 ```
+
+## Vidéo provisoire
+
+Elle sert à repérer des corrections avant la vidéo finale, par exemple pour une nouvelle page de `dev`. Elle montre tout, y compris la préparation du test, **sans floutage** ni musique. Elle est donc prête quelques minutes après le test.
+
+**Elle est réservée à l’utilisateur.** Elle reste dans `$v`, le dossier temporaire : ne jamais la ranger dans `ressources/videos`, l’envoyer ni la publier. `reduire.py` refuse d’écrire ailleurs.
+
+1. Suivre la [procédure](#procédure) jusqu’à la fin de l’étape [3. Filmer le test](#3-filmer-le-test). La capture d’écran du terminal SSH n’est pas utile.
+
+2. Réduire les images et créer les cartons :
+
+   ```powershell
+   & .\interface\.buildenv\Scripts\python.exe -X utf8 -B "$o\reduire.py" "$v\brut" "$v\brouillon"
+   ```
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\brouillon" -Version "1.7" -Langue $l
+   ```
+
+3. Monter, puis assembler. Ajouter au besoin `--accelerer` pour les longs transferts :
+
+   ```powershell
+   & .\.venv\Scripts\python.exe -X utf8 -B "$o\monter.py" --index "$v\brut\index.json" --images "$v\brouillon" --sortie "$v\brouillon.json" --tout --duree 240
+   ```
+
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\assembler.ps1" -Images "$v\brouillon" -Index "$v\brouillon.json" -Video "$v\provisoire.mp4"
+   ```
+
+   Les messages `ATTENTION` sur les raisons et le classeur Excel sont normaux : ces images ne sont pas préparées.
+
+4. Regarder soi-même les images de chaque page, puis donner à l’utilisateur l’emplacement de la vidéo et la liste des défauts repérés : texte coupé, message peu clair, attente sans explication, élément mal aligné.
+
+5. Après les corrections, refaire le tournage complet pour la vidéo finale. Si rien n’est à corriger, reprendre à l’étape [4. Flouter](#4-flouter) avec les mêmes captures, sauf si une fenêtre personnelle les a recouvertes. La capture du terminal SSH devient alors nécessaire.
 
 ## Version en portrait
 
@@ -457,6 +502,7 @@ En cas de changement de poste, d’écran ou d’interface, vérifier :
 - `flouter.ps1` : la taille 2880 × 1704, soit l’écran sans la barre des tâches, et la zone contrôlée dans la barre de titre ;
 - `etapes.py` : les fonctions du test et les libellés de GhostRider utilisés pour dater les étapes, et la vitesse du défilement ;
 - `relire.ps1` et `assembler.ps1` : la taille des images, 1440 × 852 ;
+- `reduire.py` : la taille des captures, 2880 × 1800 ;
 - `raisons.py` : les parties gardées, les passages surlignés et la position du tableau Rapport ;
 - `portrait.py` : les parties utiles des écrans (`CADRAGES`), les textes d’ouverture et de fin et la mise en page ;
 - `cartons.ps1` et `assembler.ps1` : la taille finale, 1440 × 912 avec le bandeau.

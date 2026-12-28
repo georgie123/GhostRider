@@ -23,6 +23,8 @@ import subprocess
 import time
 import unicodedata
 import winreg
+from xml.etree import ElementTree
+import zipfile
 import zlib
 
 try:
@@ -36,9 +38,12 @@ except ImportError:
 # Valeurs du poste, lues au lancement dans la configuration locale ignorée par Git.
 CONFIGURATION = Path(__file__).with_name("test_interface_1_Config.py")
 MODELE_CONFIGURATION = Path(__file__).with_name("test_interface_1_Config_Modele.py")
+# Contenus que la recherche de Scan BDD doit trouver, dans un fichier local ignoré par Git.
+CONTENUS_ATTENDUS = Path(__file__).with_name("contenus_suspects_attendus.json")
 FILEZILLA = None
 SITE = None
 REPERTOIRE_LOCAL = None
+BASE_SCAN_BDD = ""
 # Cibles volontairement non configurables : seul /sites/_Site de test peut être supprimé ou remplacé.
 REPERTOIRE_DISTANT = "/sites"
 REPERTOIRE_A_SELECTIONNER = "_Site de test"
@@ -50,6 +55,8 @@ FICHIERS_A_BLANCHIR = (
 )
 FICHIERS_A_NETTOYER = ("66dbb0975findex.php", "media/plg_editors_tinymce/js/btEFq.php")
 DELAI_FIN_SCAN = 30 * 60
+DELAI_SCAN_BDD = 5 * 60
+DELAI_RECHERCHE_BDD = 30 * 60
 DELAI_SUPPRESSION = 5 * 60
 INTERVALLE_SUPPRESSION = 5
 DELAI_TRANSFERT = 12 * 60 * 60
@@ -89,6 +96,16 @@ LIBELLES = (
     "Produire le script de nettoyage", "Fichiers de commandes produits", "Fermer", "CONFIRMER",
     "Confirmer le nettoyage SSH", "Quarantaine locale", "{titre} — lecture seule", "Restaurer le fichier",
 )
+# Textes de la page Scan BDD, présente seulement dans GhostRider-Dev.
+AVANCEMENT_RECHERCHE = (
+    "Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total."
+)
+LIBELLES_SCAN_BDD = (
+    "Scan BDD (en test)", "Site du scan BDD", "Base du scan BDD", "Lancer le scan BDD",
+    "Le scan est terminé. {nombre} table(s) trouvée(s).", "Scan abandonné.", "Le scan n’a pas abouti.",
+    "Chercher les contenus suspects", "Recherche terminée.", "Recherche incomplète.", "La recherche n’a pas abouti.",
+    "Contenus suspects", AVANCEMENT_RECHERCHE,
+)
 ECRAN_AUTOMATISATION = None
 APPLICATION_AUTOMATISATION = None
 HANDLE_PRINCIPAL_FILEZILLA = None
@@ -101,7 +118,7 @@ def afficher(message, couleur="cyan"):
 
 def charger_configuration():
     """Lit les valeurs du poste et refuse une configuration absente, incomplète ou non personnalisée."""
-    global FILEZILLA, SITE, REPERTOIRE_LOCAL
+    global FILEZILLA, SITE, REPERTOIRE_LOCAL, BASE_SCAN_BDD
     if not CONFIGURATION.is_file():
         raise RuntimeError(f"Configuration absente. Copiez {MODELE_CONFIGURATION.name} sous le nom "
                            f"{CONFIGURATION.name}, puis renseignez les valeurs de votre poste de test.")
@@ -120,7 +137,19 @@ def charger_configuration():
     zone = Path(valeurs["ZONE_FANTOME"].strip())
     if not zone.is_absolute() or ".." in zone.parts or zone == Path(zone.anchor) or not zone.is_dir():
         raise ValueError("ZONE_FANTOME doit être le chemin absolu d’un dossier existant, autre que la racine d’un disque.")
-    FILEZILLA, SITE, REPERTOIRE_LOCAL = Path(valeurs["FILEZILLA"].strip()), site, zone
+    base = valeurs.get("BASE_SCAN_BDD", "")
+    if not isinstance(base, str):
+        raise ValueError("BASE_SCAN_BDD doit être le nom de la base affiché dans GhostRider, ou rester vide.")
+    FILEZILLA, SITE, REPERTOIRE_LOCAL, BASE_SCAN_BDD = Path(valeurs["FILEZILLA"].strip()), site, zone, base.strip()
+
+
+def page_scan_bdd_presente():
+    """La page Scan BDD n’existe que dans l’édition de développement."""
+    return EXECUTABLE_GHOSTRIDER.name == NOMS_EXECUTABLES[1]
+
+
+def scan_bdd_prevu():
+    return page_scan_bdd_presente() and bool(BASE_SCAN_BDD)
 
 
 def lire_traductions_executable(executable):
@@ -157,7 +186,8 @@ def choisir_langue(langue):
         if traductions is None:
             raise RuntimeError(f"{EXECUTABLE_GHOSTRIDER.name} ne contient pas l’anglais. "
                                "Utilisez une fabrication bilingue ou lancez le test en français.")
-        absents = [texte for texte in LIBELLES if not traductions.get(texte)]
+        recherches = LIBELLES + (LIBELLES_SCAN_BDD if page_scan_bdd_presente() else ())
+        absents = [texte for texte in recherches if not traductions.get(texte)]
         if absents:
             raise RuntimeError("Libellés anglais absents de l’exécutable :\n- " + "\n- ".join(absents))
     LANGUE, TRADUCTIONS = langue, traductions
@@ -173,8 +203,8 @@ def demander_langue():
 
 def libelle_interface(texte, **valeurs):
     """Donne le texte affiché par GhostRider dans la langue du test, sans mise en forme."""
-    if texte not in LIBELLES:
-        raise KeyError(f"Libellé à déclarer dans LIBELLES : {texte}")
+    if texte not in LIBELLES and texte not in LIBELLES_SCAN_BDD:
+        raise KeyError(f"Libellé à déclarer dans LIBELLES ou LIBELLES_SCAN_BDD : {texte}")
     affiche = re.sub(r"</?b>", "", TRADUCTIONS.get(texte, texte))
     return affiche.format(**valeurs) if valeurs else affiche
 
@@ -216,6 +246,9 @@ def version_executable(executable):
 
 def confirmer_lancement():
     """Affiche les cibles et attend un accord explicite avant toute action."""
+    scan_bdd = ""
+    if page_scan_bdd_presente():
+        scan_bdd = "Scan BDD, en lecture seule : " + (BASE_SCAN_BDD or "non testé, BASE_SCAN_BDD n’est pas renseignée") + "\n"
     afficher("=== CE TEST SUPPRIME ET REMPLACE DES FICHIERS ===\n"
              f"Site FileZilla : {SITE}\n"
              f"Dossier distant supprimé puis renvoyé : {REPERTOIRE_DISTANT}/{REPERTOIRE_A_SELECTIONNER}\n"
@@ -225,6 +258,7 @@ def confirmer_lancement():
              f"Exécutable testé : {EXECUTABLE_GHOSTRIDER}\n"
              f"Version de GhostRider : {version_executable(EXECUTABLE_GHOSTRIDER)}\n"
              f"Langue de GhostRider : {LANGUES[LANGUE]}\n"
+             f"{scan_bdd}"
              "GhostRider sera fermé. Ne touchez ni au clavier ni à la souris pendant les étapes automatiques.", "yellow")
     try:
         reponse = input("Tapez OUI pour lancer le test : ")
@@ -282,6 +316,16 @@ def cliquer_controle_interface(fenetre, libelle):
     candidats[0].click_input()
 
 
+def lire_sans_erreur_passagere(lire):
+    """Donne None si GhostRider redessine ses tableaux pendant la lecture : l’élément lu n’existe déjà plus."""
+    try:
+        return lire()
+    except Exception as erreur:
+        if isinstance(erreur, KeyError) or type(erreur).__name__ == "COMError":
+            return None
+        raise
+
+
 def surveiller_fin_scan(fenetre):
     afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
     confirmation = libelle_interface("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.")
@@ -299,8 +343,8 @@ def surveiller_fin_scan(fenetre):
     while True:
         if not fenetre.exists(timeout=0):
             raise RuntimeError("GhostRider a été fermé avant la confirmation de fin du scan.")
-        textes = {" ".join(controle.window_text().split()) for controle in fenetre.descendants()
-                  if controle.is_visible()}
+        textes = lire_sans_erreur_passagere(lambda: {
+            " ".join(controle.window_text().split()) for controle in fenetre.descendants() if controle.is_visible()}) or set()
         erreurs = [texte for texte in textes if texte.startswith(debuts_erreurs)]
         if erreurs:
             raise RuntimeError("GhostRider signale un échec du scan. " + " ".join(sorted(erreurs)))
@@ -1367,6 +1411,40 @@ def ouvrir_base_test(base):
     return closing(sqlite3.connect(base.as_uri() + "?mode=ro", uri=True, timeout=5))
 
 
+def lire_contenus_attendus():
+    """Lit les contenus à retrouver : {(table, champ, enregistrement): famille}."""
+    if not CONTENUS_ATTENDUS.is_file():
+        raise FileNotFoundError(f"Liste des contenus suspects attendus introuvable : {CONTENUS_ATTENDUS}")
+    try:
+        attendus = {(ligne["table"], ligne["champ"], ligne["enregistrement"]): ligne["famille"]
+                    for ligne in json.loads(CONTENUS_ATTENDUS.read_text(encoding="utf-8"))}
+    except (ValueError, KeyError, TypeError) as erreur:
+        raise ValueError(f"{CONTENUS_ATTENDUS.name} est illisible. Refaites la base de test.") from erreur
+    if not attendus:
+        raise ValueError(f"{CONTENUS_ATTENDUS.name} ne contient aucun contenu attendu.")
+    return attendus
+
+
+def verifier_acces_scan_bdd(connexion, identifiant):
+    """Vérifie avant toute action ce que demandent le scan BDD et la recherche de contenus suspects."""
+    try:
+        domaine = connexion.execute("SELECT domaine FROM sites WHERE id=?", (identifiant,)).fetchone()[0]
+        bases = connexion.execute(
+            "SELECT COALESCE(NULLIF(nom_affiche, ''), nom_base), mot_de_passe_chiffre IS NOT NULL "
+            "FROM bases_donnees WHERE site_id=?", (identifiant,)).fetchall()
+    except sqlite3.OperationalError as erreur:
+        raise RuntimeError("Les accès aux bases sont illisibles. Ouvrez une fois GhostRider-Dev, puis relancez.") from erreur
+    if not domaine:
+        raise RuntimeError("Le champ « Domaine du site » est vide. Renseignez-le dans la page Sites de GhostRider-Dev : "
+                           "sans lui, la recherche de contenus suspects est refusée.")
+    mots_de_passe = [present for nom, present in bases if nom == BASE_SCAN_BDD]
+    if len(mots_de_passe) != 1:
+        raise RuntimeError("La base indiquée dans BASE_SCAN_BDD n’est pas enregistrée une seule fois pour le site de test.")
+    if not mots_de_passe[0]:
+        raise RuntimeError("Le mot de passe de la base de test n’est pas enregistré dans la page Sites de GhostRider-Dev.")
+    lire_contenus_attendus()
+
+
 def verifier_preparation():
     if not EXECUTABLE_GHOSTRIDER.is_file():
         raise FileNotFoundError(f"Exécutable GhostRider introuvable : {EXECUTABLE_GHOSTRIDER}")
@@ -1399,6 +1477,8 @@ def verifier_preparation():
             "SELECT 1 FROM lots_nettoyage WHERE site_id=? AND etat IN ('attente','application')", (identifiant,),
         ).fetchone():
             raise RuntimeError("Un lot attend déjà dans Nettoyages. Terminez-le ou annulez-le avant de relancer le test.")
+        if scan_bdd_prevu():
+            verifier_acces_scan_bdd(connexion, identifiant)
     return base, identifiant, nom_site, copie, empreintes
 
 
@@ -1408,7 +1488,7 @@ def choisir_site_interface(fenetre, libelle, site):
     if liste.selected_text() != site:
         liste.select(site)
     if liste.selected_text() != site:
-        raise RuntimeError(f"{libelle} : le site de test « {site} » n’a pas été sélectionné.")
+        raise RuntimeError(f"{libelle} : « {site} » n’a pas été sélectionné.")
 
 
 def activer_bouton(fenetre, libelle):
@@ -1640,6 +1720,117 @@ def tester_nettoyage(fenetre, app_win32, app_uia, preparation, dossier_scan):
     afficher("Les deux témoins ont été restaurés dans la copie locale pour le prochain test.", "green")
 
 
+def lire_feuille(classeur, nom):
+    """Lit une feuille Excel sans dépendance : une liste de lignes, chacune {colonne: texte}, sans l’en-tête."""
+    principal = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    relation = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+    def texte(element):
+        return "".join(partie.text or "" for partie in element.iter(principal + "t"))
+
+    with zipfile.ZipFile(classeur) as archive:
+        feuilles = ElementTree.fromstring(archive.read("xl/workbook.xml")).iter(principal + "sheet")
+        cle = next((feuille.get(relation) for feuille in feuilles if feuille.get("name") == nom), None)
+        if cle is None:
+            raise RuntimeError(f"La feuille « {nom} » est absente de {classeur.name}.")
+        liens = ElementTree.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+        chemin = next(lien.get("Target") for lien in liens if lien.get("Id") == cle).lstrip("/")
+        partages = []
+        if "xl/sharedStrings.xml" in archive.namelist():
+            partages = [texte(element) for element in ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))]
+        lignes = []
+        for ligne in ElementTree.fromstring(archive.read(chemin if chemin.startswith("xl/") else "xl/" + chemin)).iter(principal + "row"):
+            valeurs = {}
+            for cellule in ligne:
+                valeur = cellule.findtext(principal + "v")
+                if cellule.get("t") == "s":
+                    valeur = partages[int(valeur)]
+                elif cellule.get("t") == "inlineStr":
+                    valeur = texte(cellule)
+                valeurs[re.sub(r"\d", "", cellule.get("r"))] = valeur or ""
+            lignes.append(valeurs)
+    entetes = lignes[0] if lignes else {}
+    return [{entetes[colonne]: valeur for colonne, valeur in ligne.items() if colonne in entetes} for ligne in lignes[1:]]
+
+
+def surveiller_scan_bdd(fenetre, description, reussite, echecs, delai):
+    """Attend un message propre à la page Scan BDD. Les autres pages, masquées, gardent leurs propres messages."""
+    avancement = re.compile(re.escape(debut_libelle(AVANCEMENT_RECHERCHE)) + r" \d+ / \d+")
+    debut = time.monotonic()
+    prochaine_information = debut + 30
+    while time.monotonic() - debut < delai:
+        if not fenetre.exists(timeout=0):
+            raise RuntimeError(f"GhostRider a été fermé avant la fin : {description}.")
+        textes = lire_sans_erreur_passagere(
+            lambda: {" ".join(controle.window_text().split()) for controle in fenetre.descendants()}) or set()
+        echec = next((texte for texte in echecs if texte in textes), None)
+        if echec:
+            raise RuntimeError(f"{description} : {echec} Consultez les messages de la page Scan BDD.")
+        trouve = next((texte for texte in textes if reussite.fullmatch(texte)), None)
+        if trouve:
+            afficher(f"{description} : {trouve}", "green")
+            return
+        if time.monotonic() >= prochaine_information:
+            etat = next((texte for texte in textes if avancement.match(texte)), "")
+            afficher(f"{description} en cours, {int(time.monotonic() - debut)} secondes écoulées. {etat}".strip())
+            prochaine_information += 30
+        time.sleep(1)
+    raise TimeoutError(f"{description} : fin non confirmée après {delai // 60} minutes.")
+
+
+def controler_contenus_suspects(lignes, attendus):
+    """Compare le classeur aux contenus attendus. Renvoie le nombre d’autres contenus signalés."""
+    trouves = {(ligne.get("Table"), ligne.get("Champ"), ligne.get("Enregistrement")): ligne.get("Famille", "").split(", ")
+               for ligne in lignes}
+    anomalies = []
+    for cle, famille in attendus.items():
+        if famille not in trouves.get(cle, ()):
+            anomalies.append(f"{cle[0]}.{cle[1]}, {cle[2]} : {famille}, "
+                             + (f"signalé comme {', '.join(trouves[cle])}" if cle in trouves else "non signalé"))
+    if anomalies:
+        raise RuntimeError(f"{len(anomalies)} contenu(s) suspect(s) attendu(s) sur {len(attendus)} manquant(s) :\n- "
+                           + "\n- ".join(anomalies))
+    return len(set(trouves) - set(attendus))
+
+
+def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
+    """Liste les tables, cherche les contenus suspects, puis vérifie le classeur Excel. Rien n’est écrit dans la base."""
+    attendus = lire_contenus_attendus()
+    cliquer_controle_interface(fenetre, libelle_interface("Scan BDD (en test)"))
+    pause()
+    choisir_site_interface(fenetre, libelle_interface("Site du scan BDD"), preparation[2])
+    pause()
+    choisir_site_interface(fenetre, libelle_interface("Base du scan BDD"), BASE_SCAN_BDD)
+    pause()
+    afficher("Lancement du scan BDD…")
+    activer_bouton(fenetre, libelle_interface("Lancer le scan BDD"))
+    fin_scan = libelle_interface("Le scan est terminé. {nombre} table(s) trouvée(s).", nombre="@")
+    surveiller_scan_bdd(fenetre, "Scan BDD", re.compile(re.escape(fin_scan).replace("@", r"\d+")),
+                        (libelle_interface("Scan abandonné."), libelle_interface("Le scan n’a pas abouti.")), DELAI_SCAN_BDD)
+    pause()
+    afficher("Recherche des contenus suspects dans toutes les tables…")
+    depart = time.time()
+    activer_bouton(fenetre, libelle_interface("Chercher les contenus suspects"))
+    surveiller_scan_bdd(fenetre, "Recherche de contenus suspects", re.compile(re.escape(libelle_interface("Recherche terminée."))),
+                        (libelle_interface("Recherche incomplète."), libelle_interface("La recherche n’a pas abouti.")),
+                        DELAI_RECHERCHE_BDD)
+    # Deux secondes de marge : l’heure d’un fichier peut être arrondie.
+    classeurs = [chemin for chemin in (dossier_diagnostics / "Scan BDD").glob("*/Scan BDD - Contenus suspects.xlsx")
+                 if chemin.stat().st_mtime >= depart - 2]
+    if len(classeurs) != 1:
+        raise RuntimeError(f"Un seul nouveau classeur de contenus suspects est attendu, {len(classeurs)} trouvé(s).")
+    lignes = lire_feuille(classeurs[0], "Contenus suspects")
+    autres = controler_contenus_suspects(lignes, attendus)
+    titre = libelle_interface("{titre} — lecture seule", titre=libelle_interface("Contenus suspects"))
+    _, affichees = attendre_etat("Tableau des contenus suspects", lambda: lire_sans_erreur_passagere(
+        lambda: lire_tableau(fenetre, titre, (0, 1, 2))))
+    if not set(affichees) <= {(ligne["Table"], ligne["Champ"], ligne["Enregistrement"]) for ligne in lignes}:
+        raise RuntimeError("Le tableau des contenus suspects ne correspond pas au classeur Excel.")
+    afficher(f"Les {len(attendus)} contenus suspects attendus ont été trouvés, avec {autres} autre(s) contenu(s) à vérifier.",
+             "green")
+    pause()
+
+
 def main(langue="fr"):
     global ECRAN_AUTOMATISATION, APPLICATION_AUTOMATISATION
     afficher("Chargement de pywinauto…")
@@ -1836,6 +2027,10 @@ def main(langue="fr"):
     pause()
     tester_nettoyage(fenetre_ghostrider, application_placement, application_ghostrider,
                       preparation, dossier_scan_fichiers)
+    if scan_bdd_prevu():
+        tester_scan_bdd(fenetre_ghostrider, preparation, dossier_diagnostics)
+    elif page_scan_bdd_presente():
+        afficher("Scan BDD non testé : BASE_SCAN_BDD n’est pas renseignée dans la configuration.", "yellow")
     afficher("Fin des manipulations automatisées.", "green")
 
 
