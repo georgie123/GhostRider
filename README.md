@@ -180,7 +180,6 @@ Ensuite :
 - Sécuriser le script SSH de nettoyage sur la base de fichiers témoins déterministes.
 - Produire un script SSH de protection des répertoires et fichiers.
 - Produire un script d'analyse BDD selon le type d'outil analysé.
-- Chercher des fragments suspects dans les champs texte et JSON des bases de données, depuis la page Scan BDD.
 
 ## Licence
 

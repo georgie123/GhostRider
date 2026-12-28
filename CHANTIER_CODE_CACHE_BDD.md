@@ -43,7 +43,8 @@ ce code aujourd’hui. Ce chantier ajoute :
 
 Le scan signale. Il ne corrige rien, ne supprime rien et ne propose aucune requête de suppression.
 
-Le code n’est pas lié à un outil : la même recherche vaut pour toutes les bases.
+Le code n’est pas lié à un outil : la même recherche vaut pour toutes les bases. Les contrôles qui dépendent de
+l’outil sont prévus dans un [chantier séparé](CHANTIER_SCAN_BDD_PAR_OUTIL.md).
 
 ## Point de départ
 
