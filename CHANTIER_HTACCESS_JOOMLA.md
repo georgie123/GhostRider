@@ -1,6 +1,6 @@
 # Chantier htaccess Joomla
 
-**État au 28 décembre 2026 : à relire par l’auteur. Aucun code n’est modifié.**
+**État au 28 décembre 2026 : chantier validé par l’auteur, réalisé et contrôlé.**
 
 Ce chantier corrige deux modèles de `.htaccess` proposés par le scan Joomla. Sur certains serveurs Apache 2.4, ils rendent le
 site inaccessible (erreur 500).
@@ -11,7 +11,7 @@ site inaccessible (erreur 500).
   - [Origine de l’erreur](#origine-de-lerreur)
   - [Dossiers touchés](#dossiers-touchés)
   - [Essai sur Apache](#essai-sur-apache)
-- [Correction proposée](#correction-proposée)
+- [Correction réalisée](#correction-réalisée)
 - [Limite connue](#limite-connue)
 - [Portée](#portée)
 - [Tâches](#tâches)
@@ -19,7 +19,7 @@ site inaccessible (erreur 500).
 
 ## Constat
 
-Relevé le 28 décembre 2026 dans `scans/ScanJoomla.py`, identique sur `master` et `dev`.
+Relevé le 28 décembre 2026 dans `scans/ScanJoomla.py`, avant la correction. Le fichier était identique sur `master` et `dev`.
 
 ### Origine de l’erreur
 
@@ -64,9 +64,9 @@ Essai du 28 décembre 2026 sur Apache 2.4.58 pour Windows, dans une instance sé
 
 Les résultats sont les mêmes pour les deux modèles. PHP n’était pas chargé dans cette instance.
 
-## Correction proposée
+## Correction réalisée
 
-Dans les deux modèles, à l’intérieur de `<FilesMatch>`, remplacer les deux lignes `Order` et `Deny` par le bloc déjà employé pour
+Dans les deux modèles, à l’intérieur de `<FilesMatch>`, les deux lignes `Order` et `Deny` sont remplacées par le bloc déjà employé pour
 LimeSurvey et OwnCloud :
 
 ```apache
@@ -98,16 +98,16 @@ le modèle actuel y fonctionne si `mod_access_compat` est chargé. L’essai l�
 
 ## Tâches
 
-- [ ] Faire relire ce chantier par l’auteur.
-- [ ] Corriger les deux modèles dans `scans/ScanJoomla.py`.
-- [ ] Adapter le test interne qui compare les modèles de Joomla à leur ancienne version : il doit accepter ces deux changements
+- [x] Faire relire ce chantier par l’auteur.
+- [x] Corriger les deux modèles dans `scans/ScanJoomla.py`.
+- [x] Adapter le test interne qui compare les modèles de Joomla à leur ancienne version : il doit accepter ces deux changements
   seulement.
-- [ ] Ajouter un test interne sur les deux syntaxes, pour les trois scans Joomla, LimeSurvey et OwnCloud.
-- [ ] Mettre à jour `ressources/DOCUMENTATION_TECHNIQUE.md`, dans la partie sur les scripts générés.
+- [x] Ajouter un test interne sur les deux syntaxes, pour les trois scans Joomla, LimeSurvey et OwnCloud.
+- [x] Mettre à jour `ressources/DOCUMENTATION_TECHNIQUE.md`, dans la partie sur les scripts générés.
 
 ## Contrôles
 
-- [ ] Les deux modèles contiennent les deux syntaxes, à l’intérieur de `<FilesMatch>`.
-- [ ] Le script Bash produit reste valide (`bash -n`), et les `.htaccess` qu’il contient sont ceux attendus.
-- [ ] L’essai sur Apache 2.4 est refait avec les modèles corrigés du code, avec et sans `mod_access_compat`.
-- [ ] Les tests internes réussissent pour les deux éditions.
+- [x] Les deux modèles contiennent les deux syntaxes, à l’intérieur de `<FilesMatch>`.
+- [x] Le script Bash produit reste valide (`bash -n`), et les `.htaccess` qu’il contient sont ceux attendus.
+- [x] L’essai sur Apache 2.4 est refait avec les modèles corrigés du code, avec et sans `mod_access_compat`.
+- [x] Les tests internes réussissent pour les deux éditions : 395 par édition.

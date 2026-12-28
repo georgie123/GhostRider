@@ -340,8 +340,13 @@ php_flag engine off
 </IfModule>
 
 <FilesMatch "\\.(php|php3|php4|php5|php7|php8|phtml|pl|py|jsp|asp|aspx|sh|cgi|exe)$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
 Order Allow,Deny
 Deny from all
+</IfModule>
 </FilesMatch>
 
 # DESACTIVER LE LISTING DE REPERTOIRE ET LES SYMLINKS
@@ -354,8 +359,13 @@ Options -Indexes -ExecCGI -FollowSymLinks
 GABARIT_HTACCESS_ANTIFINGERPRINTING = '''# BLOCAGE DU FINGERPRINTING SUR LES FICHIERS DE CONFIGURATION ET METADONNEES
 
 <FilesMatch "\\.(xml|ini)$">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
 Order Allow,Deny
 Deny from all
+</IfModule>
 </FilesMatch>
 
 # DESACTIVER LE LISTING DE REPERTOIRE
