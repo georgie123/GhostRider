@@ -2,8 +2,8 @@
 
 Améliorations relevées le 29 décembre 2026, pendant un essai filmé de `GhostRider-Dev.exe` 1.7 sur un vrai site.
 
-**État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Restent
-quelques questions à trancher, signalées dans le texte. Rien n’est développé.**
+**État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Toutes les
+questions sont tranchées. Rien n’est développé.**
 
 ## Sommaire
 
@@ -27,7 +27,7 @@ quelques questions à trancher, signalées dans le texte. Rien n’est développ
 
 ### Molette sur les listes déroulantes
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer en premier.
 
 **Constat :** quand la souris passe au-dessus d’une liste fermée pendant que l’on fait défiler la page, la molette change la valeur
 de la liste. Outil et Version, l’un sous l’autre, peuvent changer presque en même temps, sans clic et sans que l’on s’en aperçoive.
@@ -67,7 +67,7 @@ La façon de lire MetaWeb sera décidée dans le [chantier du scan BDD par outil
 
 ### Avancement et temps restant
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** pendant un scan, rien n’indique combien de temps il reste. L’utilisateur ne peut pas s’organiser.
 
@@ -110,16 +110,14 @@ de 2 000 fichiers prend de 16 à 51 secondes : le nombre de fichiers ne suffit d
   ne changent pas.
 - Textes en français et en anglais, y compris pour les lecteurs d’écran.
 
-**Questions à trancher :**
+**Décisions de l’auteur, le 29 décembre 2026 :**
 
-- [ ] **Avant le lancement :** afficher aussi une durée prévue, d’après le scan précédent du même site ? Proposition : plus tard, car elle
-  demande d’enregistrer la durée des scans.
-- [ ] **Fenêtre réduite :** montrer l’avancement sur l’icône de la barre des tâches de Windows ? Proposition : oui, si c’est simple à
-  réaliser.
+- Pas de durée annoncée avant le lancement : le temps restant pendant le scan suffit.
+- Pas d’avancement sur l’icône de la barre des tâches de Windows : il est affiché seulement dans GhostRider.
 
 ### Ce que l’on peut faire pendant un scan
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** pendant un scan, rien ne dit si l’on peut changer de page, lancer l’autre scan ou utiliser le PC. L’utilisateur découvre
 les boutons grisés un par un, sans explication.
@@ -145,7 +143,7 @@ soient les actions bloquées. Cela vaut pour le scan de fichiers, la liste des t
 de croix. Il reprend l’orange des encarts avertissement. Texte proposé :
 
 > **Scan en cours : vous pouvez changer de page et utiliser votre PC.** Les autres scans, le blanchiment, les nettoyages et les
-> modifications seront disponibles à la fin. Gardez GhostRider ouvert et votre PC allumé, sans mise en veille.
+> modifications seront disponibles à la fin. Gardez GhostRider ouvert et votre PC allumé.
 
 - L’encart apparaît aussi sur les autres pages, car c’est là que l’utilisateur trouve des boutons grisés. Il y nomme l’opération et le
   site, avec l’[avancement](#avancement-et-temps-restant).
@@ -153,19 +151,19 @@ de croix. Il reprend l’orange des encarts avertissement. Texte proposé :
 - Le texte vient de l’état réel de l’interface, pour ne jamais annoncer possible une action bloquée.
 - Il est affiché en français et en anglais, et annoncé par les lecteurs d’écran.
 
-**Questions à trancher :**
+**Autres décisions de l’auteur, le 29 décembre 2026 :**
 
-- [ ] **Débloquer certaines actions :** scanner les fichiers d’un site pendant le scan BDD d’un autre, ou consulter les résultats d’un autre
-  site ? Proposition : d’abord l’encart, puis la consultation des autres sites. Garder un seul scan à la fois, pour ne pas ralentir le PC
-  ni fausser le temps restant.
-- [ ] **Arrêter un scan de fichiers :** aujourd’hui, seule la recherche de contenus suspects peut être arrêtée. Un scan de fichiers lancé
-  par erreur oblige à attendre sa fin. Proposition : ajouter un bouton « Arrêter le scan ». Il doit indiquer clairement que les résultats
-  sont incomplets.
-- [ ] **Mise en veille :** empêcher la mise en veille automatique de Windows pendant un scan ? Proposition : oui.
+- **Consulter les autres sites :** pendant un scan, on peut choisir un autre site dans Diagnostics et Nettoyages et lire ses résultats.
+  Ceux du site en cours d’analyse restent masqués jusqu’à la fin.
+- **Un seul scan à la fois.** Le blanchiment, les nettoyages et les modifications restent bloqués pendant un scan.
+- **Arrêter un scan de fichiers :** ajouter un bouton « Arrêter le scan », avec une confirmation. Les résultats sont marqués « Incomplet »
+  et ne sont jamais présentés comme un scan terminé.
+- **Mise en veille :** empêcher la mise en veille automatique de Windows, seulement pendant un scan. L’écran peut s’éteindre, et
+  l’utilisateur peut toujours mettre son PC en veille lui-même.
 
 ### Suite proposée à la fin d’un scan
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** à la fin d’un scan de fichiers réussi, le message renvoie seulement vers Diagnostics. Rien ne rappelle que la base de
 données du site peut aussi être infectée.
@@ -184,7 +182,7 @@ données du site peut aussi être infectée.
 
 ### Diagnostics des fichiers et de la base séparés
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** les résultats d’un même site sont à deux endroits. Ceux des fichiers sont dans Diagnostics, ceux de la base restent dans la
 page Scan BDD. La page Diagnostics ne dit pas qu’elle ne montre que les fichiers : on peut croire la base saine, ou jamais analysée.
@@ -221,7 +219,7 @@ principes », la documentation et le test de l’interface.
 
 ### Scan BDD en deux étapes
 
-- [ ] À développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** le scan BDD se fait en deux étapes, mais la page ne le dit pas.
 
@@ -345,5 +343,8 @@ l’utilisateur et le préfixe.
 - [ ] Après un scan, Diagnostics et Nettoyages s’ouvrent sur le site analysé.
 - [ ] Un gestionnaire de fichiers pirate de test est signalé, sans nouvelle fausse alerte sur un Joomla sain.
 - [ ] Une liste de 3 000 fichiers suspects se trie, se coche et se nettoie sans blocage.
+- [ ] Un scan de fichiers arrêté est marqué « Incomplet », et un nouveau scan peut être lancé aussitôt.
+- [ ] Pendant un scan, les résultats d’un autre site sont lisibles, mais aucune action n’y est possible.
+- [ ] Le PC ne se met pas en veille seul pendant un scan, et le réglage habituel revient à la fin, même après un arrêt ou une erreur.
 - [ ] À règles de détection égales, les résultats du scan sont identiques avec et sans affichage de l’avancement.
 - [ ] Les tests internes réussissent pour les deux éditions.
