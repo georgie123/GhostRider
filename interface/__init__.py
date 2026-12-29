@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import sys
 
-VERSION = '1.7'
+VERSION = '1.7.1'
 # Windows attend toujours quatre nombres.
 VERSION_WINDOWS = (tuple(map(int, VERSION.split('.'))) + (0, 0, 0))[:4]
 # Identifiant et titre de chaque page, dans l'ordre du menu.

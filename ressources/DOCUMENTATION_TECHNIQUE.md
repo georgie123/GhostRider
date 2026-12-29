@@ -629,9 +629,10 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**29 décembre 2026 — Scan BDD n'est plus « en test ». En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** La page est validée par l'utilisateur. Protection reste en test.
+**29 décembre 2026 — version 1.7.1, Scan BDD n'est plus « en test ». En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** La page est validée par l'utilisateur. Protection reste en test.
 
 - `interface/__init__.py`, `interface/fenetre.py` et `interface/ressources/langues/en.json` : la page s'appelle « Scan BDD », « DB scan » en anglais. Retirée de `PAGES_EN_TEST`, elle fera partie de `GhostRider.exe`, avec les bases de données et les domaines dans Sites et les résultats de la base dans Diagnostics. « Domaine du site » y deviendra donc obligatoire.
+- `interface/__init__.py` : version 1.7.1, et 1.7.1.0 dans les propriétés Windows.
 - `interface/GhostRider.spec` : pilotes des bases embarqués dans toute édition qui contient Scan BDD.
 - `ressources/tests/test_interface_1.py` : même contrôle de Scan BDD pour les deux éditions, avec le nouveau nom. Il ne reconnaît donc plus la sixième fabrication de `GhostRider-Dev.exe`.
 

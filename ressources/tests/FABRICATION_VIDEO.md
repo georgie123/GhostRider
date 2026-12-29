@@ -324,7 +324,7 @@ Compter environ 10 secondes par image et par processus, soit 10 minutes pour 200
 1. Créer les cartons. Reprendre la version affichée en bas à gauche de GhostRider dans les captures :
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.7" -Langue $l
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\flou" -Version "1.7.1" -Langue $l
    ```
 
    Indiquer dans `-Version` la version affichée par l’exécutable filmé. `c1.png` est le titre, `c2.png` le nettoyage SSH, `c4.png` le contrôle sur le serveur, `c5.png` le scan de la base et `c3.png` la fin. Si une étape a été rejouée après une correction, le préciser avec `-Fin "…"`. Pour annoncer d’autres étapes, ajouter une ligne par carton dans `cartons.ps1`.
@@ -406,7 +406,7 @@ Elle sert à repérer des corrections avant la vidéo finale, par exemple pour u
    ```
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\brouillon" -Version "1.7" -Langue $l
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$o\cartons.ps1" -Dir "$v\brouillon" -Version "1.7.1" -Langue $l
    ```
 
 3. Monter, puis assembler. Ajouter au besoin `--accelerer` pour les longs transferts :
