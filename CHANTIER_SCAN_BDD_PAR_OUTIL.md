@@ -176,7 +176,7 @@ extensions.
 - GhostRider continue de fonctionner sans MetaWeb. Ces contrôles sont alors indiqués comme non disponibles, jamais comme réussis.
 - Outil ou version non renseignés, ou inconnus de MetaWeb : l’indiquer clairement, sans deviner.
 - Les scripts autonomes restent inchangés.
-- Réservé à GhostRider-Dev tant que Scan BDD y est en test.
+- Scan BDD n’est plus en test depuis le 29 décembre 2026. Reste à décider si ces nouveaux contrôles, eux, le seront au début.
 
 ## Questions à trancher
 

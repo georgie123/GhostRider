@@ -15,6 +15,6 @@ ZONE_FANTOME = 'C:\\Analyses\\_Zone fantôme'
 # Emplacement de FileZilla, à modifier seulement s’il est installé ailleurs.
 FILEZILLA = 'C:\\Program Files\\FileZilla FTP Client\\filezilla.exe'
 
-# Facultatif, pour GhostRider-Dev seulement : nom affiché, dans la page Scan BDD, de la base réservée aux essais.
+# Facultatif : nom affiché, dans la page Scan BDD, de la base réservée aux essais.
 # Vide : la page Scan BDD n’est pas testée.
 BASE_SCAN_BDD = ''

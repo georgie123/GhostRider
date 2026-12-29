@@ -98,7 +98,7 @@ Le test ne peut pas être mené sans lui. Annoncer ces moments **dès le départ
 - **Écran filmé :** `DISPLAY1`, en 2880 × 1800 avec une échelle de 200 %, libre de toute autre fenêtre.
 - **Deuxième écran obligatoire :** il reçoit la fenêtre de suivi, PyCharm, la console du test et le navigateur. Le test seul fonctionne avec un écran, mais pas le tournage : ces fenêtres seraient filmées ou recouvertes. S’il n’y a qu’un écran, demander à l’utilisateur d’en brancher un deuxième et ne pas filmer avant.
 - **Test :** les conditions de la partie « Lancer le test » du README des tests.
-- **Scan BDD, pour une vidéo de `dev` :** les conditions de la partie « Base de test pour Scan BDD » du README des tests. `controler.py` affiche le nom de la base et le nombre de contenus attendus.
+- **Scan BDD, si l’édition filmée a cette page :** les conditions de la partie « Base de test pour Scan BDD » du README des tests. `controler.py` affiche le nom de la base et le nombre de contenus attendus.
 - **Premier passage :** filmer de préférence un test déjà réussi dans la même langue, avec le même exécutable. Avec l’accord de l’utilisateur, on peut filmer dès le premier passage pour lui éviter un test de plus. Dans ce cas, le prévenir qu’un échec oblige à refaire la prise, et ne garder la vidéo que si le test réussit jusqu’au bout.
 - **Windows :** Windows 11, Windows PowerShell 5.1 (`powershell.exe`) et la reconnaissance de texte en français. Aucun logiciel vidéo à installer.
 - **Alimentation :** poste branché sur le secteur, du tournage jusqu’à la fin du floutage.

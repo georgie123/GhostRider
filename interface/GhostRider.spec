@@ -14,9 +14,9 @@ version = generation / 'version_windows.txt'
 version.write_text((dossier / 'version_windows.txt').read_text(encoding='utf-8').format(
     nom=nom, version=edition['VERSION'], numeros=edition['VERSION_WINDOWS'],
     version_fichier='.'.join(map(str, edition['VERSION_WINDOWS']))), encoding='utf-8')
-# Les pilotes de bases de données ne servent qu'à la page Scan BDD de l'édition dev.
+# Les pilotes de bases de données ne servent qu'à la page Scan BDD.
 pilotes = ['MySQLdb', 'psycopg2']
-avec_bdd = edition['PROFIL'] == 'dev'
+avec_bdd = 'scan_bdd' in edition['PAGES_MENU']
 a = Analysis(
     [str(dossier / 'lanceur.py')], pathex=[str(racine)],
     binaries=[], datas=[(str(dossier / 'ressources'), 'interface/ressources'), (str(profil), 'interface')],

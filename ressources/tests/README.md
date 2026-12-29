@@ -25,7 +25,7 @@ Copier [test_interface_1_Config_Modele.py](test_interface_1_Config_Modele.py) so
 | `SITE_FILEZILLA` | Nom exact du site de test dans le gestionnaire de sites de FileZilla |
 | `ZONE_FANTOME` | Chemin absolu de la zone fantôme enregistrée dans GhostRider |
 | `FILEZILLA` | Emplacement de FileZilla, s’il diffère de l’installation habituelle |
-| `BASE_SCAN_BDD` | Facultatif, pour GhostRider-Dev : nom affiché de la base de test dans la page **Scan BDD** |
+| `BASE_SCAN_BDD` | Facultatif : nom affiché de la base de test dans la page **Scan BDD** |
 
 Cette copie est ignorée par Git et ne doit pas être publiée. Elle ne contient aucun mot de passe : FileZilla utilise la connexion enregistrée sur le poste. Le test s’arrête avant toute action si la configuration est absente, incomplète ou identique au modèle.
 
@@ -47,10 +47,10 @@ Ces fichiers ne sont pas fournis : les fichiers infectés déclencheraient les a
 
 ### Base de test pour Scan BDD
 
-La page **Scan BDD** n’existe que dans GhostRider-Dev. Le test la contrôle seulement si `BASE_SCAN_BDD` est renseignée. Il lit la base sans jamais y écrire. Préparer d’abord :
+Le test contrôle la page **Scan BDD** seulement si `BASE_SCAN_BDD` est renseignée. Il lit la base sans jamais y écrire. Préparer d’abord :
 
 - une base réservée aux essais, qui contient des contenus suspects fictifs et inoffensifs, et si possible des déclencheurs fictifs ;
-- ses accès, avec le mot de passe, dans la page **Sites** de GhostRider-Dev ;
+- ses accès, avec le mot de passe, dans la page **Sites** de GhostRider ;
 - le champ **Domaine du site**, dans la même page : sans lui, la recherche est refusée ;
 - le fichier `contenus_suspects_attendus.json`, dans ce dossier, qui liste les contenus à retrouver. Il est ignoré par Git.
 
@@ -109,7 +109,7 @@ Le script prend toujours l’exécutable dans `interface/dist` du dossier `Ghost
 16. **Contrôle du serveur.** Le script ouvre une nouvelle fenêtre FileZilla et lit les dossiers des cinq témoins dans `/sites/_Site de test`, sans rien modifier. Les deux témoins nettoyés doivent être absents et les trois fichiers blanchis présents. Pendant cette étape, ne toucher ni au clavier ni à la souris. Si tout est conforme, le script rouvre pendant deux secondes chacun des deux dossiers d’où les témoins nettoyés ont disparu, puis FileZilla se ferme et le test continue. Sinon, le test s’arrête avant la confirmation dans GhostRider, indique les fichiers en cause et laisse FileZilla ouvert. Le lot reste en attente : vérifier le bilan du script SSH, puis terminer ou annuler le lot avant de relancer le test. Un dossier illisible arrête aussi le test : il ne vaut pas preuve de nettoyage.
 17. **Contrôle et restauration locale.** Le test confirme le lot dans GhostRider et vérifie que les deux témoins sont en quarantaine locale et que les trois fichiers blanchis sont intacts. Après deux secondes, il restaure les deux témoins via GhostRider pour préparer la prochaine recette.
 
-18. **Scan BDD, avec GhostRider-Dev seulement.** Le script choisit le site et la base de test, liste les tables, puis cherche les contenus suspects dans toutes les tables. Il attend au plus 5 minutes pour la liste et 30 minutes pour la recherche. Il lit ensuite `Scan BDD - Contenus suspects.xlsx` et vérifie que chaque contenu attendu est signalé, au bon endroit et dans la bonne famille. Il ouvre **Diagnostics**, où sont affichés les résultats, et vérifie que le tableau correspond au classeur et que les déclencheurs attendus, s’il y en a, sont signalés dans la feuille « Code de la base ». Les autres contenus signalés sont seulement comptés : une base réelle peut en contenir. Un contenu manquant ou une recherche incomplète arrête le test. Cette étape vient en dernier : son échec ne remet pas en cause les précédentes.
+18. **Scan BDD, si une base de test est indiquée.** Le script choisit le site et la base de test, liste les tables, puis cherche les contenus suspects dans toutes les tables. Il attend au plus 5 minutes pour la liste et 30 minutes pour la recherche. Il lit ensuite `Scan BDD - Contenus suspects.xlsx` et vérifie que chaque contenu attendu est signalé, au bon endroit et dans la bonne famille. Il ouvre **Diagnostics**, où sont affichés les résultats, et vérifie que le tableau correspond au classeur et que les déclencheurs attendus, s’il y en a, sont signalés dans la feuille « Code de la base ». Les autres contenus signalés sont seulement comptés : une base réelle peut en contenir. Un contenu manquant ou une recherche incomplète arrête le test. Cette étape vient en dernier : son échec ne remet pas en cause les précédentes.
 
 ### Résultat attendu
 

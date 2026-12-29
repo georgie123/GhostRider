@@ -9,10 +9,10 @@ VERSION = '1.7'
 VERSION_WINDOWS = (tuple(map(int, VERSION.split('.'))) + (0, 0, 0))[:4]
 # Identifiant et titre de chaque page, dans l'ordre du menu.
 PAGES = {
-    'zone': 'Zone fantôme', 'sites': 'Sites', 'scan_fichiers': 'Scan fichiers', 'scan_bdd': 'Scan BDD (en test)',
+    'zone': 'Zone fantôme', 'sites': 'Sites', 'scan_fichiers': 'Scan fichiers', 'scan_bdd': 'Scan BDD',
     'diagnostics': 'Diagnostics', 'nettoyages': 'Nettoyages', 'protection': 'Protection (en test)',
 }
-PAGES_EN_TEST = ('scan_bdd', 'protection')
+PAGES_EN_TEST = ('protection',)
 PROFILS = {
     'stable': ('GhostRider', tuple(page for page in PAGES if page not in PAGES_EN_TEST)),
     'dev': ('GhostRider-Dev', tuple(PAGES)),

@@ -96,17 +96,17 @@ LIBELLES = (
     "Produire le script de nettoyage", "Fichiers de commandes produits", "Fermer", "CONFIRMER",
     "Confirmer le nettoyage SSH", "Quarantaine locale", "{titre} — lecture seule", "Restaurer le fichier",
 )
-# Textes de la page Scan BDD, présente seulement dans GhostRider-Dev.
+# Textes de la page Scan BDD.
 AVANCEMENT_RECHERCHE = (
     "Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total."
 )
 LIBELLES_SCAN_BDD = (
-    "Scan BDD (en test)", "Site du scan BDD", "Base du scan BDD", "Lister les tables", "Actualiser la liste",
+    "Scan BDD", "Site du scan BDD", "Base du scan BDD", "Lister les tables", "Actualiser la liste",
     "{nombre} table(s) trouvée(s). Aucun contenu suspect n’a encore été cherché\u00a0: passez à l’étape 2.", "Scan abandonné.", "Le scan n’a pas abouti.",
     "Chercher les contenus suspects", "Recherche terminée.", "Recherche incomplète.", "La recherche n’a pas abouti.",
     "Contenus suspects", AVANCEMENT_RECHERCHE,
     "Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>, puis cherchez les contenus suspects "
-    "de la base de données dans l’onglet <b>Scan BDD (en test)</b>.",
+    "de la base de données dans l’onglet <b>Scan BDD</b>.",
     "Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>. "
     "Pour vérifier aussi sa base de données, enregistrez ses accès dans l’onglet <b>Sites</b>.",
 )
@@ -147,13 +147,8 @@ def charger_configuration():
     FILEZILLA, SITE, REPERTOIRE_LOCAL, BASE_SCAN_BDD = Path(valeurs["FILEZILLA"].strip()), site, zone, base.strip()
 
 
-def page_scan_bdd_presente():
-    """La page Scan BDD n’existe que dans l’édition de développement."""
-    return EXECUTABLE_GHOSTRIDER.name == NOMS_EXECUTABLES[1]
-
-
 def scan_bdd_prevu():
-    return page_scan_bdd_presente() and bool(BASE_SCAN_BDD)
+    return bool(BASE_SCAN_BDD)
 
 
 def lire_traductions_executable(executable):
@@ -190,7 +185,7 @@ def choisir_langue(langue):
         if traductions is None:
             raise RuntimeError(f"{EXECUTABLE_GHOSTRIDER.name} ne contient pas l’anglais. "
                                "Utilisez une fabrication bilingue ou lancez le test en français.")
-        recherches = LIBELLES + (LIBELLES_SCAN_BDD if page_scan_bdd_presente() else ())
+        recherches = LIBELLES + LIBELLES_SCAN_BDD
         absents = [texte for texte in recherches if not traductions.get(texte)]
         if absents:
             raise RuntimeError("Libellés anglais absents de l’exécutable :\n- " + "\n- ".join(absents))
@@ -250,9 +245,7 @@ def version_executable(executable):
 
 def confirmer_lancement():
     """Affiche les cibles et attend un accord explicite avant toute action."""
-    scan_bdd = ""
-    if page_scan_bdd_presente():
-        scan_bdd = "Scan BDD, en lecture seule : " + (BASE_SCAN_BDD or "non testé, BASE_SCAN_BDD n’est pas renseignée") + "\n"
+    scan_bdd = "Scan BDD, en lecture seule : " + (BASE_SCAN_BDD or "non testé, BASE_SCAN_BDD n’est pas renseignée") + "\n"
     afficher("=== CE TEST SUPPRIME ET REMPLACE DES FICHIERS ===\n"
              f"Site FileZilla : {SITE}\n"
              f"Dossier distant supprimé puis renvoyé : {REPERTOIRE_DISTANT}/{REPERTOIRE_A_SELECTIONNER}\n"
@@ -332,8 +325,8 @@ def lire_sans_erreur_passagere(lire):
 
 def surveiller_fin_scan(fenetre):
     afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
-    # GhostRider-Dev propose aussi la suite du côté de la base de données : la fin du message y change.
-    confirmations = {libelle_interface(texte) for texte in LIBELLES + (LIBELLES_SCAN_BDD if page_scan_bdd_presente() else ())
+    # La fin du message change selon que le site a une base enregistrée ou non.
+    confirmations = {libelle_interface(texte) for texte in LIBELLES + LIBELLES_SCAN_BDD
                      if texte.startswith("Le scan est terminé. Gérez")}
     termine = libelle_interface("Scan terminé.")
     debuts_erreurs = tuple(debut_libelle(texte) for texte in (
@@ -1448,15 +1441,15 @@ def verifier_acces_scan_bdd(connexion, identifiant):
             "SELECT COALESCE(NULLIF(nom_affiche, ''), nom_base), mot_de_passe_chiffre IS NOT NULL "
             "FROM bases_donnees WHERE site_id=?", (identifiant,)).fetchall()
     except sqlite3.OperationalError as erreur:
-        raise RuntimeError("Les accès aux bases sont illisibles. Ouvrez une fois GhostRider-Dev, puis relancez.") from erreur
+        raise RuntimeError("Les accès aux bases sont illisibles. Ouvrez une fois GhostRider, puis relancez.") from erreur
     if not domaine:
-        raise RuntimeError("Le champ « Domaine du site » est vide. Renseignez-le dans la page Sites de GhostRider-Dev : "
+        raise RuntimeError("Le champ « Domaine du site » est vide. Renseignez-le dans la page Sites de GhostRider : "
                            "sans lui, la recherche de contenus suspects est refusée.")
     mots_de_passe = [present for nom, present in bases if nom == BASE_SCAN_BDD]
     if len(mots_de_passe) != 1:
         raise RuntimeError("La base indiquée dans BASE_SCAN_BDD n’est pas enregistrée une seule fois pour le site de test.")
     if not mots_de_passe[0]:
-        raise RuntimeError("Le mot de passe de la base de test n’est pas enregistré dans la page Sites de GhostRider-Dev.")
+        raise RuntimeError("Le mot de passe de la base de test n’est pas enregistré dans la page Sites de GhostRider.")
     lire_contenus_attendus()
     lire_code_attendu()
 
@@ -1822,7 +1815,7 @@ def controler_code_suspect(lignes, attendus):
 def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
     """Liste les tables, cherche les contenus suspects, puis vérifie le classeur Excel. Rien n’est écrit dans la base."""
     attendus = lire_contenus_attendus()
-    cliquer_controle_interface(fenetre, libelle_interface("Scan BDD (en test)"))
+    cliquer_controle_interface(fenetre, libelle_interface("Scan BDD"))
     pause()
     choisir_site_interface(fenetre, libelle_interface("Site du scan BDD"), preparation[2])
     pause()
@@ -2064,7 +2057,7 @@ def main(langue="fr"):
                       preparation, dossier_scan_fichiers)
     if scan_bdd_prevu():
         tester_scan_bdd(fenetre_ghostrider, preparation, dossier_diagnostics)
-    elif page_scan_bdd_presente():
+    else:
         afficher("Scan BDD non testé : BASE_SCAN_BDD n’est pas renseignée dans la configuration.", "yellow")
     afficher("Fin des manipulations automatisées.", "green")
 

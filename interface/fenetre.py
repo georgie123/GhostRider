@@ -649,7 +649,7 @@ class Fenetre(QMainWindow):
             t('1. Préparer la zone fantôme et le répertoire de blanchiment (<b>Zone fantôme</b>).<br>'
             '2. Enregistrer les sites et leurs copies locales dans <b>Sites</b>.<br>'
             '3. Sélectionner un site et lancer le scan dans <b>Scan fichiers</b>.<br>'
-            '4. Chercher les contenus suspects d’une base de données dans <b>Scan BDD (en test)</b>.<br>'
+            '4. Chercher les contenus suspects d’une base de données dans <b>Scan BDD</b>.<br>'
             '5. Blanchiments éventuels dans <b>Diagnostics</b>.<br>'
             '6. Suppressions éventuelles dans <b>Nettoyages</b>.'))
         etapes.setTextFormat(Qt.TextFormat.RichText)
@@ -713,7 +713,7 @@ class Fenetre(QMainWindow):
         self.dossier_site = self.champ_dossier(droite, t('Dossier du site à analyser'), t('_Mon site piraté'), compact=True)
         droite.addWidget(texte(t('Choisissez une copie existante dans la zone fantôme, distincte du '
             'répertoire de blanchiment.'), 'aide'))
-        # Les domaines ne servent qu'au scan BDD, propre à l'édition de développement.
+        # Les domaines ne servent qu'au scan BDD.
         for cote, champ, titre, aide in (
                 (gauche, self.domaine_site, t('Domaine du site'), t('Sert à reconnaître les scripts du site lui-même dans le scan BDD.')),
                 (droite, self.domaines_confiance, t('Domaines de confiance (facultatif)'),
@@ -896,7 +896,7 @@ class Fenetre(QMainWindow):
                     continue
                 self.actualiser_bases()
                 self.actualiser_bases_scan()
-                self.message('sites', lambda: t("Base enregistrée. Elle est disponible dans l'onglet <b>Scan BDD (en test)</b>."), riche=True)
+                self.message('sites', lambda: t("Base enregistrée. Elle est disponible dans l'onglet <b>Scan BDD</b>."), riche=True)
                 break
         finally:
             dialogue.deleteLater()
@@ -1198,7 +1198,7 @@ class Fenetre(QMainWindow):
             phrase = t('Scan en cours. Les résultats seront actualisés à la fin du scan.')
         else:
             analysee = self.base_analysee(identifiant, acces)
-            phrase = '' if analysee else t('Cette base n’a pas encore été analysée. Cherchez ses contenus suspects dans l’onglet <b>Scan BDD (en test)</b>.')
+            phrase = '' if analysee else t('Cette base n’a pas encore été analysée. Cherchez ses contenus suspects dans l’onglet <b>Scan BDD</b>.')
         vue.absence_base.setText(self.lier_pages(phrase, identifiant))
         vue.absence_base.setVisible(bool(phrase))
         for tableau, lire in ((self.code_base, recherche_bdd.lire_code), (self.contenus_bdd, recherche_bdd.lire_contenus)):
@@ -2282,7 +2282,7 @@ class Fenetre(QMainWindow):
                 return t("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.")
             if self.stockage.bases(site):
                 return t('Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>, puis cherchez les contenus suspects '
-                         'de la base de données dans l’onglet <b>Scan BDD (en test)</b>.')
+                         'de la base de données dans l’onglet <b>Scan BDD</b>.')
             return t('Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>. '
                      'Pour vérifier aussi sa base de données, enregistrez ses accès dans l’onglet <b>Sites</b>.')
         self.message('scan_fichiers', suite, not reussi and not arrete, riche=reussi or arrete, site=site)
