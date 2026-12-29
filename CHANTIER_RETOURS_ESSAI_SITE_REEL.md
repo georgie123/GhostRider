@@ -2,8 +2,8 @@
 
 Améliorations relevées le 29 décembre 2026, pendant un essai filmé de `GhostRider-Dev.exe` 1.7 sur un vrai site.
 
-**État : essai terminé, vidéo relue. Les remarques de l’auteur sont validées ; les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo) et
-les questions restent à trancher. Rien n’est développé.**
+**État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Restent
+quelques questions à trancher, signalées dans le texte. Rien n’est développé.**
 
 ## Sommaire
 
@@ -259,7 +259,7 @@ d’importance :
 
 ### Le mauvais site est affiché après un scan
 
-- [ ] À valider, puis à développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** après le scan du vrai site, Diagnostics et Nettoyages affichent encore le site de test, choisi automatiquement au démarrage.
 L’auteur a ouvert Diagnostics trois fois, toujours sur le site de test. Les 2 983 fichiers suspects du vrai site n’ont jamais été affichés.
@@ -272,7 +272,7 @@ si un autre site y est déjà choisi. L’utilisateur peut toujours en changer. 
 
 ### Un fichier pirate non signalé
 
-- [ ] À valider, puis à développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** `naviindex.php`, à la racine du site, est l’interface d’un gestionnaire de fichiers pirate : envoi, modification et suppression
 de fichiers. Il ne fait pas partie de Joomla. Le scan ne le signale pas, car il ne contient aucune des fonctions recherchées, comme `eval`.
@@ -287,7 +287,7 @@ de fichiers. Il ne fait pas partie de Joomla. Le scan ne le signale pas, car il 
 
 ### Des milliers de fichiers presque identiques
 
-- [ ] À valider, puis à développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** sur 2 983 fichiers suspects, plus de 2 900 sont dans `tmp`, avec un nom en chiffres et une extension PHP variable. Presque tous
 contiennent le même code, qui dépose un autre fichier pirate à la racine. Les autres fichiers à examiner, une cinquantaine, sont noyés dans
@@ -303,7 +303,7 @@ la liste. Avec 100 lignes par page au maximum, il faut parcourir 30 pages et coc
 
 ### Un résultat incomplet présenté comme disponible
 
-- [ ] À valider, puis à développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** pendant le scan, le site apparaît déjà dans « Diagnostics disponibles », avec « 1 fichier(s) de résultats ». L’analyse est
 pourtant en cours.
@@ -312,7 +312,7 @@ pourtant en cours.
 
 ### Accès à la base saisis à la main
 
-- [ ] À valider, puis à développer.
+- [ ] Validé par l’auteur, à développer.
 
 **Constat :** pour ajouter la base, l’auteur a quitté GhostRider et cherché les accès ailleurs pendant plus d’une minute. Or la copie locale du
 site les contient déjà, dans `configuration.php` pour Joomla.
