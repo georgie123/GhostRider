@@ -452,6 +452,8 @@ Les cinq listes du bloc Détails de Sites utilisent `interface/listes_recherche.
 
 Un clic dans le champ ou sur la flèche ouvre le même popup de `QCompleter`. Qt assure le filtrage par sous-chaîne insensible à la casse et la navigation entre les propositions. Le texte temporaire de recherche est indépendant de l’index validé : seule une sélection change la valeur enregistrable et actualise les versions ou formules dépendantes. Tabulation valide la proposition surlignée par le traitement standard d’Entrée du compléteur, ferme le popup puis déplace le focus une seule fois au champ suivant. Sans proposition active, elle conserve le choix précédent. Maj+Tabulation revient au champ précédent sans validation ; Échap et la sortie du champ abandonnent une recherche non validée. Une recherche sans correspondance affiche « Aucun résultat ». Les sélecteurs de sites et la pagination ne sont pas concernés.
 
+Toutes les listes de l’interface héritent de `ListeDeroulante` (`interface/composants.py`). Liste fermée, la molette ne change jamais la valeur, même avec le focus, et fait défiler la page. Liste ouverte, elle fait défiler les propositions sans en choisir une. Le choix se fait par un clic ou au clavier.
+
 Une valeur historique absente du référentiel est proposée uniquement pour le site qui la possède et peut être conservée. Charger un site restaure ses choix ; changer volontairement un parent remet son champ dépendant à « Non renseignée », même si l’ancienne valeur existe aussi dans la nouvelle liste.
 
 ### Outils web
@@ -615,6 +617,13 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 **15 novembre 2026 — fabrication et validation livrées.** `interface/dist/GhostRider.exe` intègre la sortie unique de mise en quarantaine `ScanPur - Nettoyage.ztxt` dans les deux modes, l'enveloppe Bash commune à `modules/sp_scan.py` et `interface/commandes_ssh.py`, ainsi que le retrait de l'ancien `.sh` au renouvellement des résultats. La correction des `.htaccess` reste inchangée. Validation des sources : 106 tests, 104 réussis et 2 ignorés pour les privilèges de liens symboliques, puis 3 contrôles ciblés réussis. Le binaire déplacé seul, sans Python dans le PATH, valide le scan du site choisi, le `.ztxt` et sa confirmation interactive, le retrait d'une ancienne sortie synthétique `.sh`, les exports Excel, la préservation des sources et de la base existante, le blanchiment isolé suivi d'un second scan, l'erreur sur site inconnu, le démarrage Qt hors écran, la création d'une base absente et l'évolution additive d'un ancien schéma. Aucune commande de nettoyage SSH n'a été exécutée. Les interactions de la fenêtre native du binaire ne sont pas automatisées.
 
 ### Modifications en attente de fabrication
+
+**29 décembre 2026 — molette sur les listes déroulantes. En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** Aucun exécutable ne contient cette correction.
+
+- `interface/composants.py` : la protection contre la molette, limitée jusque-là au choix de la langue, passe dans `ListeDeroulante`, classe de toutes les listes. La molette ne change plus la valeur d'une liste fermée et fait défiler la page. `ChoixLangue`, devenue inutile, est retirée.
+- `interface/fenetre.py` : le choix de la langue utilise la classe commune.
+
+Validation des sources : 435 tests pour chaque édition, sans échec, dont 6 nouveaux sur toutes les listes de la fenêtre et de l'ajout d'une base. Trois de ces tests échouent avec l'ancien code, comme attendu.
 
 **28 décembre 2026 — code caché dans les bases, intégré à la cinquième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** Sans effet visible dans `GhostRider.exe`, où la page Scan BDD n'existe pas. SHA-256 : `86c3c278e51c9b72ced66694be2226a64a902a8e5a3401c12af26a3b76465580`.
 

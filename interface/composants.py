@@ -51,10 +51,8 @@ class ListeDeroulante(QComboBox):
         contour.addRoundedRect(QRectF(popup.rect()), 8, 8)
         popup.setMask(QRegion(contour.toFillPolygon().toPolygon()))
 
-
-class ChoixLangue(ListeDeroulante):
     def wheelEvent(self, evenement):
-        # Le choix s'applique aussitôt : la molette ne doit pas le modifier au passage.
+        # Liste fermée : la molette fait défiler la page, sans jamais changer la valeur.
         evenement.ignore()
 
 

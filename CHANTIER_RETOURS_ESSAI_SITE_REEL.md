@@ -3,7 +3,7 @@
 Améliorations relevées le 29 décembre 2026, pendant un essai filmé de `GhostRider-Dev.exe` 1.7 sur un vrai site.
 
 **État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Toutes les
-questions sont tranchées. Rien n’est développé.**
+questions sont tranchées. Seule la [molette sur les listes déroulantes](#molette-sur-les-listes-déroulantes) est développée.**
 
 ## Sommaire
 
@@ -27,7 +27,7 @@ questions sont tranchées. Rien n’est développé.**
 
 ### Molette sur les listes déroulantes
 
-- [ ] Validé par l’auteur, à développer en premier.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** quand la souris passe au-dessus d’une liste fermée pendant que l’on fait défiler la page, la molette change la valeur
 de la liste. Outil et Version, l’un sous l’autre, peuvent changer presque en même temps, sans clic et sans que l’on s’en aperçoive.
@@ -37,8 +37,8 @@ Changer Outil vide aussi Version, et changer Hébergeur vide Formule : un seul c
 **Vu deux fois dans la vidéo :** Outil passe de Joomla! à Hugo, puis de Joomla! à Kirby, et Version est vidée. L’auteur a rétabli les
 valeurs avant d’enregistrer.
 
-**Cause :** c’est le comportement par défaut de Qt. Il est déjà neutralisé, mais seulement pour le choix de la langue
-(`ChoixLangue`, dans `interface/composants.py`). Toutes les autres listes sont concernées.
+**Cause :** c’est le comportement par défaut de Qt. Il était neutralisé, mais seulement pour le choix de la langue
+(`ChoixLangue`, dans `interface/composants.py`). Toutes les autres listes étaient concernées.
 
 **Correction :** déplacer cette protection dans `ListeDeroulante`, dont héritent toutes les listes de l’interface :
 

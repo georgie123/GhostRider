@@ -34,7 +34,7 @@ from interface.quarantaine import (
     lot_en_attente, publier_script, restaurer_fichier,
 )
 from interface.composants import (
-    ChoixLangue, CheminAbrege, ListeDeroulante, SelectionListe, liste_deroulante, texte, traduire_qt,
+    CheminAbrege, ListeDeroulante, SelectionListe, liste_deroulante, texte, traduire_qt,
 )
 from interface.base_connaissance import charger as charger_connaissances, cle_nom
 from interface.listes_recherche import ListeRecherche
@@ -358,7 +358,7 @@ class Fenetre(QMainWindow):
             self.boutons_nav[nom_page] = bouton
         gauche.addSpacing(8)
         gauche.addStretch()
-        self.choix_langue = liste_deroulante(ChoixLangue)
+        self.choix_langue = liste_deroulante()
         self.choix_langue.setAccessibleName(t('Langue de l’interface'))
         self.choix_langue.setStyleSheet('QComboBox { font-size: 12px; padding: 6px 24px 6px 10px; }')
         for code, nom in LANGUES.items():
