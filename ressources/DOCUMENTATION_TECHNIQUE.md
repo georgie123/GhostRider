@@ -629,7 +629,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**29 décembre 2026 — retours de l'essai sur un vrai site. En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** Aucun exécutable ne contient ces changements.
+**29 décembre 2026 — retours de l'essai sur un vrai site, intégrés à la sixième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** SHA-256 : `26c1377135f9fbd2241d8dd08e89be963abeb743c90c98f0777f9792e8d053f3`.
 
 - `modules/sp_avancement.py` (nouveau), `modules/sp_scan.py` et `scans/ScanPur.py` : avancement, arrêt demandé par l'interface et marque « Incomplet ».
 - `modules/analyses_complementaires.py` et `modules/sp_scan.py` : [détection des gestionnaires de fichiers](#détection-et-décisions-scanpur). Un scan peut donc signaler des fichiers nouveaux.
@@ -638,11 +638,13 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 - `interface/fenetre.py`, `scan_bdd.py`, `recherche_bdd.py` : page Diagnostics unique et [Scan BDD en deux étapes](#scan-bdd-de-linterface), pour `dev` seulement.
 - `interface/acces_site.py` (nouveau) et `bases_donnees.py` : bouton « Lire les accès du site », pour `dev` seulement.
 - `interface/ressources/langues/en.json` : traductions correspondantes.
-- `ressources/tests/test_interface_1.py` : nouveaux libellés de Scan BDD et résultats lus dans Diagnostics. **Ce test attend maintenant une nouvelle fabrication de `GhostRider-Dev.exe`.** Il n'a pas encore été lancé en entier.
+- `ressources/tests/test_interface_1.py` : nouveaux libellés de Scan BDD et résultats lus dans Diagnostics. Il n'a pas encore été lancé en entier sur la sixième fabrication.
 
-Validation des sources : 458 tests pour chaque édition, sans échec, dont 23 nouveaux. Scan d'un Joomla 4.2.8 avec et sans suivi de l'avancement : résultats identiques. Scan d'un site piraté : un seul fichier de plus signalé, le gestionnaire de fichiers attendu. Rendu des pages contrôlé en français sur des données fictives. Restent à essayer avec l'exécutable : l'arrêt, la veille de Windows et les lecteurs d'écran.
+Validation des sources : 458 tests pour chaque édition, sans échec, dont 23 nouveaux. Scan d'un Joomla 4.2.8 avec et sans suivi de l'avancement : résultats identiques. Scan d'un site piraté : un seul fichier de plus signalé, le gestionnaire de fichiers attendu. Rendu des pages contrôlé en français sur des données fictives.
 
-**29 décembre 2026 — molette sur les listes déroulantes. En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** Aucun exécutable ne contient cette correction.
+Validation de l'exécutable : version, profil et pilotes embarqués ; 142 tests avec les modules extraits de l'exécutable, dont 4 ignorés ; scan et exports de l'exécutable déplacé seul ; arrêt d'un scan en cours, marqué « Incomplet », puis second scan complet ; gestionnaire de fichiers fictif signalé ; menu et changement de langue dans la fenêtre Windows. Restent à essayer : la veille de Windows, les lecteurs d'écran et le test complet de l'interface.
+
+**29 décembre 2026 — molette sur les listes déroulantes, intégrée à la sixième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** Même exécutable que l'entrée précédente.
 
 - `interface/composants.py` : la protection contre la molette, limitée jusque-là au choix de la langue, passe dans `ListeDeroulante`, classe de toutes les listes. La molette ne change plus la valeur d'une liste fermée et fait défiler la page. `ChoixLangue`, devenue inutile, est retirée.
 - `interface/fenetre.py` : le choix de la langue utilise la classe commune.
