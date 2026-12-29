@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
 
+from interface.acces_site import serveur_local
 from interface.base_connaissance import cle_nom
 from interface.composants import liste_deroulante, texte
 from interface.langues import t
@@ -111,7 +112,7 @@ class MessageEssai(QLabel):
 
 
 class FenetreBase(QDialog):
-    def __init__(self, parent, acces, outil_site, outils, essayer):
+    def __init__(self, parent, acces, outil_site, outils, essayer, lire_acces=None):
         super().__init__(parent)
         self.acces, self.essayer, self.oublier = acces, essayer, False
         self.setWindowTitle(t('Modifier une base') if acces.get('id') else t('Ajouter une base'))
@@ -165,7 +166,18 @@ class FenetreBase(QDialog):
         self.tester = QPushButton(t('Tester la connexion'))
         self.tester.setAutoDefault(False)
         self.tester.clicked.connect(self.lancer_essai)
-        disposition.addWidget(self.tester, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.lire_acces = lire_acces
+        self.lecture = QPushButton(t('Lire les accès du site'))
+        self.lecture.setAutoDefault(False)
+        self.lecture.setToolTip(t('Remplir les champs avec le fichier de configuration de la copie locale. Rien n’est enregistré sans votre accord.'))
+        self.lecture.clicked.connect(self.remplir_acces)
+        self.lecture.setVisible(lire_acces is not None)
+        aides = QHBoxLayout()
+        aides.setSpacing(12)
+        aides.addWidget(self.lecture)
+        aides.addWidget(self.tester)
+        aides.addStretch()
+        disposition.addLayout(aides)
         self.resultat = MessageEssai()
         disposition.addWidget(self.resultat)
         ligne = QHBoxLayout()
@@ -185,6 +197,25 @@ class FenetreBase(QDialog):
             champ.textChanged.connect(self.actualiser)
         self.en_cours = False
         self.actualiser()
+
+    def remplir_acces(self):
+        try:
+            lus = self.lire_acces()
+        except (OSError, ValueError) as erreur:
+            self.resultat.montrer(str(erreur), 'erreur')
+            return
+        if 'type_base' in lus:
+            self.type_base.setCurrentIndex(self.type_base.findData(lus['type_base']))
+        self.port.setText(str(lus.get('port') or self.port_habituel()))
+        for cle, champ in (('nom_base', self.nom_base), ('serveur', self.serveur), ('utilisateur', self.utilisateur),
+                           ('mot_de_passe', self.mot_de_passe), ('prefixe_tables', self.prefixe)):
+            if cle in lus:
+                champ.setText(lus[cle])
+        phrase = t('Accès lus dans la copie du site. Vérifiez-les, puis enregistrez la base.')
+        if serveur_local(lus.get('serveur', '')):
+            phrase += '\n' + t('Le serveur {serveur} n’est joignable que depuis l’hébergement. Remplacez-le par l’adresse externe donnée par votre hébergeur.',
+                               serveur=lus['serveur'])
+        self.resultat.montrer(phrase, 'essai')
 
     def port_habituel(self):
         return TYPES_BASE[self.type_base.currentData()][1]

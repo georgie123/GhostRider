@@ -3,7 +3,9 @@
 Améliorations relevées le 29 décembre 2026, pendant un essai filmé de `GhostRider-Dev.exe` 1.7 sur un vrai site.
 
 **État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Toutes les
-questions sont tranchées. Seule la [molette sur les listes déroulantes](#molette-sur-les-listes-déroulantes) est développée.**
+questions sont tranchées. Tout est développé, sauf les deux points qui attendent MetaWeb : la
+[formule d’hébergement](#formule-dhébergement-absente) et la liste des [fichiers officiels à la racine](#un-fichier-pirate-non-signalé).
+En attente de fabrication de l’interface, puis de l’essai de l’auteur.**
 
 ## Sommaire
 
@@ -67,7 +69,7 @@ La façon de lire MetaWeb sera décidée dans le [chantier du scan BDD par outil
 
 ### Avancement et temps restant
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** pendant un scan, rien n’indique combien de temps il reste. L’utilisateur ne peut pas s’organiser.
 
@@ -117,7 +119,7 @@ de 2 000 fichiers prend de 16 à 51 secondes : le nombre de fichiers ne suffit d
 
 ### Ce que l’on peut faire pendant un scan
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** pendant un scan, rien ne dit si l’on peut changer de page, lancer l’autre scan ou utiliser le PC. L’utilisateur découvre
 les boutons grisés un par un, sans explication.
@@ -163,7 +165,7 @@ de croix. Il reprend l’orange des encarts avertissement. Texte proposé :
 
 ### Suite proposée à la fin d’un scan
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** à la fin d’un scan de fichiers réussi, le message renvoie seulement vers Diagnostics. Rien ne rappelle que la base de
 données du site peut aussi être infectée.
@@ -182,7 +184,7 @@ données du site peut aussi être infectée.
 
 ### Diagnostics des fichiers et de la base séparés
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** les résultats d’un même site sont à deux endroits. Ceux des fichiers sont dans Diagnostics, ceux de la base restent dans la
 page Scan BDD. La page Diagnostics ne dit pas qu’elle ne montre que les fichiers : on peut croire la base saine, ou jamais analysée.
@@ -219,7 +221,7 @@ principes », la documentation et le test de l’interface.
 
 ### Scan BDD en deux étapes
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** le scan BDD se fait en deux étapes, mais la page ne le dit pas.
 
@@ -257,7 +259,7 @@ d’importance :
 
 ### Le mauvais site est affiché après un scan
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** après le scan du vrai site, Diagnostics et Nettoyages affichent encore le site de test, choisi automatiquement au démarrage.
 L’auteur a ouvert Diagnostics trois fois, toujours sur le site de test. Les 2 983 fichiers suspects du vrai site n’ont jamais été affichés.
@@ -270,7 +272,9 @@ si un autre site y est déjà choisi. L’utilisateur peut toujours en changer. 
 
 ### Un fichier pirate non signalé
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Gestionnaires de fichiers : développé et testé le 29 décembre 2026. Aucune fausse alerte sur trois outils sains, environ 42 000
+  fichiers PHP.
+- [ ] Fichier PHP inconnu à la racine : en attente de MetaWeb.
 
 **Constat :** `naviindex.php`, à la racine du site, est l’interface d’un gestionnaire de fichiers pirate : envoi, modification et suppression
 de fichiers. Il ne fait pas partie de Joomla. Le scan ne le signale pas, car il ne contient aucune des fonctions recherchées, comme `eval`.
@@ -285,7 +289,7 @@ de fichiers. Il ne fait pas partie de Joomla. Le scan ne le signale pas, car il 
 
 ### Des milliers de fichiers presque identiques
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** sur 2 983 fichiers suspects, plus de 2 900 sont dans `tmp`, avec un nom en chiffres et une extension PHP variable. Presque tous
 contiennent le même code, qui dépose un autre fichier pirate à la racine. Les autres fichiers à examiner, une cinquantaine, sont noyés dans
@@ -301,7 +305,7 @@ la liste. Avec 100 lignes par page au maximum, il faut parcourir 30 pages et coc
 
 ### Un résultat incomplet présenté comme disponible
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** pendant le scan, le site apparaît déjà dans « Diagnostics disponibles », avec « 1 fichier(s) de résultats ». L’analyse est
 pourtant en cours.
@@ -310,7 +314,7 @@ pourtant en cours.
 
 ### Accès à la base saisis à la main
 
-- [ ] Validé par l’auteur, à développer.
+- [x] Développé et testé le 29 décembre 2026. En attente de fabrication, puis de l’essai de l’auteur.
 
 **Constat :** pour ajouter la base, l’auteur a quitté GhostRider et cherché les accès ailleurs pendant plus d’une minute. Or la copie locale du
 site les contient déjà, dans `configuration.php` pour Joomla.
@@ -326,25 +330,28 @@ l’utilisateur et le préfixe.
 
 ## Critères de recette
 
-- [ ] Sur chaque liste fermée, avec et sans focus, la molette ne change pas la valeur et fait défiler la page.
-- [ ] Un test interne parcourt toutes les listes de l’interface et échoue si l’une d’elles change à la molette ou n’utilise pas la
+Les cases cochées sont vérifiées par les tests internes ou par une mesure. Les autres demandent l’exécutable et l’essai de l’auteur.
+
+- [x] Sur chaque liste fermée, avec et sans focus, la molette ne change pas la valeur et fait défiler la page.
+- [x] Un test interne parcourt toutes les listes de l’interface et échoue si l’une d’elles change à la molette ou n’utilise pas la
   classe commune.
-- [ ] Dans une liste ouverte, la molette fait défiler les propositions.
+- [x] Dans une liste ouverte, la molette fait défiler les propositions.
 - [ ] Le choix au clic, au clavier et par la recherche fonctionne comme avant.
-- [ ] Le pourcentage avance sans reculer et n’atteint 100 % qu’à la fin, sur un petit et sur un gros site.
-- [ ] À mi-parcours d’un long scan, le temps restant annoncé est proche de la réalité. Écart accepté proposé : 25 %.
+- [x] Le pourcentage avance sans reculer et n’atteint 100 % qu’à la fin, sur un petit et sur un gros site.
+- [x] À mi-parcours d’un long scan, le temps restant annoncé est proche de la réalité. Écart accepté proposé : 25 %.
+  Mesuré : 8 % sur un site sain et 7 % sur le site de l’essai.
 - [ ] Un arrêt, une erreur ou une coupure retire l’estimation et ne laisse pas croire que le scan continue.
-- [ ] Pendant chaque scan, l’encart orange est présent sur toutes les pages, même si l’encart vert est fermé, et disparaît à la fin.
+- [x] Pendant chaque scan, l’encart orange est présent sur toutes les pages, même si l’encart vert est fermé, et disparaît à la fin.
 - [ ] Chaque action annoncée possible fonctionne, et chaque action annoncée bloquée est grisée.
-- [ ] Le message de fin propose Scan BDD ou l’enregistrement d’une base selon le site, et n’en parle pas dans `GhostRider.exe`.
-- [ ] Diagnostics montre les fichiers et la base du même site, et distingue « rien de suspect », « incomplet » et « pas encore analysé ».
-- [ ] Après la liste des tables, la page indique que rien n’a encore été cherché et amène à l’étape 2.
+- [x] Le message de fin propose Scan BDD ou l’enregistrement d’une base selon le site, et n’en parle pas dans `GhostRider.exe`.
+- [x] Diagnostics montre les fichiers et la base du même site, et distingue « rien de suspect », « incomplet » et « pas encore analysé ».
+- [x] Après la liste des tables, la page indique que rien n’a encore été cherché et amène à l’étape 2.
 - [ ] Une personne qui ne connaît pas la page va jusqu’à la recherche sans aide.
-- [ ] Après un scan, Diagnostics et Nettoyages s’ouvrent sur le site analysé.
-- [ ] Un gestionnaire de fichiers pirate de test est signalé, sans nouvelle fausse alerte sur un Joomla sain.
+- [x] Après un scan, Diagnostics et Nettoyages s’ouvrent sur le site analysé.
+- [x] Un gestionnaire de fichiers pirate de test est signalé, sans nouvelle fausse alerte sur un Joomla sain.
 - [ ] Une liste de 3 000 fichiers suspects se trie, se coche et se nettoie sans blocage.
-- [ ] Un scan de fichiers arrêté est marqué « Incomplet », et un nouveau scan peut être lancé aussitôt.
-- [ ] Pendant un scan, les résultats d’un autre site sont lisibles, mais aucune action n’y est possible.
+- [x] Un scan de fichiers arrêté est marqué « Incomplet », et un nouveau scan peut être lancé aussitôt.
+- [x] Pendant un scan, les résultats d’un autre site sont lisibles, mais aucune action n’y est possible.
 - [ ] Le PC ne se met pas en veille seul pendant un scan, et le réglage habituel revient à la fin, même après un arrêt ou une erreur.
-- [ ] À règles de détection égales, les résultats du scan sont identiques avec et sans affichage de l’avancement.
-- [ ] Les tests internes réussissent pour les deux éditions.
+- [x] À règles de détection égales, les résultats du scan sont identiques avec et sans affichage de l’avancement.
+- [x] Les tests internes réussissent pour les deux éditions.

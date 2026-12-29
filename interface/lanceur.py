@@ -6,6 +6,28 @@ if not __package__ and not getattr(sys, 'frozen', False):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 
+def observer_scan(journal):
+    """Écrire l'avancement à côté du journal et y lire la demande d'arrêt, deux fois par seconde au plus."""
+    import json
+    import time
+    from modules import sp_avancement
+    suivi, arret = journal.with_suffix('.avancement'), journal.with_suffix('.arret')
+    etat = dict(instant=0.0, etape=None, arret=False)
+
+    def observer(etape, fait, total):
+        maintenant = time.monotonic()
+        if etape != etat['etape'] or maintenant - etat['instant'] >= .5:
+            etat.update(instant=maintenant, etape=etape, arret=etat['arret'] or arret.exists())
+            try:
+                with suivi.open('a', encoding='utf-8') as sortie:
+                    sortie.write(json.dumps([etape, fait, total]) + '\n')
+            except OSError:
+                # L'avancement est une aide : il n'interrompt jamais le scan.
+                pass
+        return etat['arret']
+    sp_avancement.observateur = observer
+
+
 def executer_scan(identifiant, journal):
     import runpy
     import traceback
@@ -14,6 +36,7 @@ def executer_scan(identifiant, journal):
     try:
         with open(journal, 'w', encoding='utf-8', buffering=1) as sortie:
             sys.stdout = sys.stderr = sortie
+            observer_scan(Path(journal))
             sys.argv = ['ScanPur.py', '--id-site', str(identifiant), '--origine', 'interface']
             try:
                 runpy.run_module('scans.ScanPur', run_name='__main__')
@@ -25,6 +48,8 @@ def executer_scan(identifiant, journal):
                 return 1
     finally:
         sys.stdout, sys.stderr, sys.argv = precedent
+        from modules import sp_avancement
+        sp_avancement.observateur = None
 
 
 def main():

@@ -1,5 +1,6 @@
 """Recherche de contenus suspects dans le code, puis les champs texte et JSON d'une base, en lecture seule et par lots."""
 from datetime import datetime
+from functools import lru_cache
 import re
 import time
 
@@ -430,6 +431,9 @@ def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None
         # Tout le code est lu, quelles que soient les tables cochées : un déclencheur peut agir sur une autre table.
         code = code_bdd.lire(session, domaines, annoncer, arret)
         cochees = sum(table['cochee'] for table in tables)
+        # Travail prévu : les enregistrements comptés au scan, et un par table pour les tables vides.
+        prevus = {(table['schema'], table['table']): (table['enregistrements'] or 0) + 1 for table in tables if table['cochee']}
+        total, fait = sum(prevus.values()), 0
         annoncer(t('Tables à inspecter\u00a0: {nombre}', nombre=cochees))
         rang = 0
         for demandee in tables:
@@ -451,7 +455,8 @@ def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None
                     nonlocal dernier
                     if time.monotonic() - dernier >= .3:
                         dernier = time.monotonic()
-                        avancer(dict(table=nom, rang=rang, nombre=cochees, lus=resultat.lus, alertes=len(alertes) + len(resultat.alertes)))
+                        avancer(dict(table=nom, rang=rang, nombre=cochees, lus=resultat.lus, alertes=len(alertes) + len(resultat.alertes),
+                                     part=(fait + min(resultat.lus, prevus[demandee['schema'], demandee['table']])) / total))
                 dernier = 0
                 try:
                     etat, raison = _lire_table(session, resultat, domaines, arret, suivre)
@@ -468,6 +473,7 @@ def inspecter(acces, mot_de_passe, tables, domaines, annoncer=lambda ligne: None
                 if etat != COMPLETE:
                     annoncer(t('{table}\u00a0: lecture incomplète. {raison}', table=nom, raison=t(RAISONS[raison]) if raison in RAISONS else raison))
             rang += demandee['cochee']
+            fait += prevus.get((demandee['schema'], demandee['table']), 0)
             alertes += resultat.alertes
             couverture.append((demandee['schema'], demandee['table'], etat, RAISONS.get(raison, raison), ', '.join(c['nom'] for c in resultat.table['champs']),
                                resultat.table['ignores'], resultat.table['binaires'], resultat.lus, demandee['enregistrements'], resultat.trouves, len(resultat.alertes)))
@@ -524,6 +530,30 @@ def phrase_bilan(bilan):
     if 'code' in bilan:
         phrases.append(code_bdd.phrase(bilan['code']))
     return ' '.join(phrases)
+
+
+@lru_cache(maxsize=64)
+def _resume(fichier, _instant):
+    classeur = load_workbook(fichier, read_only=True, data_only=True)
+    try:
+        infos = dict(classeur['Recherche'].iter_rows(min_row=2, max_col=2, values_only=True))
+        code = 0
+        if code_bdd.FEUILLE_CODE in classeur.sheetnames:
+            rang = code_bdd.COLONNES_CODE.index('Force') + 1
+            code = sum(bool(force) for force, in classeur[code_bdd.FEUILLE_CODE].iter_rows(min_row=2, min_col=rang, max_col=rang, values_only=True))
+    finally:
+        classeur.close()
+    return dict(date=infos['Date de la recherche'], contenus=infos['Contenus suspects'], code=code,
+                complete=infos['Recherche complète'] == 'Oui' and not infos['Tables partielles'] and not infos['Tables non lues'])
+
+
+def lire_resume(dossier):
+    """Date et nombres de la dernière recherche, sans lire les contenus ; None si elle n'a jamais eu lieu."""
+    fichier = dossier / CLASSEUR_CONTENUS if dossier else None
+    if fichier is None or not fichier.is_file():
+        return None
+    etat = fichier.stat()
+    return _resume(fichier, (etat.st_mtime_ns, etat.st_size))
 
 
 def lire_code(dossier):

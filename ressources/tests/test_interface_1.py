@@ -101,10 +101,14 @@ AVANCEMENT_RECHERCHE = (
     "Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total."
 )
 LIBELLES_SCAN_BDD = (
-    "Scan BDD (en test)", "Site du scan BDD", "Base du scan BDD", "Lancer le scan BDD",
-    "Le scan est terminé. {nombre} table(s) trouvée(s).", "Scan abandonné.", "Le scan n’a pas abouti.",
+    "Scan BDD (en test)", "Site du scan BDD", "Base du scan BDD", "Lister les tables", "Actualiser la liste",
+    "{nombre} table(s) trouvée(s). Aucun contenu suspect n’a encore été cherché\u00a0: passez à l’étape 2.", "Scan abandonné.", "Le scan n’a pas abouti.",
     "Chercher les contenus suspects", "Recherche terminée.", "Recherche incomplète.", "La recherche n’a pas abouti.",
     "Contenus suspects", AVANCEMENT_RECHERCHE,
+    "Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>, puis cherchez les contenus suspects "
+    "de la base de données dans l’onglet <b>Scan BDD (en test)</b>.",
+    "Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>. "
+    "Pour vérifier aussi sa base de données, enregistrez ses accès dans l’onglet <b>Sites</b>.",
 )
 ECRAN_AUTOMATISATION = None
 APPLICATION_AUTOMATISATION = None
@@ -328,7 +332,9 @@ def lire_sans_erreur_passagere(lire):
 
 def surveiller_fin_scan(fenetre):
     afficher("Surveillance du scan : attente du message « Le scan est terminé »…")
-    confirmation = libelle_interface("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.")
+    # GhostRider-Dev propose aussi la suite du côté de la base de données : la fin du message y change.
+    confirmations = {libelle_interface(texte) for texte in LIBELLES + (LIBELLES_SCAN_BDD if page_scan_bdd_presente() else ())
+                     if texte.startswith("Le scan est terminé. Gérez")}
     termine = libelle_interface("Scan terminé.")
     debuts_erreurs = tuple(debut_libelle(texte) for texte in (
         "Scan interrompu ou en erreur (code {code}).", "Impossible de démarrer le scan : {erreur}",
@@ -348,7 +354,7 @@ def surveiller_fin_scan(fenetre):
         erreurs = [texte for texte in textes if texte.startswith(debuts_erreurs)]
         if erreurs:
             raise RuntimeError("GhostRider signale un échec du scan. " + " ".join(sorted(erreurs)))
-        if confirmation in textes and termine in textes:
+        if confirmations & textes and termine in textes:
             afficher("Le scan est terminé. Fin confirmée dans GhostRider.", "green")
             return
         maintenant = time.monotonic()
@@ -1501,10 +1507,12 @@ def choisir_site_interface(fenetre, libelle, site):
         raise RuntimeError(f"{libelle} : « {site} » n’a pas été sélectionné.")
 
 
-def activer_bouton(fenetre, libelle):
+def activer_bouton(fenetre, *libelles):
+    """Clique sur le bouton qui porte l’un de ces libellés."""
+    libelle = " / ".join(libelles)
     def trouver():
         boutons = [bouton for bouton in fenetre.descendants(control_type="Button")
-                   if bouton.window_text().strip() == libelle and bouton.is_enabled()]
+                   if bouton.window_text().strip() in libelles and bouton.is_enabled()]
         if len(boutons) > 1:
             raise RuntimeError(f"Plusieurs boutons portent le libellé « {libelle} ».")
         return boutons[0] if boutons else None
@@ -1821,8 +1829,9 @@ def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
     choisir_site_interface(fenetre, libelle_interface("Base du scan BDD"), BASE_SCAN_BDD)
     pause()
     afficher("Lancement du scan BDD…")
-    activer_bouton(fenetre, libelle_interface("Lancer le scan BDD"))
-    fin_scan = libelle_interface("Le scan est terminé. {nombre} table(s) trouvée(s).", nombre="@")
+    activer_bouton(fenetre, libelle_interface("Lister les tables"), libelle_interface("Actualiser la liste"))
+    fin_scan = " ".join(libelle_interface(
+        "{nombre} table(s) trouvée(s). Aucun contenu suspect n’a encore été cherché\u00a0: passez à l’étape 2.", nombre="@").split())
     surveiller_scan_bdd(fenetre, "Scan BDD", re.compile(re.escape(fin_scan).replace("@", r"\d+")),
                         (libelle_interface("Scan abandonné."), libelle_interface("Le scan n’a pas abouti.")), DELAI_SCAN_BDD)
     pause()
@@ -1839,6 +1848,10 @@ def tester_scan_bdd(fenetre, preparation, dossier_diagnostics):
         raise RuntimeError(f"Un seul nouveau classeur de contenus suspects est attendu, {len(classeurs)} trouvé(s).")
     lignes = lire_feuille(classeurs[0], "Contenus suspects")
     autres = controler_contenus_suspects(lignes, attendus)
+    # Les résultats de la base sont dans Diagnostics, avec ceux des fichiers du même site.
+    cliquer_controle_interface(fenetre, libelle_interface("Diagnostics"))
+    pause()
+    choisir_site_interface(fenetre, libelle_interface("Site des diagnostics"), preparation[2])
     titre = libelle_interface("{titre} — lecture seule", titre=libelle_interface("Contenus suspects"))
     _, affichees = attendre_etat("Tableau des contenus suspects", lambda: lire_sans_erreur_passagere(
         lambda: lire_tableau(fenetre, titre, (0, 1, 2))))

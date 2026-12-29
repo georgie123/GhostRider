@@ -2,12 +2,12 @@
 from html import escape
 import re
 
-from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal, QRectF
+from PySide6.QtCore import QAbstractTableModel, QEvent, QItemSelectionModel, QModelIndex, Qt, Signal, QPointF, QRectF
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, Qt as TexteQt
 from PySide6.QtWidgets import (
     QFrame, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableView,
     QAbstractItemView, QHeaderView, QSizePolicy, QStyledItemDelegate, QStyle,
-    QComboBox, QBoxLayout, QWidget,
+    QCheckBox, QComboBox, QBoxLayout, QWidget,
 )
 from interface.composants import liste_deroulante
 from interface.langues import t
@@ -26,6 +26,22 @@ def cle_tri(cellule):
 
 
 LIGNES_PAR_PAGE = 10
+# Nombre de fichiers semblables d'un même dossier à partir duquel ils sont réunis sur une ligne.
+TAILLE_GROUPE = 10
+
+
+class Groupe:
+    """Fichiers d'un même dossier qui portent exactement les mêmes signes suspects."""
+    def __init__(self, dossier, membres):
+        self.dossier, self.membres = dossier, membres
+
+    def libelle(self, deplie):
+        return ('▾ ' if deplie else '▸ ') + t('{dossier}\u00a0: {nombre} fichiers du même type',
+                                              dossier=self.dossier or t('Racine du site'), nombre=len(self.membres))
+
+
+def dossier_de(ligne):
+    return str(ligne[0]).replace('\\', '/').rpartition('/')[0]
 TAILLES_PAGE = (10, 25, 50, 100)
 
 
@@ -39,13 +55,17 @@ class CaseSelection(QStyledItemDelegate):
         peintre.setRenderHint(QPainter.RenderHint.Antialiasing)
         taille = 16
         cadre = QRectF(option.rect.center().x() - taille / 2, option.rect.center().y() - taille / 2, taille, taille)
-        coche = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-        peintre.setPen(QPen(QColor('#4E6478'), 1.5))
-        peintre.setBrush(QColor('#0F6CBD' if coche else '#FFFFFF'))
+        etat = index.data(Qt.ItemDataRole.CheckStateRole)
+        coche, partielle = etat == Qt.CheckState.Checked, etat == Qt.CheckState.PartiallyChecked
+        bloquee = index.model().verrouille
+        peintre.setPen(QPen(QColor('#B0B8C0' if bloquee else '#4E6478'), 1.5))
+        peintre.setBrush(QColor(('#9DB4C8' if bloquee else '#0F6CBD') if coche or partielle else '#F0F0F0' if bloquee else '#FFFFFF'))
         peintre.drawRoundedRect(cadre, 2, 2)
+        if partielle:
+            peintre.setPen(QPen(QColor('#FFFFFF'), 2))
+            peintre.drawLine(cadre.center() - QPointF(4, 0), cadre.center() + QPointF(4, 0))
         if coche:
             peintre.setPen(QPen(QColor('#FFFFFF'), 2))
-            from PySide6.QtCore import QPointF
             peintre.drawLine(QPointF(cadre.left()+3, cadre.top()+8), QPointF(cadre.left()+7, cadre.top()+12))
             peintre.drawLine(QPointF(cadre.left()+7, cadre.top()+12), QPointF(cadre.left()+13, cadre.top()+4))
         if option.state & QStyle.StateFlag.State_HasFocus:
@@ -55,7 +75,6 @@ class CaseSelection(QStyledItemDelegate):
         peintre.restore()
 
     def editorEvent(self, evenement, modele, option, index):
-        from PySide6.QtCore import QEvent
         if not option.state & QStyle.StateFlag.State_Enabled:
             return False
         souris = evenement.type() == QEvent.Type.MouseButtonRelease and evenement.button() == Qt.MouseButton.LeftButton
@@ -83,20 +102,86 @@ class ModelePagine(QAbstractTableModel):
         self.taille_page = LIGNES_PAR_PAGE
         self.colonne_tri = -1
         self.ordre_tri = Qt.SortOrder.AscendingOrder
+        # Signes de chaque fichier, groupes dépliés, filtres et cases bloquées pendant un scan.
+        self.signes, self.deplies, self.regrouper = {}, set(), True
+        self.dossier = self.categorie = None
+        self.groupes, self.filtrees, self.verrouille = {}, [], False
 
     def cle(self, ligne):
+        if isinstance(ligne, Groupe):
+            return self.identite_groupe(ligne.membres[0])
         return tuple(ligne[:self.longueur_cle])
 
+    def identite_groupe(self, ligne):
+        signes = self.signes.get(ligne[0])
+        return (dossier_de(ligne), signes[1]) if signes else None
+
+    def cles(self, ligne):
+        """Clés des lignes cochées par cette ligne : tous les fichiers d'un groupe."""
+        return {self.cle(membre) for membre in ligne.membres} if isinstance(ligne, Groupe) else {self.cle(ligne)}
+
+    def _retenue(self, ligne):
+        return ((self.dossier is None or dossier_de(ligne).partition('/')[0] == self.dossier)
+                and (self.categorie is None or self.categorie in self.signes.get(ligne[0], ((),))[0]))
+
+    def _reunir(self):
+        """Placer chaque groupe au rang de son premier fichier, suivi de ses fichiers s'il est déplié."""
+        self.groupes = {}
+        if not self.signes:
+            return
+        for ligne in self.lignes:
+            identite = self.identite_groupe(ligne)
+            if identite is not None:
+                self.groupes.setdefault(identite, []).append(ligne)
+        self.groupes = {cle: Groupe(cle[0], membres) for cle, membres in self.groupes.items() if len(membres) >= TAILLE_GROUPE}
+        if not self.regrouper or not self.groupes:
+            return
+        reunies, places = [], set()
+        for ligne in self.lignes:
+            identite = self.identite_groupe(ligne)
+            if identite not in self.groupes:
+                reunies.append(ligne)
+            elif identite not in places:
+                places.add(identite)
+                reunies.append(self.groupes[identite])
+                if identite in self.deplies:
+                    reunies += self.groupes[identite].membres
+        self.lignes = reunies
+
+    def basculer_groupe(self, index):
+        ligne = self.lignes[self.page * self.taille_page + index.row()] if index.isValid() else None
+        if isinstance(ligne, Groupe):
+            self.beginResetModel()
+            self.deplies ^= {self.cle(ligne)}
+            self._ordonner()
+            self.endResetModel()
+            self.change.emit()
+
+    def filtrer(self, dossier, categorie, regrouper):
+        self.beginResetModel()
+        self.dossier, self.categorie, self.regrouper, self.page = dossier, categorie, regrouper, 0
+        self._ordonner()
+        self.endResetModel()
+        self.change.emit()
+
+    def masquees(self):
+        """Nombre de lignes cochées que le filtre ne montre pas."""
+        return len(self.coches - {self.cle(ligne) for ligne in self.filtrees}) if len(self.filtrees) < len(self.originales) else 0
+
     def _ordonner(self):
-        self.lignes = list(self.originales)
+        self.filtrees = [ligne for ligne in self.originales if self._retenue(ligne)] if self.signes else self.originales
+        self.lignes = list(self.filtrees)
         if self.colonne_tri >= 0:
             self.lignes.sort(key=lambda ligne: (self.cle(ligne) in self.coches) if self.cochable and self.colonne_tri == 0
                              else cle_tri(ligne[self.colonne_tri - int(self.cochable)]),
                              reverse=self.ordre_tri == Qt.SortOrder.DescendingOrder)
+        self._reunir()
+        self.page = max(0, min(self.page, self.nombre_pages - 1))
 
-    def remplacer(self, lignes):
+    def remplacer(self, lignes, signes=None):
         self.beginResetModel()
         self.originales = list(lignes)
+        self.signes = signes or {}
         self.coches.clear()
         self._ordonner()
         self.page = 0
@@ -145,7 +230,19 @@ class ModelePagine(QAbstractTableModel):
         ligne = self.lignes[self.page * self.taille_page + index.row()]
         if self.cochable and index.column() == 0:
             if role == Qt.ItemDataRole.CheckStateRole:
-                return Qt.CheckState.Checked if self.cle(ligne) in self.coches else Qt.CheckState.Unchecked
+                cles = self.cles(ligne)
+                return (Qt.CheckState.Checked if cles <= self.coches else
+                        Qt.CheckState.Unchecked if cles.isdisjoint(self.coches) else Qt.CheckState.PartiallyChecked)
+            return
+        if isinstance(ligne, Groupe):
+            if role == Qt.ItemDataRole.DisplayRole:
+                return ligne.libelle(self.cle(ligne) in self.deplies) if index.column() == int(self.cochable) else ''
+            if role == Qt.ItemDataRole.ToolTipRole:
+                return t('Cliquez pour afficher ou masquer les fichiers de ce groupe.')
+            if role == Qt.ItemDataRole.FontRole:
+                police = QFont()
+                police.setBold(True)
+                return police
             return
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole):
             cellule = ligne[index.column() - int(self.cochable)]
@@ -165,21 +262,23 @@ class ModelePagine(QAbstractTableModel):
 
     def setData(self, index, valeur, role=Qt.ItemDataRole.EditRole):
         if not (index.isValid() and self.cochable and index.column() == 0
-                and role == Qt.ItemDataRole.CheckStateRole):
+                and role == Qt.ItemDataRole.CheckStateRole) or self.verrouille:
             return False
-        cle = self.cle(self.lignes[self.page * self.taille_page + index.row()])
+        ligne = self.lignes[self.page * self.taille_page + index.row()]
+        cles = self.cles(ligne)
         retrier = self.colonne_tri == 0
         if retrier:
             self.beginResetModel()
         if valeur in (Qt.CheckState.Checked, Qt.CheckState.Checked.value):
-            self.coches.add(cle)
+            self.coches |= cles
         else:
-            self.coches.discard(cle)
+            self.coches -= cles
         if retrier:
             self._ordonner()
             self.endResetModel()
         else:
-            self.dataChanged.emit(index, index, [role])
+            # Un groupe et ses fichiers affichés changent ensemble.
+            self.dataChanged.emit(self.index(0, 0), self.index(self.rowCount() - 1, 0), [role])
         self.change.emit()
         return True
 
@@ -191,7 +290,7 @@ class ModelePagine(QAbstractTableModel):
 
     def _cles_page_visible(self):
         debut = self.page * self.taille_page
-        return {self.cle(ligne) for ligne in self.lignes[debut:debut + self.rowCount()]}
+        return set().union(*(self.cles(ligne) for ligne in self.lignes[debut:debut + self.rowCount()]))
 
     def page_visible_cochee(self):
         return bool(self.rowCount()) and self._cles_page_visible() <= self.coches
@@ -200,7 +299,7 @@ class ModelePagine(QAbstractTableModel):
         self._modifier_page_visible(decocher=self.page_visible_cochee())
 
     def _modifier_page_visible(self, decocher):
-        if not self.cochable or not self.rowCount():
+        if not self.cochable or not self.rowCount() or self.verrouille:
             return
         # Le tri sur les cases peut déplacer ces lignes après la modification.
         visibles = self._cles_page_visible()
@@ -295,6 +394,26 @@ class TableauPagine(QFrame):
             selection.addWidget(self.tout_cocher)
             selection.addStretch()
             disposition.addLayout(selection)
+        self.filtres = QWidget()
+        filtres = QHBoxLayout(self.filtres)
+        filtres.setContentsMargins(0, 0, 0, 0)
+        filtres.setSpacing(12)
+        self.filtre_dossier, self.filtre_categorie = liste_deroulante(), liste_deroulante()
+        for liste, nom in ((self.filtre_dossier, t('Dossier')), (self.filtre_categorie, t('Catégorie'))):
+            liste.setAccessibleName(t('{titre} — filtre\u00a0: {nom}', titre=titre, nom=nom))
+            liste.setStyleSheet('QComboBox { font-size: 12px; padding: 6px; padding-right: 24px; }')
+            liste.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+            liste.setMaximumWidth(300)
+            filtres.addWidget(QLabel(nom))
+            filtres.addWidget(liste)
+            liste.currentIndexChanged.connect(self.filtrer)
+        self.regrouper = QCheckBox(t('Regrouper les fichiers semblables'))
+        self.regrouper.setChecked(True)
+        self.regrouper.toggled.connect(self.filtrer)
+        filtres.addWidget(self.regrouper)
+        filtres.addStretch()
+        self.filtres.hide()
+        disposition.addWidget(self.filtres)
         self.vue = VueLarge(texte_long) if large else QTableView()
         self.vue.setAccessibleName((usage or t('{titre} — sélection pour blanchiment') if cochable
                                     else t('{titre} — lecture seule')).format(titre=titre))
@@ -320,6 +439,8 @@ class TableauPagine(QFrame):
             self.vue.setColumnWidth(0, 85)
         self.vue.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
         self.vue.setSortingEnabled(True)
+        self.vue.clicked.connect(lambda index: self.modele.basculer_groupe(index) if index.column() else None)
+        self.vue.installEventFilter(self)
         disposition.addWidget(self.vue)
         self.pied = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self.actions_widget = QWidget()
@@ -363,6 +484,43 @@ class TableauPagine(QFrame):
             lambda: self.modele.changer_taille_page(self.taille_page.currentData()))
         self.actualiser()
 
+    def eventFilter(self, objet, evenement):
+        # Entrée déplie ou replie un groupe ; Espace garde son rôle sur la case.
+        if objet is self.vue and evenement.type() == QEvent.Type.KeyPress and evenement.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            rang = self.vue.currentIndex().row()
+            self.modele.basculer_groupe(self.vue.currentIndex())
+            self.vue.setCurrentIndex(self.modele.index(rang, int(self.modele.cochable)))
+            return True
+        return super().eventFilter(objet, evenement)
+
+    def filtrer(self, *_):
+        self.modele.filtrer(self.filtre_dossier.currentData(), self.filtre_categorie.currentData(), self.regrouper.isChecked())
+
+    def _preparer_filtres(self):
+        """Proposer les dossiers et catégories présents, en gardant les choix encore valables."""
+        modele = self.modele
+        dossiers = sorted({dossier_de(ligne).partition('/')[0] for ligne in modele.originales}, key=str.casefold) if modele.signes else []
+        categories = sorted({c for ligne in modele.originales for c in modele.signes.get(ligne[0], ((),))[0]}) if modele.signes else []
+        for liste, tous, valeurs in ((self.filtre_dossier, t('Tous les dossiers'), dossiers), (self.filtre_categorie, t('Toutes les catégories'), categories)):
+            ancien = liste.currentData()
+            liste.blockSignals(True)
+            liste.clear()
+            liste.addItem(tous, None)
+            for valeur in valeurs:
+                liste.addItem(valeur or t('Racine du site'), valeur)
+            liste.setCurrentIndex(max(0, liste.findData(ancien)) if ancien is not None else 0)
+            liste.blockSignals(False)
+        self.filtrer()
+        self.regrouper.setVisible(bool(modele.groupes) or not self.regrouper.isChecked())
+        self.filtres.setVisible(len(dossiers) > 1 or len(categories) > 1 or bool(modele.groupes))
+
+    def verrouiller(self, actif):
+        """Pendant un scan, le tableau se lit mais ses cases ne changent pas."""
+        if self.modele.verrouille != actif:
+            self.modele.verrouille = actif
+            self.actualiser()
+            self.vue.viewport().update()
+
     def resizeEvent(self, evenement):
         self.pied.setDirection(QBoxLayout.Direction.TopToBottom if self.width() < 850
                                else QBoxLayout.Direction.LeftToRight)
@@ -372,7 +530,11 @@ class TableauPagine(QFrame):
     def afficher(self, resultat, reinitialiser_tri=False):
         if reinitialiser_tri:
             self.vue.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
-        self.modele.remplacer(resultat['lignes'])
+            self.modele.deplies.clear()
+            self.filtre_dossier.setCurrentIndex(0)
+            self.filtre_categorie.setCurrentIndex(0)
+        self.modele.remplacer(resultat['lignes'], resultat.get('signes'))
+        self._preparer_filtres()
         self.etat.setText(resultat['message'])
         self.etat.setObjectName('erreur' if resultat['erreur'] else 'aide')
         self.etat.style().unpolish(self.etat)
@@ -385,11 +547,17 @@ class TableauPagine(QFrame):
         debut = modele.page * modele.taille_page
         surlignees = {modele.cle(modele.lignes[debut + index.row()]) for index in self.vue.selectionModel().selectedRows()}
         return dict(taille=modele.taille_page, tri=(modele.colonne_tri, modele.ordre_tri), page=modele.page,
-                    coches=set(modele.coches), surlignees=surlignees)
+                    coches=set(modele.coches), surlignees=surlignees, deplies=set(modele.deplies),
+                    filtres=(self.filtre_dossier.currentIndex(), self.filtre_categorie.currentIndex(), self.regrouper.isChecked()))
 
     def retablir(self, releve):
         modele = self.modele
         self.taille_page.setCurrentIndex(self.taille_page.findData(releve['taille']))
+        modele.deplies = releve['deplies']
+        dossier, categorie, regrouper = releve['filtres']
+        self.filtre_dossier.setCurrentIndex(dossier)
+        self.filtre_categorie.setCurrentIndex(categorie)
+        self.regrouper.setChecked(regrouper)
         # Les cases d'abord : le tri peut porter sur elles.
         modele.coches = releve['coches'] & {modele.cle(ligne) for ligne in modele.originales}
         self.vue.horizontalHeader().setSortIndicator(*releve['tri'])
@@ -415,10 +583,12 @@ class TableauPagine(QFrame):
             self.tout_cocher.setText(libelle)
             self.tout_cocher.setToolTip(bulle)
             self.tout_cocher.setAccessibleName(nom.format(titre=self.titre_selection))
-            self.tout_cocher.setEnabled(bool(modele.rowCount()))
-            if modele.lignes and self.etat.objectName() != 'erreur':
-                self.etat.setText(self.phrase_selection.format(total=len(modele.lignes),
-                                                               selection=len(modele.selection())))
+            self.tout_cocher.setEnabled(bool(modele.rowCount()) and not modele.verrouille)
+            if modele.originales and self.etat.objectName() != 'erreur':
+                phrase = self.phrase_selection.format(total=len(modele.filtrees), selection=len(modele.selection()))
+                if modele.masquees():
+                    phrase += ' ' + t('{nombre} ligne(s) sélectionnée(s) sont masquées par le filtre.', nombre=modele.masquees())
+                self.etat.setText(phrase)
         self.precedent.setEnabled(modele.page > 0)
         self.suivant.setEnabled(modele.page + 1 < modele.nombre_pages)
         self.pagination.setText(t('Page {page} / {pages} · {total} lignes',

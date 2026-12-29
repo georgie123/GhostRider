@@ -20,6 +20,25 @@ def ObfuscationLongue(Ligne, Seuil=5000):
     return 'PHP FORTEMENT OBFUSQUÉ SUR LIGNE TRÈS LONGUE' if Execution or Sauts else ''
 
 
+# RECONNAÎT UNE PAGE PHP QUI PERMET D'ENVOYER ET DE GÉRER LES FICHIERS DU SERVEUR, MÊME SANS FONCTION DANGEREUSE.
+FORMULAIRE_ENVOI = re.compile(r'<input\b[^>]*\btype\s*=\s*\\?["\']?file\b', re.I)
+GESTES_GESTIONNAIRE = tuple(re.compile(Motif, re.I) for Motif in (
+    # Supprimer, modifier, renommer, parcourir.
+    r'\bunlink\s*\(|\brmdir\s*\(|\bdelete\w*(?:file|dir|folder)\w*\s*[(=]|[?&](?:del|delete|remove)='
+    r'|(?:name|value)\s*=\s*\\?["\'](?:del|delete|remove)\w*\\?["\']',
+    r'<textarea\b|\bedit\w*file\w*\s*\(|[?&]edit=',
+    r'\brename\w*\s*\(|\brename=|(?:name|value)\s*=\s*\\?["\'](?:rename|newname|new_name|oldname)\w*\\?["\']',
+    r'\b(?:opendir|scandir|readdir|DirectoryIterator|is_dir|getcwd|fileperms)\b',
+))
+
+
+def GestionnaireFichiers(Contenu):
+    if '<?' not in Contenu or not FORMULAIRE_ENVOI.search(Contenu):
+        return ''
+    Gestes = sum(bool(Motif.search(Contenu)) for Motif in GESTES_GESTIONNAIRE)
+    return 'GESTIONNAIRE DE FICHIERS WEB' if Gestes >= 3 else ''
+
+
 # MESURE UN INDICE D'ENCODAGE, PAS UNE PREUVE DE COMPROMISSION.
 def Entropie(Texte):
     if not Texte:

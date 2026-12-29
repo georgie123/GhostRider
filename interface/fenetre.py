@@ -9,7 +9,7 @@ from threading import Event
 from types import SimpleNamespace
 
 from PySide6.QtCore import QProcess, QTimer, Qt, QEvent, QRectF, QThread, Signal, QUrl
-from PySide6.QtGui import QTextCursor, QPainter, QPainterPath, QColor, QRegion, QDesktopServices
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QTextCursor, QPainter, QPainterPath, QColor, QRegion, QDesktopServices
 from PySide6.QtSvgWidgets import QSvgWidget
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QComboBox,
@@ -19,8 +19,12 @@ from PySide6.QtWidgets import (
 )
 
 from interface import NOM_APPLICATION, PAGES, PAGES_MENU, VERSION
-from interface import code_bdd, recherche_bdd, scan_bdd
-from interface.analyses import lire_analyses, inventorier_diagnostics, lire_date_scan, COLONNES, COLONNES_RAPPORT
+from interface import code_bdd, recherche_bdd, scan_bdd, veille
+from interface.acces_site import lire_acces_joomla
+from interface.analyses import (
+    COLONNES, COLONNES_RAPPORT, chemins_site, est_analyse, est_incomplet, inventorier_diagnostics, lire_analyses, lire_date_scan,
+)
+from interface.avancement import Estimation, duree_ecoulee, lire_dernier, part_fichiers
 from interface.bases_donnees import BlocBases, EssaiConnexion, FenetreBase, nom_base, obtenir_mot_de_passe
 from interface.cartes import CarteSelection
 from interface.langues import (
@@ -34,10 +38,11 @@ from interface.quarantaine import (
     lot_en_attente, publier_script, restaurer_fichier,
 )
 from interface.composants import (
-    CheminAbrege, ListeDeroulante, SelectionListe, liste_deroulante, texte, traduire_qt,
+    CheminAbrege, ListeDeroulante, SelectionListe, SuiviOperation, liste_deroulante, texte, traduire_qt,
 )
 from interface.base_connaissance import charger as charger_connaissances, cle_nom
 from interface.listes_recherche import ListeRecherche
+from scans.ScanPur import CODE_ARRET
 
 # Traduit à l'affichage : une constante est évaluée avant le choix de la langue.
 TEXTE_CONFIRMATION = ("Vous êtes sur le point de copier des fichiers suspects dans votre répertoire de blanchiment. "
@@ -46,7 +51,7 @@ TEXTE_CONFIRMATION = ("Vous êtes sur le point de copier des fichiers suspects d
 
 class ScanBase(QThread):
     """Scan d'une base en arrière-plan ; le mot de passe ne quitte pas la mémoire."""
-    annonce, resultat = Signal(str), Signal(object)
+    annonce, avancement, resultat = Signal(str), Signal(object), Signal(object)
 
     def __init__(self, identifiant, base, acces, mot_de_passe, parent=None):
         super().__init__(parent)
@@ -54,7 +59,8 @@ class ScanBase(QThread):
 
     def run(self):
         try:
-            resultat = dict(etat='termine', nombre=scan_bdd.scanner(self.identifiant, self.base, self.acces, self.mot_de_passe, self.annonce.emit))
+            resultat = dict(etat='termine', nombre=scan_bdd.scanner(self.identifiant, self.base, self.acces, self.mot_de_passe,
+                                                                   self.annonce.emit, self.avancement.emit))
         except scan_bdd.RequeteTropLongue:
             resultat = dict(etat='abandonne')
         except Exception as erreur:
@@ -118,6 +124,10 @@ QLabel#stockage, QLabel#cheminScan, QLabel#auteur { color: #666666; font-size: 1
 QFrame#carteBase { background: #FAFAFA; border: 1px solid #DADADA; border-radius: 8px; }
 QLabel#essai { background: #F3F3F3; color: #555555; border: 1px solid #DADADA;
  border-radius: 6px; padding: 12px; }
+QLabel#nomSite { font-size: 22px; font-weight: 600; }
+QPushButton#resume { background: transparent; border: none; color: #0C5AA0; padding: 4px 0; text-align: left; }
+QPushButton#resume:hover, QPushButton#resume:focus { text-decoration: underline; }
+QFrame#interne { background: transparent; border: none; }
 QLabel#nomBase { font-size: 15px; font-weight: 600; }
 QLabel#champ { font-style: italic; padding-top: 4px; }
 QLabel#rappels { color: #777777; font-size: 18px; font-weight: 600; padding-top: 8px; }
@@ -148,7 +158,7 @@ QComboBox { padding-right: 36px; }
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right;
  width: 30px; border: none; background: transparent; }
 QComboBox::down-arrow { image: url("FLECHE_COMBO"); width: 12px; height: 8px; }
-QFrame#avertissement { background: #FFF4E5; border: 1px solid #E3B16D; border-radius: 8px; }
+QFrame#avertissement, QFrame#encartScan { background: #FFF4E5; border: 1px solid #E3B16D; border-radius: 8px; }
 QPlainTextEdit { background: white; border: 1px solid #DADADA; border-radius: 6px;
  padding: 10px; font-family: Consolas; font-size: 12px; }
 QPlainTextEdit#consoleScan { background: #000000; color: #FFFFFF;
@@ -205,6 +215,7 @@ class Confirmation(QLabel):
         self.fermer.setStyleSheet('QToolButton { border: none; background: transparent; color: #145A2C; font-size: 22px; }'
                                  'QToolButton:hover { background: #CFE5D5; }')
         self.fermer.clicked.connect(self.hide)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
 
     def resizeEvent(self, evenement):
         self.fermer.move(self.width() - 38, (self.height() - self.fermer.height()) // 2)
@@ -228,6 +239,34 @@ def encart_avertissement(titre, contenu, retrait=False):
     explication.addWidget(texte(contenu))
     disposition.addLayout(explication)
     return cadre
+
+
+class EncartScan(BandeauZone):
+    """Présent sur toutes les pages pendant un scan : ce qui est possible, ce qui attend la fin, et l'avancement."""
+    def __init__(self):
+        super().__init__()
+        self.setObjectName('encartScan')
+        disposition = QVBoxLayout(self)
+        disposition.setContentsMargins(14, 16, 24, 20)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(10)
+        icone = QSvgWidget(str(Path(__file__).parent / 'ressources/Avertissement.svg'))
+        icone.setFixedSize(28, 28)
+        self.titre, self.avancement = texte('', 'section'), texte('')
+        ligne.addWidget(icone, alignment=Qt.AlignmentFlag.AlignVCenter)
+        ligne.addWidget(self.titre, 1)
+        disposition.addLayout(ligne)
+        disposition.addWidget(self.avancement)
+        self.contenu = texte(t('Vous pouvez changer de page, consulter les résultats des autres sites et utiliser votre PC.\n'
+                               'Les autres scans, le blanchiment, les nettoyages et les modifications seront disponibles à la fin.\n'
+                               'Gardez GhostRider ouvert et votre PC allumé.'))
+        disposition.addWidget(self.contenu)
+        self.hide()
+
+    def montrer(self, titre):
+        self.titre.setText(titre)
+        self.setAccessibleName(titre)
+        self.show()
 
 
 class BilanCommandes(QDialog):
@@ -306,7 +345,9 @@ class Fenetre(QMainWindow):
         self.blanchiment_thread = None
         self.scan_bdd_thread = None
         self.essais = set()
-        self.base_choisie = self.tables_affichees = None
+        self.base_choisie = self.base_lue = self.tables_affichees = None
+        # Scan en cours, quel que soit son type, et sites à afficher à la prochaine ouverture d'une page.
+        self.operation, self.a_ouvrir = None, {}
         self.bilan_blanchiment = None
         self.journal = None
         self.position_journal = 0
@@ -316,6 +357,9 @@ class Fenetre(QMainWindow):
         self.minuterie = QTimer(self)
         self.minuterie.setInterval(200)
         self.minuterie.timeout.connect(self.lire_journal)
+        self.minuterie_operation = QTimer(self)
+        self.minuterie_operation.setInterval(1000)
+        self.minuterie_operation.timeout.connect(self.afficher_avancement)
         self._construire()
         self.charger()
         self.afficher('zone')
@@ -324,12 +368,57 @@ class Fenetre(QMainWindow):
     def occupe(self):
         return any(tache is not None for tache in (self.processus, self.blanchiment_thread, self.scan_bdd_thread))
 
+    def debuter_operation(self, genre, site, nom, base=None):
+        """Annoncer un scan sur toutes les pages et garder le PC éveillé jusqu'à sa fin."""
+        self.operation = SimpleNamespace(genre=genre, site=site, base=base, estimation=Estimation(), position=0)
+        titre = dict(fichiers=t('Scan fichiers en cours\u00a0: {nom}', nom=nom), tables=t('Liste des tables en cours\u00a0: {nom}', nom=nom),
+                     recherche=t('Recherche de contenus suspects en cours\u00a0: {nom}', nom=nom))[genre]
+        for encart in self.encarts.values():
+            encart.montrer(titre)
+        QAccessible.updateAccessibility(QAccessibleAnnouncementEvent(self, titre))
+        veille.empecher()
+        self.afficher_avancement()
+        self.minuterie_operation.start()
+
+    def suivre_part(self, part):
+        if self.operation is not None:
+            self.operation.estimation.suivre(part)
+            self.afficher_avancement()
+
+    def afficher_avancement(self):
+        if self.operation is None:
+            return
+        estimation = self.operation.estimation
+        phrase = t('Préparation…') if self.operation.genre == 'fichiers' and estimation.part is None else estimation.phrase()
+        self._suivi_operation().montrer(estimation.pourcentage(), phrase)
+        for encart in self.encarts.values():
+            encart.avancement.setText(phrase)
+
+    def _suivi_operation(self):
+        return self.suivi_fichiers if self.operation.genre == 'fichiers' else self.suivi_bdd
+
+    def terminer_operation(self, reussie):
+        self.minuterie_operation.stop()
+        veille.permettre()
+        if reussie:
+            self._suivi_operation().montrer(100, t('Terminé en {duree}.', duree=duree_ecoulee(self.operation.estimation.ecoule())))
+        else:
+            self._suivi_operation().hide()
+        for encart in self.encarts.values():
+            encart.hide()
+        self.operation = None
+
+    def en_analyse(self, site, base=None):
+        """Vrai si ces résultats, fichiers du site ou base indiquée, sont en train d'être remplacés."""
+        operation = self.operation
+        return operation is not None and operation.site == site and operation.base == base and (operation.genre == 'fichiers') == (base is None)
+
     def _construire(self):
         """Créer tout le contenu dans la langue courante, à la place du précédent."""
         self.diagnostics_scan = self.diagnostics = self.nettoyages = None
         self.pages = QStackedWidget()
         # Chaque page est désignée par son identifiant : son rang change selon l'édition.
-        self.messages, self.defilements, self.boutons_nav = {}, {}, {}
+        self.messages, self.encarts, self.defilements, self.boutons_nav = {}, {}, {}, {}
         central = QWidget()
         self.setCentralWidget(central)
         disposition = QHBoxLayout(central)
@@ -502,8 +591,11 @@ class Fenetre(QMainWindow):
         contenu.addLayout(entete)
         message = Confirmation()
         message.hide()
+        message.linkActivated.connect(self.suivre_lien)
         contenu.addWidget(message)
         self.messages[nom] = message
+        self.encarts[nom] = EncartScan()
+        contenu.addWidget(self.encarts[nom])
         self.defilements[nom] = zone
         zone.setWidget(page)
         self.pages.addWidget(zone)
@@ -793,7 +885,8 @@ class Fenetre(QMainWindow):
         if self.occupe or self.site_id is None:
             return
         site = next((s for s in self.stockage.sites() if s['id'] == self.site_id), {})
-        dialogue = FenetreBase(self, acces, site.get('type'), self.outils_connus, self.essayer_connexion)
+        dialogue = FenetreBase(self, acces, site.get('type'), self.outils_connus, self.essayer_connexion,
+                               (lambda: lire_acces_joomla(self.site_id, self.stockage.base)) if site.get('type') == 'Joomla!' else None)
         try:
             while dialogue.exec() == QDialog.DialogCode.Accepted:
                 try:
@@ -833,9 +926,19 @@ class Fenetre(QMainWindow):
         self.lancer = QPushButton(t('Lancer le scan'))
         self.lancer.setObjectName('principal')
         self.lancer.clicked.connect(self.lancer_scan)
-        carte.addWidget(self.lancer, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.arreter = QPushButton(t('Arrêter le scan'))
+        self.arreter.clicked.connect(self.arreter_scan)
+        self.arreter.hide()
+        boutons = QHBoxLayout()
+        boutons.setSpacing(12)
+        boutons.addWidget(self.lancer)
+        boutons.addWidget(self.arreter)
+        boutons.addStretch()
+        carte.addLayout(boutons)
         self.etat = texte(t('Aucun scan en cours.'), 'aide')
         carte.addWidget(self.etat)
+        self.suivi_fichiers = SuiviOperation(t('Avancement du scan de fichiers'))
+        carte.addWidget(self.suivi_fichiers)
         self.resultats = texte('', 'cheminScan')
         carte.addWidget(self.resultats)
         self.emplacement = texte('', 'cheminScan')
@@ -873,12 +976,21 @@ class Fenetre(QMainWindow):
         vue.actualiser = QPushButton(t('Actualiser'))
         ligne.addWidget(vue.actualiser)
         selection.addLayout(ligne)
+        vue.nom_site = texte('', 'nomSite')
+        selection.addWidget(vue.nom_site)
+        vue.nom_site.hide()
+        vue.alerte = texte(t('Résultat incomplet\u00a0: le scan a été arrêté ou interrompu avant la fin. '
+                             'Les fichiers non analysés peuvent être suspects. Relancez le scan.'), 'erreur')
+        selection.addWidget(vue.alerte)
+        vue.alerte.hide()
         vue.chemin = texte('', 'cheminScan')
         selection.addWidget(vue.chemin)
         vue.date = texte('', 'aide')
         selection.addWidget(vue.date)
         vue.etat = texte(t('Choisissez un site pour consulter son diagnostic.'), 'aide')
         selection.addWidget(vue.etat)
+        if not nettoyage:
+            self._preparer_resume(selection, page, vue)
         vue.gestion = TableauPagine(t('Gestion des fichiers infectieux') if nettoyage else t('Gestion des fichiers suspects'), COLONNES, cochable=True)
         if nettoyage:
             vue.gestion.phrase_selection = (t('{total} ligne(s) - {selection} sélectionnée(s) '
@@ -904,11 +1016,200 @@ class Fenetre(QMainWindow):
         else:
             vue.action.clicked.connect(self.envoyer_blanchiment)
             vue.gestion.modele.change.connect(self.actualiser_blanchiment)
+            self._partie_base(page, vue)
         self.creer_cartes_diagnostics(page, vue)
         page.addStretch()
         vue.sites.currentIndexChanged.connect(lambda *_: self.actualiser_vue(vue))
         vue.actualiser.clicked.connect(lambda *_: self.actualiser_vue(vue))
         return vue
+
+    def _preparer_resume(self, selection, page, vue):
+        """Avec Scan BDD, Diagnostics réunit les fichiers et les bases du site : une ligne de résumé mène à chaque partie."""
+        vue.resume = QVBoxLayout()
+        vue.resume.setSpacing(0)
+        selection.addLayout(vue.resume)
+        vue.titre_fichiers = texte(t('Fichiers'), 'rappels')
+        page.addWidget(vue.titre_fichiers)
+        vue.absence_fichiers = self.phrase_avec_liens()
+        page.addWidget(vue.absence_fichiers)
+        for element in (vue.titre_fichiers, vue.absence_fichiers):
+            element.hide()
+
+    def _partie_base(self, page, vue):
+        vue.partie_base = QWidget()
+        partie = QVBoxLayout(vue.partie_base)
+        partie.setContentsMargins(0, 0, 0, 0)
+        partie.setSpacing(18)
+        partie.addWidget(texte(t('Base de données'), 'rappels'))
+        vue.bases = liste_deroulante()
+        vue.bases.setAccessibleName(t('Base des diagnostics'))
+        vue.bases.currentIndexChanged.connect(self.choisir_base_lue)
+        partie.addWidget(vue.bases)
+        vue.absence_base = self.phrase_avec_liens()
+        partie.addWidget(vue.absence_base)
+        self.code_base = TableauPagine(t('Code de la base'), code_bdd.COLONNES_AFFICHEES, large=True, texte_long=True)
+        partie.addWidget(self.code_base)
+        self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True, texte_long=True)
+        partie.addWidget(self.contenus_bdd)
+        page.addWidget(vue.partie_base)
+        vue.partie_base.setVisible(self.avec_bdd)
+
+    def phrase_avec_liens(self):
+        label = texte('')
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        label.linkActivated.connect(self.suivre_lien)
+        return label
+
+    @property
+    def avec_bdd(self):
+        return 'scan_bdd' in PAGES_MENU
+
+    def lier_pages(self, contenu, site, partie=''):
+        """Transformer chaque nom de page cité en gras en lien vers cette page, pour le même site."""
+        for page in PAGES_MENU:
+            nom = '<b>' + t(PAGES[page]) + '</b>'
+            contenu = contenu.replace(nom, f'<a href="{page}:{site}:{partie}" style="color: #0C5AA0;">{nom}</a>')
+        return contenu
+
+    def suivre_lien(self, adresse):
+        page, site, partie = adresse.split(':')
+        site = int(site)
+        if page == 'sites':
+            if self.site_id != site:
+                self.choisir_configuration(site)
+        elif page in ('scan_fichiers', 'scan_bdd'):
+            liste = self.site_execution if page == 'scan_fichiers' else self.site_bdd
+            if liste.isEnabled():
+                liste.setCurrentIndex(max(0, liste.findData(site)))
+        else:
+            self.a_ouvrir[page] = site
+        self.afficher(page)
+        if partie == 'base':
+            self.descendre('diagnostics', self.diagnostics.partie_base)
+
+    def descendre(self, page, element):
+        # La position n'est connue qu'après la mise en page.
+        def defiler():
+            if self.page_courante == page:
+                zone = self.defilements[page]
+                zone.verticalScrollBar().setValue(element.mapTo(zone.widget(), element.rect().topLeft()).y() - 12)
+        QTimer.singleShot(0, self, lambda: QTimer.singleShot(0, self, defiler))
+
+    def presenter_site(self, page, site, demande=False):
+        """Afficher le site qui vient d'être analysé, sans remplacer des résultats en cours de lecture."""
+        vue = self.nettoyages if page == 'nettoyages' else self.diagnostics
+        if not demande and self.page_courante == page and vue.sites.currentData() not in (None, site):
+            self.a_ouvrir[page] = site
+            return
+        self.a_ouvrir.pop(page, None)
+        vue.sites.blockSignals(True)
+        vue.sites.setCurrentIndex(max(0, vue.sites.findData(site)))
+        vue.sites.blockSignals(False)
+        self.actualiser_vue(vue)
+
+    def resume_fichiers(self, identifiant, resultat=None):
+        """État des fichiers d'un site en une phrase courte."""
+        if self.en_analyse(identifiant):
+            return t('Fichiers\u00a0: scan en cours')
+        if resultat is None or not resultat['analyse']:
+            return t('Fichiers\u00a0: pas encore analysés')
+        if resultat['erreur']:
+            return t('Fichiers\u00a0: résultats illisibles')
+        phrase = t('Fichiers\u00a0: {nombre} fichier(s) suspect(s) à traiter · {date}', nombre=scan_bdd.afficher_nombre(len(resultat['lignes'])), date=resultat['date_scan'])
+        return phrase + ' · ' + t('incomplet') if resultat['incomplet'] else phrase
+
+    def resume_base(self, identifiant, acces):
+        nom = nom_base(acces)
+        if self.en_analyse(identifiant, acces['id']):
+            return t('Base de données {base}\u00a0: scan en cours', base=nom)
+        try:
+            resume = recherche_bdd.lire_resume(scan_bdd.dossier_resultats(identifiant, self.stockage.base, acces))
+        except Exception:
+            return t('Base de données {base}\u00a0: résultats illisibles', base=nom)
+        if resume is None:
+            return t('Base de données {base}\u00a0: pas encore analysée', base=nom)
+        phrase = t('Base de données {base}\u00a0: {contenus} contenu(s) suspect(s), {code} code(s) suspect(s) · {date}', base=nom,
+                   contenus=scan_bdd.afficher_nombre(resume['contenus']), code=scan_bdd.afficher_nombre(resume['code']),
+                   date=scan_bdd.afficher_instant(resume['date']))
+        return phrase if resume['complete'] else phrase + ' · ' + t('incomplet')
+
+    def base_analysee(self, identifiant, acces):
+        try:
+            return recherche_bdd.lire_resume(scan_bdd.dossier_resultats(identifiant, self.stockage.base, acces)) is not None
+        except Exception:
+            # Un résultat illisible doit rester visible, avec son erreur.
+            return True
+
+    def actualiser_resume(self, vue, resultat):
+        while vue.resume.count():
+            ancien = vue.resume.takeAt(0).widget()
+            ancien.hide()
+            ancien.deleteLater()
+        identifiant = vue.identifiant
+        analyse = bool(resultat and resultat['analyse']) or self.en_analyse(identifiant)
+        for element in (vue.gestion, vue.rapport):
+            element.setVisible(not self.avec_bdd or identifiant is None or analyse)
+        vue.titre_fichiers.setVisible(self.avec_bdd and identifiant is not None)
+        vue.absence_fichiers.setVisible(self.avec_bdd and identifiant is not None and not analyse)
+        if not self.avec_bdd or identifiant is None:
+            return
+        vue.absence_fichiers.setText(self.lier_pages(t('Les fichiers de ce site n’ont pas encore été analysés. Lancez un scan dans l’onglet <b>Scan fichiers</b>.'), identifiant))
+        bases = self.stockage.bases(identifiant)
+        lignes = [(self.resume_fichiers(identifiant, resultat), vue.titre_fichiers, None)]
+        lignes += [(self.resume_base(identifiant, acces), vue.partie_base, acces['id']) for acces in bases]
+        if not bases:
+            lignes.append((t('Base de données\u00a0: aucune base enregistrée'), vue.partie_base, None))
+        for phrase, element, base in lignes:
+            bouton = QPushButton(phrase)
+            bouton.setObjectName('resume')
+            bouton.setCursor(Qt.CursorShape.PointingHandCursor)
+            bouton.clicked.connect(lambda _=False, e=element, b=base: self.ouvrir_partie(e, b))
+            vue.resume.addWidget(bouton, alignment=Qt.AlignmentFlag.AlignLeft)
+
+    def ouvrir_partie(self, element, base):
+        if base is not None:
+            self.diagnostics.bases.setCurrentIndex(max(0, self.diagnostics.bases.findData(base)))
+        self.descendre('diagnostics', element)
+
+    def actualiser_base_lue(self, vue):
+        """Proposer les bases du site consulté ; la première est affichée d'office."""
+        bases = self.stockage.bases(vue.identifiant) if vue.identifiant is not None else []
+        vue.bases.blockSignals(True)
+        vue.bases.clear()
+        for acces in bases:
+            vue.bases.addItem(nom_base(acces), acces['id'])
+        vue.bases.setCurrentIndex(max(0, vue.bases.findData(self.base_lue)) if bases else -1)
+        vue.bases.blockSignals(False)
+        vue.bases.setVisible(len(bases) > 1)
+        self.choisir_base_lue()
+
+    def choisir_base_lue(self, *_):
+        vue = self.diagnostics
+        self.base_lue = vue.bases.currentData()
+        identifiant = vue.identifiant
+        acces = next((b for b in self.stockage.bases(identifiant) if b['id'] == self.base_lue), None) if identifiant is not None else None
+        analysee, phrase = False, ''
+        if identifiant is None:
+            phrase = t('Choisissez un site pour consulter sa base de données.')
+        elif acces is None:
+            phrase = t('Ce site n’a aucune base enregistrée. Ajoutez-en une dans l’onglet <b>Sites</b>.')
+        elif self.en_analyse(identifiant, acces['id']):
+            phrase = t('Scan en cours. Les résultats seront actualisés à la fin du scan.')
+        else:
+            analysee = self.base_analysee(identifiant, acces)
+            phrase = '' if analysee else t('Cette base n’a pas encore été analysée. Cherchez ses contenus suspects dans l’onglet <b>Scan BDD (en test)</b>.')
+        vue.absence_base.setText(self.lier_pages(phrase, identifiant))
+        vue.absence_base.setVisible(bool(phrase))
+        for tableau, lire in ((self.code_base, recherche_bdd.lire_code), (self.contenus_bdd, recherche_bdd.lire_contenus)):
+            contenu = dict(lignes=[], message='', erreur=False)
+            if analysee:
+                try:
+                    contenu = lire(scan_bdd.dossier_resultats(identifiant, self.stockage.base, acces))
+                except Exception as erreur:
+                    contenu.update(message=str(erreur), erreur=True)
+            tableau.afficher(contenu)
+            tableau.setVisible(analysee)
 
     def creer_cartes_diagnostics(self, page, vue):
         bloc = QWidget()
@@ -1006,7 +1307,7 @@ class Fenetre(QMainWindow):
             'Elle lit aussi le code enregistré dans la base, comme les déclencheurs, sans jamais l’exécuter.\n'
             'Les extraits sont enregistrés dans un fichier Excel sur votre ordinateur. Ils peuvent contenir des données personnelles\u00a0: '
             'vérifiez-les avant de partager ce fichier.')))
-        carte = self.carte(page, t('Lancer un scan BDD'))
+        carte = self.carte(page, t('Étape 1 sur 2\u00a0: lister les tables'))
         carte.addWidget(texte(t('Site'), 'champ'))
         self.site_bdd = liste_deroulante()
         self.site_bdd.setAccessibleName(t('Site du scan BDD'))
@@ -1017,22 +1318,32 @@ class Fenetre(QMainWindow):
         self.base_bdd.setAccessibleName(t('Base du scan BDD'))
         self.base_bdd.currentIndexChanged.connect(self.choisir_base_scan)
         carte.addWidget(self.base_bdd)
-        self.aide_bdd = texte('', 'aide')
+        self.aide_bdd = self.phrase_avec_liens()
         carte.addWidget(self.aide_bdd)
-        self.bouton_scan_bdd = QPushButton(t('Lancer le scan BDD'))
+        self.bouton_scan_bdd = QPushButton(t('Lister les tables'))
         self.bouton_scan_bdd.setObjectName('principal')
         self.bouton_scan_bdd.clicked.connect(self.lancer_scan_bdd)
-        boutons = QHBoxLayout()
-        boutons.setSpacing(12)
-        boutons.addWidget(self.bouton_scan_bdd)
+        carte.addWidget(self.bouton_scan_bdd, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.etat_bdd = texte('', 'aide')
+        carte.addWidget(self.etat_bdd)
+        etape = self.carte(page, t('Étape 2 sur 2\u00a0: chercher les contenus suspects'))
+        self.etape_recherche = etape.parentWidget()
+        self.aide_recherche = texte(t('Vous pouvez garder toutes les tables cochées. Le code de la base est toujours vérifié.'), 'aide')
+        etape.addWidget(self.aide_recherche)
+        self.bouton_recherche_bdd = QPushButton(t('Chercher les contenus suspects'))
+        self.bouton_recherche_bdd.clicked.connect(self.lancer_recherche_bdd)
         self.bouton_arret_bdd = QPushButton(t('Arrêter la recherche'))
         self.bouton_arret_bdd.clicked.connect(self.arreter_recherche_bdd)
         self.bouton_arret_bdd.hide()
+        boutons = QHBoxLayout()
+        boutons.setSpacing(12)
+        boutons.addWidget(self.bouton_recherche_bdd)
         boutons.addWidget(self.bouton_arret_bdd)
         boutons.addStretch()
-        carte.addLayout(boutons)
-        self.etat_bdd = texte(t('Aucun scan en cours.'), 'aide')
-        carte.addWidget(self.etat_bdd)
+        etape.addLayout(boutons)
+        self.etat_recherche = texte('', 'aide')
+        etape.addWidget(self.etat_recherche)
+        self.suivi_bdd = SuiviOperation(t('Avancement du scan BDD'))
         self.sortie_bdd = QPlainTextEdit()
         self.sortie_bdd.setObjectName('consoleScan')
         self.sortie_bdd.setReadOnly(True)
@@ -1040,23 +1351,18 @@ class Fenetre(QMainWindow):
         self.sortie_bdd.setPlaceholderText(t('Les messages apparaîtront ici.'))
         self.sortie_bdd.setFixedHeight(150)
         self.sortie_bdd.document().setMaximumBlockCount(3000)
-        page.addWidget(self.sortie_bdd)
         self.tables_bdd = TableauPagine(t('Tables de la base'), scan_bdd.COLONNES_TABLES, cochable=True, large=True, case='Inspecter',
                                         longueur_cle=1, usage=t('Tables de la base — sélection pour la recherche'))
         self.tables_bdd.modele.change.connect(self.actualiser_action_recherche)
-        self.bouton_recherche_bdd = QPushButton(t('Chercher les contenus suspects'))
-        self.bouton_recherche_bdd.setObjectName('principal')
-        self.bouton_recherche_bdd.clicked.connect(self.lancer_recherche_bdd)
-        self.tables_bdd.actions.addWidget(self.bouton_recherche_bdd)
         self.dossier_bdd = QPushButton(t('Ouvrir le dossier des résultats'))
         self.dossier_bdd.clicked.connect(self.ouvrir_resultats_bdd)
         self.tables_bdd.actions.addWidget(self.dossier_bdd)
         self.tables_bdd.actions.addStretch()
-        page.addWidget(self.tables_bdd)
-        self.code_base = TableauPagine(t('Code de la base'), code_bdd.COLONNES_AFFICHEES, large=True, texte_long=True)
-        page.addWidget(self.code_base)
-        self.contenus_bdd = TableauPagine(t('Contenus suspects'), recherche_bdd.COLONNES_SUSPECTS, large=True, texte_long=True)
-        page.addWidget(self.contenus_bdd)
+        self.tables_bdd.setObjectName('interne')
+        self.tables_bdd.layout().setContentsMargins(0, 0, 0, 0)
+        etape.addWidget(self.tables_bdd)
+        page.addWidget(self.suivi_bdd)
+        page.addWidget(self.sortie_bdd)
         page.addStretch()
 
     def actualiser_bases_scan(self, *_):
@@ -1101,37 +1407,64 @@ class Fenetre(QMainWindow):
         modele.coches = {modele.cle(ligne) for ligne in modele.originales} - decochees
         self.tables_bdd.actualiser()
         self.dossier_bdd.setEnabled(self.dossier_tables is not None)
-        for tableau, lire, invitation in (
-                (self.code_base, recherche_bdd.lire_code, t('Choisissez une base pour consulter son code.')),
-                (self.contenus_bdd, recherche_bdd.lire_contenus, t('Choisissez une base pour consulter ses contenus suspects.'))):
-            contenu = dict(lignes=[], message=invitation, erreur=False)
-            if acces is not None:
-                try:
-                    contenu = lire(self.dossier_tables)
-                except Exception as erreur:
-                    contenu.update(message=str(erreur), erreur=True)
-            tableau.afficher(contenu)
+        self.decrire_etapes(acces, resultat)
+
+    def decrire_etapes(self, acces, resultat):
+        """État de chaque étape d'après les derniers résultats enregistrés ; le bouton le plus visible est celui de la suite."""
+        listees = self.dossier_tables is not None and not resultat['erreur']
+        if acces is None:
+            self.suivre('etat_bdd', lambda: t('Choisissez un site, puis une base.'))
+        elif listees:
+            nombre, date = len(resultat['lignes']), resultat['date']
+            self.suivre('etat_bdd', lambda: t('Étape terminée\u00a0: {nombre} table(s) trouvée(s) le {date}.', nombre=nombre, date=scan_bdd.afficher_instant(date)))
+        else:
+            self.suivre('etat_bdd', lambda: t('À faire.'))
+        resume = None
+        if listees:
+            try:
+                resume = recherche_bdd.lire_resume(self.dossier_tables)
+            except Exception:
+                pass
+        if not listees:
+            self.suivre('etat_recherche', lambda: t('En attente de l’étape 1.'))
+        elif resume is None:
+            self.suivre('etat_recherche', lambda: t('À faire. Aucun contenu suspect n’a encore été cherché dans cette base.'))
+        else:
+            self.suivre('etat_recherche', lambda: (t('Dernière recherche\u00a0: {date}. Résultats dans Diagnostics.') if resume['complete']
+                                                   else t('Dernière recherche, incomplète\u00a0: {date}. Résultats dans Diagnostics.'))
+                        .format(date=scan_bdd.afficher_instant(resume['date'])))
+        self.bouton_scan_bdd.setText(t('Actualiser la liste') if listees else t('Lister les tables'))
+        for bouton, principal in ((self.bouton_scan_bdd, not listees), (self.bouton_recherche_bdd, listees)):
+            bouton.setObjectName('principal' if principal else '')
+            bouton.style().unpolish(bouton)
+            bouton.style().polish(bouton)
 
     def actualiser_action_scan_bdd(self):
         acces = self.acces_choisi()
         manquants = scan_bdd.acces_manquants(acces) if acces else []
         site_id = self.site_bdd.currentData()
         if site_id is not None and self.base_bdd.count() == 1:
-            aide = t('Ce site n’a aucune base enregistrée. Ajoutez-en une dans la page Sites.')
+            aide = t('Ce site n’a aucune base enregistrée. Ajoutez-en une dans l’onglet <b>Sites</b>.')
         elif manquants:
-            aide = t('Accès incomplets. À renseigner dans la page Sites\u00a0: {champs}', champs=', '.join(manquants))
+            aide = t('Accès incomplets. À renseigner dans l’onglet <b>Sites</b>\u00a0: {champs}', champs=', '.join(manquants))
+        elif site_id is not None and not self.domaine_du_site(site_id):
+            aide = t('Le domaine du site manque. Renseignez-le dans l’onglet <b>Sites</b>\u00a0: l’étape 2 en a besoin pour reconnaître les scripts du site.')
         else:
             aide = ''
-        self.aide_bdd.setText(aide)
+        self.aide_bdd.setText(self.lier_pages(aide, site_id))
         self.aide_bdd.setVisible(bool(aide))
         self.site_bdd.setEnabled(not self.occupe)
         self.base_bdd.setEnabled(not self.occupe and self.base_bdd.count() > 1)
         self.bouton_scan_bdd.setEnabled(not self.occupe and acces is not None and not manquants)
         self.actualiser_action_recherche()
 
+    def domaine_du_site(self, identifiant):
+        return next((s.get('domaine') for s in self.stockage.sites() if s['id'] == identifiant), None)
+
     def actualiser_action_recherche(self):
         # Le scan et la recherche demandent les mêmes accès.
-        self.bouton_recherche_bdd.setEnabled(self.bouton_scan_bdd.isEnabled() and bool(self.tables_bdd.modele.coches))
+        self.bouton_recherche_bdd.setEnabled(self.bouton_scan_bdd.isEnabled() and bool(self.tables_bdd.modele.coches)
+                                             and bool(self.domaine_du_site(self.site_bdd.currentData())))
 
     def ouvrir_resultats_bdd(self):
         if self.dossier_tables is not None:
@@ -1150,10 +1483,12 @@ class Fenetre(QMainWindow):
         thread = ScanBase(self.site_bdd.currentData(), self.stockage.base, acces, mot_de_passe, self)
         self.scan_bdd_thread = thread
         thread.annonce.connect(self.sortie_bdd.appendPlainText)
+        thread.avancement.connect(self.suivre_part)
         thread.resultat.connect(self.retenir_scan_bdd)
         thread.finished.connect(self.fin_scan_bdd)
-        self.suivre('etat_bdd', lambda: t('Scan en cours : {site}', site=nom))
-        self.message('scan_bdd', lambda: t('Le scan démarre pour <b>{site}</b>.', site=escape(nom)), riche=True)
+        self.debuter_operation('tables', thread.identifiant, nom, acces['id'])
+        self.suivre('etat_bdd', lambda: t('En cours…'))
+        self.message('scan_bdd', lambda: t('La liste des tables démarre pour <b>{base}</b>.', base=escape(nom)), riche=True)
         self.actualiser_actions()
         thread.start()
 
@@ -1164,10 +1499,13 @@ class Fenetre(QMainWindow):
         self.scan_bdd_thread.deleteLater()
         self.scan_bdd_thread = None
         bilan = self.bilan_bdd or dict(etat='echec', erreur=t('Scan interrompu.'))
+        self.terminer_operation(bilan['etat'] == 'termine')
+        self.actualiser_tables()
+        self.actualiser_actions()
         if bilan['etat'] == 'termine':
             nombre = bilan['nombre']
-            self.suivre('etat_bdd', lambda: t('Scan terminé.'))
-            self.message('scan_bdd', lambda: t('Le scan est terminé. {nombre} table(s) trouvée(s).', nombre=nombre))
+            self.message('scan_bdd', lambda: t('{nombre} table(s) trouvée(s). Aucun contenu suspect n’a encore été cherché\u00a0: passez à l’étape 2.', nombre=nombre))
+            self.descendre('scan_bdd', self.etape_recherche)
         elif bilan['etat'] == 'abandonne':
             phrase = lambda: t('Scan abandonné\u00a0: une requête a duré plus de 45 secondes.')
             self.sortie_bdd.appendPlainText(phrase())
@@ -1177,8 +1515,6 @@ class Fenetre(QMainWindow):
             self.sortie_bdd.appendPlainText(bilan['erreur'])
             self.suivre('etat_bdd', lambda: t('Le scan n’a pas abouti.'))
             self.message('scan_bdd', bilan['erreur'], True)
-        self.actualiser_tables()
-        self.actualiser_actions()
 
     def lancer_recherche_bdd(self):
         acces = self.acces_choisi()
@@ -1187,8 +1523,6 @@ class Fenetre(QMainWindow):
             return
         site = next(s for s in self.stockage.sites() if s['id'] == self.site_bdd.currentData())
         if not site.get('domaine'):
-            self.message('scan_bdd', lambda: t('Renseignez d’abord le domaine du site dans la page <b>Sites</b>. Il sert à reconnaître ses propres scripts.'),
-                         True, riche=True)
             return
         mot_de_passe = obtenir_mot_de_passe(self, acces)
         if mot_de_passe is None:
@@ -1204,7 +1538,8 @@ class Fenetre(QMainWindow):
         thread.avancement.connect(self.suivre_recherche_bdd)
         thread.resultat.connect(self.retenir_scan_bdd)
         thread.finished.connect(self.fin_recherche_bdd)
-        self.suivre('etat_bdd', lambda: t('Recherche en cours\u00a0: {base}', base=nom))
+        self.debuter_operation('recherche', site['id'], nom, acces['id'])
+        self.suivre('etat_recherche', lambda: t('En cours…'))
         self.message('scan_bdd', lambda: t('La recherche démarre pour <b>{base}</b>.', base=escape(nom)), riche=True)
         self.bouton_arret_bdd.setEnabled(True)
         self.bouton_arret_bdd.show()
@@ -1214,23 +1549,31 @@ class Fenetre(QMainWindow):
     def suivre_recherche_bdd(self, etat):
         if self.scan_bdd_thread is None or self.scan_bdd_thread.arret.is_set():
             return
+        self.suivre_part(etat['part'])
         nombre = scan_bdd.afficher_nombre
-        self.suivre('etat_bdd', lambda: t('Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total.',
+        self.suivre('etat_recherche', lambda: t('Table {rang} / {nombre}\u00a0: {table}. {lus} enregistrement(s) lu(s), {alertes} contenu(s) suspect(s) au total.',
                                           rang=etat['rang'] + 1, nombre=etat['nombre'], table=etat['table'], lus=nombre(etat['lus']), alertes=nombre(etat['alertes'])))
 
     def arreter_recherche_bdd(self):
         if self.scan_bdd_thread is not None:
             self.scan_bdd_thread.arret.set()
             self.bouton_arret_bdd.setEnabled(False)
-            self.suivre('etat_bdd', lambda: t('Arrêt en cours. La lecture commencée peut durer jusqu’à 45 secondes.'))
+            self.suivre('etat_recherche', lambda: t('Arrêt en cours. La lecture commencée peut durer jusqu’à 45 secondes.'))
 
     def fin_recherche_bdd(self):
         self.scan_bdd_thread.deleteLater()
         self.scan_bdd_thread = None
         self.bouton_arret_bdd.hide()
         resultat = self.bilan_bdd or dict(etat='echec', erreur=t('Recherche interrompue.'))
+        site = self.operation.site
+        self.terminer_operation(resultat['etat'] == 'termine' and not resultat['bilan']['fin'])
+        self.actualiser_tables()
+        self.actualiser_actions()
         if resultat['etat'] == 'termine':
             bilan = resultat['bilan']
+            if bilan['enregistree']:
+                self.base_lue = self.base_choisie
+                self.presenter_site('diagnostics', site)
 
             def phrase():
                 debut = {'': t('La recherche est terminée.'), 'arret': t('La recherche a été arrêtée.'),
@@ -1238,17 +1581,30 @@ class Fenetre(QMainWindow):
                          'coupee': t('La recherche s’est arrêtée\u00a0: le serveur ne répond plus.')}[bilan['fin']]
                 return debut + ' ' + (recherche_bdd.phrase_bilan(bilan) if bilan['enregistree']
                                       else t('Aucune table n’a été lue. Le résultat précédent est conservé.'))
+
+            def suite():
+                contenu = phrase()
+                if bilan['enregistree']:
+                    contenu += ' ' + t('Consultez les résultats dans l’onglet <b>Diagnostics</b>.')
+                if not self.fichiers_analyses(site):
+                    contenu += ' ' + t('Les fichiers de ce site n’ont pas encore été analysés\u00a0: lancez aussi un scan dans l’onglet <b>Scan fichiers</b>.')
+                return contenu
             self.sortie_bdd.appendPlainText(phrase())
-            self.suivre('etat_bdd', lambda: t('Recherche incomplète.') if bilan['fin'] else t('Recherche terminée.'))
-            self.message('scan_bdd', phrase, bilan['fin'] in ('lente', 'coupee'))
+            self.suivre('etat_recherche', lambda: t('Recherche incomplète.') if bilan['fin'] else t('Recherche terminée.'))
+            self.message('scan_bdd', suite, bilan['fin'] in ('lente', 'coupee'), riche=True, site=site, partie='base')
         else:
             phrase = (lambda: t('Recherche abandonnée\u00a0: le serveur a mis plus de 45 secondes à décrire la base.')) \
                 if resultat['etat'] == 'abandonne' else (lambda: resultat['erreur'])
             self.sortie_bdd.appendPlainText(phrase())
-            self.suivre('etat_bdd', lambda: t('La recherche n’a pas abouti.'))
+            self.suivre('etat_recherche', lambda: t('La recherche n’a pas abouti.'))
             self.message('scan_bdd', phrase, True)
-        self.actualiser_tables()
-        self.actualiser_actions()
+            self.actualiser_vue(self.diagnostics)
+
+    def fichiers_analyses(self, identifiant):
+        try:
+            return est_analyse(chemins_site(identifiant, self.stockage.base)[3])
+        except (OSError, ValueError):
+            return False
 
     def disposer_vue(self, vue):
         colonnes = max(1, min(3, vue.widget.width() // 290))
@@ -1261,7 +1617,7 @@ class Fenetre(QMainWindow):
         self.disposer_vue(self.diagnostics)
 
     def choisir_resultat(self, vue, identifiant):
-        if self.occupe:
+        if self.blanchiment_thread is not None:
             return
         depuis_scan = vue is self.diagnostics_scan
         if depuis_scan:
@@ -1283,20 +1639,40 @@ class Fenetre(QMainWindow):
             cadre.deleteLater()
         vue.cartes.clear()
         diagnostics, erreurs = inventorier_diagnostics(self.stockage.base)
+        bases = {}
+        if self.avec_bdd and vue is not self.nettoyages:
+            # Un site dont seule la base est analysée a aussi sa carte.
+            connus = {identifiant for identifiant, *_ in diagnostics}
+            for site in self.stockage.sites():
+                analysees = [acces for acces in self.stockage.bases(site['id']) if self.base_analysee(site['id'], acces)]
+                bases[site['id']] = [self.resume_base(site['id'], acces) for acces in analysees]
+                if analysees and site['id'] not in connus:
+                    diagnostics.append((site['id'], site['site'], None, []))
+            diagnostics.sort(key=lambda diagnostic: diagnostic[1])
         for identifiant, nom, dossier, fichiers in diagnostics:
+            en_cours = self.en_analyse(identifiant)
             cadre = CarteSelection()
             cadre.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             contenu = QVBoxLayout(cadre)
             contenu.setContentsMargins(20, 18, 20, 20)
             contenu.addWidget(texte(nom, 'section'))
-            contenu.addWidget(texte(lire_date_scan(dossier), 'dateScan'))
-            chemin = texte(chemin_affiche(dossier), 'aide')
-            chemin.setToolTip(str(dossier))
-            contenu.addWidget(chemin)
-            contenu.addWidget(texte(t('{nombre} fichier(s) de résultats', nombre=len(fichiers)), 'aide'))
+            if dossier is None:
+                contenu.addWidget(texte(t('Fichiers\u00a0: pas encore analysés'), 'aide'))
+            elif en_cours:
+                contenu.addWidget(texte(t('Fichiers\u00a0: scan en cours'), 'aide'))
+            else:
+                contenu.addWidget(texte(lire_date_scan(dossier), 'dateScan'))
+                chemin = texte(chemin_affiche(dossier), 'aide')
+                chemin.setToolTip(str(dossier))
+                contenu.addWidget(chemin)
+                contenu.addWidget(texte(t('Incomplet\u00a0: le scan n’est pas allé au bout') if est_incomplet(dossier)
+                                        else t('{nombre} fichier(s) de résultats', nombre=len(fichiers)), 'aide'))
+            for phrase in bases.get(identifiant, ()):
+                contenu.addWidget(texte(phrase, 'aide'))
             contenu.addStretch()
             cadre.preparer(nom)
-            cadre.setEnabled(not self.occupe)
+            cadre.setProperty('id_site', identifiant)
+            cadre.setEnabled(self.blanchiment_thread is None and not en_cours)
             cadre.activee.connect(lambda cle=identifiant: self.choisir_resultat(vue, cle))
             vue.cartes.append(cadre)
         vue.widget.setVisible(bool(vue.cartes))
@@ -1309,7 +1685,7 @@ class Fenetre(QMainWindow):
         self.actualiser_vue(self.diagnostics)
 
     def actualiser_vue(self, vue):
-        if self.blanchiment_thread is not None or self.processus is not None:
+        if self.blanchiment_thread is not None:
             return
         disponibles = self.actualiser_cartes(vue)
         if vue.sites.currentData() is None and len(disponibles) == 1:
@@ -1330,14 +1706,28 @@ class Fenetre(QMainWindow):
         vue.chemin.setToolTip('')
         vue.chemin.hide()
         vue.date.hide()
+        vue.alerte.hide()
+        vue.nom_site.setText(vue.sites.currentText() if identifiant is not None else '')
+        vue.nom_site.setVisible(identifiant is not None)
+        resultat = None
         if identifiant is None:
             vue.etat.setText(t('Choisissez un site pour consulter son diagnostic.'))
+        elif self.en_analyse(identifiant):
+            attente = t('Scan en cours. Les résultats seront actualisés à la fin du scan.')
+            vue.etat.setText(attente)
+            for tableau in filter(None, (vue.gestion, vue.rapport)):
+                tableau.afficher(dict(vide, message=attente), changement_site)
+        else:
+            try:
+                resultat = lire_analyses(identifiant, self.stockage.base)
+            except (OSError, ValueError) as exc:
+                vue.etat.setText(t('Les diagnostics de ce site ne sont pas accessibles. {erreur}', erreur=exc))
+        if vue is self.diagnostics:
+            self.actualiser_resume(vue, resultat)
+            self.actualiser_base_lue(vue)
+        if resultat is None:
             return
-        try:
-            resultat = lire_analyses(identifiant, self.stockage.base)
-        except (OSError, ValueError) as exc:
-            vue.etat.setText(t('Les diagnostics de ce site ne sont pas accessibles. {erreur}', erreur=exc))
-            return
+        vue.alerte.setVisible(resultat['incomplet'])
         vue.chemin.setText(t('Répertoire du diagnostic : {chemin}', chemin=chemin_affiche(resultat['racine'])))
         vue.chemin.show()
         vue.date.show()
@@ -1563,6 +1953,8 @@ class Fenetre(QMainWindow):
         if nom not in self.boutons_nav:
             return
         self._montrer(nom)
+        if nom in self.a_ouvrir:
+            self.presenter_site(nom, self.a_ouvrir.pop(nom), demande=True)
         if nom == 'scan_fichiers':
             self.actualiser_cartes(self.diagnostics_scan)
         if nom in ('diagnostics', 'nettoyages'):
@@ -1574,12 +1966,14 @@ class Fenetre(QMainWindow):
         for page, bouton in self.boutons_nav.items():
             bouton.setChecked(page == nom)
 
-    def message(self, nom, contenu, erreur=False, riche=False):
+    def message(self, nom, contenu, erreur=False, riche=False, site=None, partie=''):
         # Une fonction permet de reproduire le message après un changement de langue.
-        self.annonces[nom] = (contenu, erreur, riche)
+        self.annonces[nom] = (contenu, erreur, riche, site, partie)
         label = self.messages[nom]
         label.setTextFormat(Qt.TextFormat.RichText if riche else Qt.TextFormat.PlainText)
-        label.setText(contenu() if callable(contenu) else contenu)
+        contenu = contenu() if callable(contenu) else contenu
+        # Avec un site, les pages citées deviennent des liens qui les ouvrent sur ce site.
+        label.setText(contenu if site is None else self.lier_pages(contenu, site, partie))
         label.setObjectName('erreur' if erreur else 'confirmation')
         label.fermer.setVisible(not erreur)
         label.style().unpolish(label)
@@ -1665,19 +2059,19 @@ class Fenetre(QMainWindow):
                                      else t('Langue de l’interface'))
         self.site_execution.setEnabled(not actif)
         self.actualiser_action_scan()
-        self.site_analyses.setEnabled(not actif)
-        self.actualiser_resultats.setEnabled(not actif)
-        self.gestion.setEnabled(not actif)
-        self.nettoyages.sites.setEnabled(not actif)
-        self.nettoyages.actualiser.setEnabled(not actif)
-        self.nettoyages.gestion.setEnabled(not actif)
+        # Pendant un scan, les résultats restent lisibles ; seule une copie en cours bloque ces pages.
+        lisible = self.blanchiment_thread is None
+        for vue in (self.diagnostics, self.nettoyages):
+            for element in (vue.sites, vue.actualiser, vue.gestion):
+                element.setEnabled(lisible)
+            vue.gestion.verrouiller(actif)
         self.site_protection.setEnabled(not actif)
         self.bouton_protection.setEnabled(False)
         self.actualiser_action_scan_bdd()
         self.bloc_bases.activer(not actif)
         for vue in (self.diagnostics_scan, self.diagnostics, self.nettoyages):
             for cadre in vue.cartes:
-                cadre.setEnabled(not actif)
+                cadre.setEnabled(lisible and not self.en_analyse(cadre.property('id_site')))
         for cadre in self.cartes_rappels:
             cadre.setEnabled(not actif and cadre.property('id_site') is not None)
         for bouton in self.boutons_nav.values():
@@ -1781,21 +2175,51 @@ class Fenetre(QMainWindow):
             self.processus.setWorkingDirectory(str(self.stockage.base.parent))
             self.processus.finished.connect(self.fin_scan)
             self.processus.errorOccurred.connect(self.erreur_processus)
-            vide = dict(lignes=[], message=t('Scan en cours. Les résultats seront actualisés à la fin du scan.'), erreur=False)
-            self.gestion.afficher(vide)
-            self.rapport.afficher(vide)
-            self.nettoyages.gestion.afficher(vide)
+            self.debuter_operation('fichiers', identifiant, configuration.site)
+            self.actualiser_analyses()
+            self.actualiser_vue(self.nettoyages)
+            self.actualiser_cartes(self.diagnostics_scan)
+            self.arreter.setEnabled(True)
+            self.arreter.show()
             self.suivre('etat', lambda: t('Scan en cours : {site}', site=configuration.site))
             self.message('scan_fichiers', lambda: t('Le scan démarre pour <b>{site}</b>.', site=escape(configuration.site)), riche=True)
             self.actualiser_actions()
             self.minuterie.start()
             self.processus.start()
         except Exception as erreur:
+            if self.operation is not None:
+                self.minuterie.stop()
+                self.processus = None
+                self.arreter.hide()
+                self.terminer_operation(False)
+                self.actualiser_actions()
             self.message('scan_fichiers', str(erreur), True)
+
+    def arreter_scan(self):
+        if self.processus is None or not self._demander_nettoyage(t('Arrêter le scan'),
+                t('Le scan s’arrêtera après le fichier en cours. Les fichiers suspects déjà trouvés seront gardés, mais le résultat sera incomplet.'),
+                t('Arrêter le scan')):
+            return
+        # Le scan a pu se terminer pendant la confirmation.
+        if self.processus is not None:
+            try:
+                self.journal.with_suffix('.arret').touch()
+            except OSError as erreur:
+                self.message('scan_fichiers', str(erreur), True)
+                return
+            self.arreter.setEnabled(False)
+            self.suivre('etat', lambda: t('Arrêt en cours. Les fichiers déjà trouvés sont enregistrés.'))
+
+    def lire_avancement(self):
+        etat, self.operation.position = lire_dernier(self.journal.with_suffix('.avancement'), self.operation.position)
+        if etat is not None:
+            self.suivre_part(part_fichiers(*etat))
 
     def lire_journal(self, final=False):
         if self.journal is None:
             return
+        if self.operation is not None and self.operation.genre == 'fichiers':
+            self.lire_avancement()
         try:
             with self.journal.open('rb') as fichier:
                 fichier.seek(self.position_journal)
@@ -1829,17 +2253,39 @@ class Fenetre(QMainWindow):
         self.processus = None
         if processus is not None:
             processus.deleteLater()
-        reussi = code == 0 and statut == QProcess.ExitStatus.NormalExit
-        self.suivre('etat', lambda: t('Scan terminé.') if reussi else
-                    t('Scan interrompu ou en erreur (code {code}).', code=code))
-        self.message('scan_fichiers', lambda: t("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.") if reussi
-                     else t('Le scan n’a pas terminé correctement. Consultez les messages et le journal.'),
-                     not reussi, riche=reussi)
+        normal = statut == QProcess.ExitStatus.NormalExit
+        reussi, arrete = normal and code == 0, normal and code == CODE_ARRET
+        site = self.operation.site
+        for suffixe in ('.avancement', '.arret') if self.journal else ():
+            try:
+                self.journal.with_suffix(suffixe).unlink(missing_ok=True)
+            except OSError:
+                pass
+        self.arreter.hide()
+        self.terminer_operation(reussi)
         self.actualiser_actions()
-
-        self.actualiser_analyses()
-        self.actualiser_vue(self.nettoyages)
+        for page in ('diagnostics', 'nettoyages'):
+            self.presenter_site(page, site)
+        if self.site_bdd.currentData() is None:
+            self.site_bdd.setCurrentIndex(max(0, self.site_bdd.findData(site)))
         self.actualiser_cartes(self.diagnostics_scan)
+        self.suivre('etat', lambda: t('Scan terminé.') if reussi else t('Scan arrêté. Résultats incomplets.') if arrete else
+                    t('Scan interrompu ou en erreur (code {code}).', code=code))
+
+        def suite():
+            if arrete:
+                return t('Le scan a été arrêté avant la fin. Ses résultats sont incomplets\u00a0: les fichiers non analysés peuvent être suspects. '
+                         'Les fichiers déjà trouvés sont dans l’onglet <b>Diagnostics</b>.')
+            if not reussi:
+                return t('Le scan n’a pas terminé correctement. Consultez les messages et le journal.')
+            if not self.avec_bdd:
+                return t("Le scan est terminé. Gérez les fichiers suspects dans l'onglet <b>Diagnostics</b>.")
+            if self.stockage.bases(site):
+                return t('Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>, puis cherchez les contenus suspects '
+                         'de la base de données dans l’onglet <b>Scan BDD (en test)</b>.')
+            return t('Le scan est terminé. Gérez les fichiers suspects dans l’onglet <b>Diagnostics</b>. '
+                     'Pour vérifier aussi sa base de données, enregistrez ses accès dans l’onglet <b>Sites</b>.')
+        self.message('scan_fichiers', suite, not reussi and not arrete, riche=reussi or arrete, site=site)
 
     def closeEvent(self, evenement):
         if self.blanchiment_thread is not None:

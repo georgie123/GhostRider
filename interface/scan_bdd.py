@@ -359,7 +359,7 @@ def tester_connexion(acces, mot_de_passe):
     return connexion.chiffree
 
 
-def lister_tables(acces, mot_de_passe, annoncer=lambda ligne: None):
+def lister_tables(acces, mot_de_passe, annoncer=lambda ligne: None, avancer=lambda part: None):
     """Décrire chaque table et compter ses enregistrements ; renvoie aussi la version du serveur."""
     connexion = ouvrir(acces, mot_de_passe)
     try:
@@ -385,6 +385,7 @@ def lister_tables(acces, mot_de_passe, annoncer=lambda ligne: None):
                                table=nom_complet(ligne), duree=DUREE_MAX))
                 except ErreurBase as erreur:
                     annoncer(t('{table}\u00a0: enregistrements non comptés. {erreur}', table=nom_complet(ligne), erreur=erreur))
+            avancer(rang / len(lignes))
             if rang % 25 == 0 and rang < len(lignes):
                 annoncer(t('Tables analysées\u00a0: {rang} / {nombre}', rang=rang, nombre=len(lignes)))
         return lignes, version
@@ -486,10 +487,10 @@ def exporter(dossier, acces, lignes, date, version):
     return enregistrer_classeur(classeur, dossier, CLASSEUR_TABLES)
 
 
-def scanner(identifiant, base_sqlite, acces, mot_de_passe, annoncer=lambda ligne: None):
+def scanner(identifiant, base_sqlite, acces, mot_de_passe, annoncer=lambda ligne: None, avancer=lambda part: None):
     # Vérifier la destination avant de solliciter le serveur.
     dossier = dossier_resultats(identifiant, base_sqlite, acces)
-    lignes, version = lister_tables(acces, mot_de_passe, annoncer)
+    lignes, version = lister_tables(acces, mot_de_passe, annoncer, avancer)
     fichier = exporter(dossier, acces, lignes, datetime.now().replace(microsecond=0), version)
     annoncer(t('Fichier Excel enregistré\u00a0: {fichier}', fichier=fichier.name))
     return len(lignes)
@@ -556,10 +557,9 @@ def lire_resultats(identifiant, base_sqlite, acces):
                            Cellule('' if modifiee is None else afficher_date(modifiee), None if modifiee is None else modifiee.timestamp())))
     finally:
         classeur.close()
-    date = afficher_instant(date)
     message = '' if lignes else t('Aucune table visible dans cette base.')
-    phrase = t('{date} · {total} ligne(s) - {selection} sélectionnée(s) pour la recherche.').replace('{date}', date)
+    phrase = t('{date} · {total} ligne(s) - {selection} sélectionnée(s) pour la recherche.').replace('{date}', afficher_instant(date))
     if anterieur and lignes:
         conseil = '\n' + t('Ce résultat vient d’une version antérieure. Relancez le scan pour obtenir les champs par type et les index.')
         phrase += conseil
-    return dict(lignes=lignes, message=message, erreur=False, dossier=dossier, tables=tables, phrase=phrase)
+    return dict(lignes=lignes, message=message, erreur=False, dossier=dossier, tables=tables, phrase=phrase, date=date)

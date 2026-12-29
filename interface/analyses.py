@@ -1,6 +1,7 @@
 """Lecture des résultats existants, sans modifier les fichiers d'analyse."""
 from pathlib import Path
 from datetime import datetime
+import re
 import sqlite3
 from contextlib import closing
 from zipfile import BadZipFile
@@ -11,7 +12,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from interface.langues import t
 from modules.sp_params import charger_configuration
-from modules.sp_scan import resoudreRepertoire
+from modules.sp_scan import NOM_MARQUEUR_INCOMPLET, resoudreRepertoire
 from modules.chemins_analyses import valider_destination
 
 COLONNES = ('Fichier suspect', 'Chemin destination blanchiment')
@@ -32,6 +33,15 @@ MESSAGES_RAPPORT = dict(
 )
 MOIS_FR = ('janv', 'févr', 'mars', 'avr', 'mai', 'juin',
            'juil', 'août', 'sept', 'oct', 'nov', 'déc')
+
+
+def est_incomplet(dossier):
+    """Le moteur ne retire cette marque qu'à la fin normale d'un scan."""
+    return (Path(dossier) / NOM_MARQUEUR_INCOMPLET).exists()
+
+
+def est_analyse(dossier):
+    return est_incomplet(dossier) or (Path(dossier) / RAPPORT_TEXTE).is_file() or (Path(dossier) / CLASSEUR).is_file()
 
 
 def lire_date_scan(dossier):
@@ -95,19 +105,31 @@ def lire_analyses(identifiant, base):
     _, _, racine, sortie = chemins_site(identifiant, base)
     resultat = dict(racine=racine, classeur=sortie / CLASSEUR, lignes=[], autres=[],
                     date_scan=lire_date_scan(sortie),
-                    message='', erreur=False,
+                    message='', erreur=False, incomplet=est_incomplet(sortie), analyse=est_analyse(sortie), signes={},
                     rapport=dict(lignes=[], message=t('Aucun répertoire de diagnostics pour ce site.'), erreur=False))
     resultat['autres'] = autres_analyses(identifiant, base, sortie)
     if not racine.exists():
         resultat['message'] = t('Aucun répertoire de diagnostics pour ce site.')
         return resultat
     resultat.update(lire_classeur(sortie / CLASSEUR, COLONNES, MESSAGES_GESTION))
-    resultat['rapport'] = lire_classeur(sortie / CLASSEUR_RAPPORT, COLONNES_RAPPORT, MESSAGES_RAPPORT)
+    resultat['rapport'] = lire_classeur(sortie / CLASSEUR_RAPPORT, COLONNES_RAPPORT, MESSAGES_RAPPORT, 'Détail')
+    resultat['signes'] = regrouper_signes(resultat['rapport'])
     return resultat
 
 
-def lire_classeur(fichier, colonnes, messages):
-    """Une erreur de lecture reste propre à son tableau ; aucun fichier écrit."""
+def regrouper_signes(rapport):
+    """Signes et catégories de chaque fichier. Les nombres propres à un fichier, comme une taille, ne distinguent pas deux signes."""
+    signes = {}
+    for (genre, categorie, chemin), detail in zip(rapport['lignes'], rapport.get('details', ())):
+        motif = re.match(r'ligne \d+ \[(.*?)\] : ', detail, re.DOTALL)
+        categories, trouves = signes.setdefault(chemin, (set(), set()))
+        categories.add(categorie)
+        trouves.add((genre, categorie, re.sub(r'\d+(?:[.,]\d+)?', '#', motif[1]) if motif else ''))
+    return {chemin: (tuple(sorted(filter(None, categories))), frozenset(trouves)) for chemin, (categories, trouves) in signes.items()}
+
+
+def lire_classeur(fichier, colonnes, messages, detail=None):
+    """Une erreur de lecture reste propre à son tableau ; aucun fichier écrit. La colonne « detail », facultative, est lue à part."""
     resultat = dict(lignes=[], message='', erreur=False)
     livre = None
     try:
@@ -118,14 +140,19 @@ def lire_classeur(fichier, colonnes, messages):
             raise ValueError(t('Le classeur n’est pas un fichier local valide.'))
         livre = load_workbook(fichier, read_only=True, data_only=False, keep_links=False)
         feuille = livre.worksheets[0]
-        cellules = feuille.iter_rows(min_col=1, max_col=len(colonnes))
-        entetes = next(cellules, ())
-        if tuple(c.value for c in entetes) != colonnes:
+        cellules = feuille.iter_rows(min_col=1, max_col=len(colonnes) + (detail is not None))
+        entetes = tuple(c.value for c in next(cellules, ()))
+        avec_detail = detail is not None and entetes[len(colonnes):] == (detail,)
+        if avec_detail:
+            resultat['details'] = []
+        if entetes[:len(colonnes)] != colonnes:
             raise ValueError(t('Colonnes attendues : {colonnes}.', colonnes=', '.join(colonnes)))
         for ligne in cellules:
             valeurs = tuple('' if c.value is None else str(c.value) for c in ligne)
-            if any(valeurs):
-                resultat['lignes'].append(valeurs)
+            if any(valeurs[:len(colonnes)]):
+                resultat['lignes'].append(valeurs[:len(colonnes)])
+                if avec_detail:
+                    resultat['details'].append(valeurs[-1])
         nombre = len(resultat['lignes'])
         resultat['message'] = (t('{nombre} ligne(s) — lecture seule.', nombre=nombre) if nombre
                                else t('Le classeur ne contient aucun fichier à afficher.'))

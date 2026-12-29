@@ -50,7 +50,7 @@ Les sorties sont nommées **Scan fichiers**, par exemple `Scan fichiers - Rappor
 
 ScanPur ne produit plus automatiquement `Scan fichiers - Nettoyage.ztxt` ni `ScanPur_NettoyageHtaccess.sh`, même en présence de signaux forts ou de `.htaccess` signalés. Les diagnostics, copies de suspects, rapports, classeurs et exports IOC restent disponibles. Les anciennes sorties connues sont renouvelées selon les règles habituelles du scan.
 
-Pour produire `Scan fichiers - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles dans `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS`. GhostRider produit le fichier de commandes pour l'utilisateur. Dans GhostRider-Dev, le bouton de Protection est désactivé et la page Scan BDD (en test) liste seulement les tables d'une base. Les analyses BDD décrites ci-dessous se lancent en mode autonome.
+Pour produire `Scan fichiers - Nettoyage.ztxt`, utiliser le bouton **Produire le script de nettoyage** de l'interface, après sélection des fichiers. Vérifier la simulation dans un terminal SSH Bash à la racine du site, puis saisir exactement `CONFIRMER` pour déplacer les cibles dans `$HOME/Quarantaine Ghostrider AAAA-MM-JJ - HH-MM-SS`. GhostRider produit le fichier de commandes pour l'utilisateur. Dans GhostRider-Dev, le bouton de Protection est désactivé et la page Scan BDD (en test) liste les tables d'une base et y cherche des contenus suspects. Les analyses BDD décrites ci-dessous se lancent en mode autonome.
 
 ## Joomla
 

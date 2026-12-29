@@ -37,7 +37,8 @@ from modules.fonctions_generiques import exporterExcelMisEnForme, commandeBlanch
 # seul, sans être une garantie absolue contre une modification délibérée
 # limitée à une zone non échantillonnée.
 from modules.maintenance import SupprimerSortie, HachageFichier, SignatureRapide, EcrireJsonAtomique
-from modules.analyses_complementaires import ObfuscationLongue
+from modules.analyses_complementaires import GestionnaireFichiers, ObfuscationLongue
+from modules import sp_avancement
 
 
 # =============================================================================
@@ -47,6 +48,8 @@ from modules.analyses_complementaires import ObfuscationLongue
 
 # Nom affiché dans l'interface et les fichiers produits. ScanPur reste le nom technique du programme.
 NOM_SCAN = 'Scan fichiers'
+# Présent pendant le scan et retiré à la fin : après un arrêt ou une panne, il signale un résultat incomplet.
+NOM_MARQUEUR_INCOMPLET = '_Scan incomplet'
 
 
 def configurer(configuration, dossier_configuration=None, *, origine_execution='autonome'):
@@ -61,6 +64,7 @@ def configurer(configuration, dossier_configuration=None, *, origine_execution='
     global cheminRacineAnalyse
     global cheminRapport
     global cheminRapportExcel
+    global cheminMarqueurIncomplet
     global cheminDossierSuspectsArborescence
     global cheminDossierSuspectsCumul
     global cheminGestionFichiersSuspects
@@ -92,6 +96,7 @@ def configurer(configuration, dossier_configuration=None, *, origine_execution='
         cheminAnalyse
         / 'Scan fichiers - Rapport Analyse.xlsx'
     )
+    cheminMarqueurIncomplet = cheminAnalyse / NOM_MARQUEUR_INCOMPLET
     cheminDossierSuspectsArborescence = (
         cheminAnalyse
         / '_Fichiers Suspects Arborescence - Scan fichiers'
@@ -899,6 +904,14 @@ def analyserContenuFichier(
                 chemin.name,
                 CATEGORIE_BACKDOOR,
             ))
+
+    if re.fullmatch(r'\.(?:php\d?|phtml|phar)', chemin.suffix.lower()) and GestionnaireFichiers(contenuPourMotifs):
+        resultats.append((
+            0,
+            GestionnaireFichiers(contenuPourMotifs),
+            chemin.name,
+            CATEGORIE_BACKDOOR,
+        ))
 
     # Avancées génériques des analyseurs CMS.
     if possedeNomAleatoireSuspect(chemin):
@@ -1902,6 +1915,7 @@ def detecterDupliquesDeSuspectsForts(
     empreintesSuspectesFortes,
     hachagesBlanchis,
     fichiersDejaSuspects,
+    total=0,
 ):
     if not empreintesSuspectesFortes:
         return []
@@ -1927,6 +1941,9 @@ def detecterDupliquesDeSuspectsForts(
         ]
 
         for nom in nomsFichiers:
+            if sp_avancement.signaler('correlation', compteur, total):
+                return sorted(set(doublons))
+
             compteur += 1
 
             if compteur % 2_000 == 0:
@@ -2085,7 +2102,9 @@ def nettoyerSortiesPrecedentes():
 def analyser():
     validerRepertoires()
     cheminAnalyse.mkdir(parents=True, exist_ok=True)
+    cheminMarqueurIncomplet.touch()
     nettoyerSortiesPrecedentes()
+    sp_avancement.signaler('preparation')
 
     debutTotal = time.perf_counter()
 
@@ -2166,6 +2185,12 @@ def analyser():
 
     empreintesSuspectesFortes = set()
 
+    travailTotal = sp_avancement.mesurer(
+        cheminSite, REPERTOIRES_EXCLUS, extensionsAInspecter, TAILLE_MAX_SCAN_OCTETS, SIGNATURES_BINAIRES,
+    )
+    travailFait = 0
+    interrompu = False
+
     for (
         cheminDossier,
         sousDossiers,
@@ -2205,6 +2230,10 @@ def analyser():
         )
 
         for nom in nomsFichiers:
+            interrompu = sp_avancement.signaler('analyse', travailFait, travailTotal)
+            if interrompu:
+                break
+
             compteur += 1
 
             if (
@@ -2266,6 +2295,7 @@ def analyser():
                     )
                 )
             except Exception as erreur:
+                travailFait += sp_avancement.COUT_PAR_FICHIER
                 fichiersIllisibles.append(
                     relatif
                 )
@@ -2291,6 +2321,10 @@ def analyser():
                     'magenta',
                 ))
                 continue
+
+            travailFait += sp_avancement.cout(
+                nom, taille, extensionsAInspecter, TAILLE_MAX_SCAN_OCTETS, SIGNATURES_BINAIRES,
+            )
 
             if (
                 not extensionCode
@@ -2546,6 +2580,9 @@ def analyser():
                 [relatif],
             )
 
+        if interrompu:
+            break
+
     # -------------------------------------------------------------------------
     # CORRÉLATION SHA256 DES SIGNAUX FORTS
     # -------------------------------------------------------------------------
@@ -2555,8 +2592,12 @@ def analyser():
             empreintesSuspectesFortes,
             hachagesBlanchis,
             set(fichiersSuspects),
+            compteur,
         )
+        if not interrompu
+        else []
     )
+    interrompu = sp_avancement.signaler('finalisation') or interrompu
 
     for relatif in fichiersDupliques:
         chemin = cheminSite / relatif
@@ -2650,7 +2691,11 @@ def analyser():
     # SAUVEGARDE DÉFINITIVE DU CACHE PIRATE : REMPLACE LE CACHE PROVISOIRE PAR
     # cachePirateNouveau SEUL, DONC SANS LES ENTRÉES OBSOLÈTES D'UN FICHIER
     # SUPPRIMÉ/RENOMMÉ DEPUIS LA DERNIÈRE EXÉCUTION.
-    enregistrerCacheHachages(cheminCachePirate, cachePirateNouveau)
+    # Après un arrêt, garder aussi les empreintes des fichiers qui n'ont pas été atteints.
+    enregistrerCacheHachages(
+        cheminCachePirate,
+        {**cachePirateCharge, **cachePirateNouveau} if interrompu else cachePirateNouveau,
+    )
     print('Refus du cache par motif : ' + str(statistiquesCachePirate.get('refus', {})))
     print(colored(
         '\nCache de calcul : cache d\'empreintes du site piraté enregistré ('
@@ -2726,6 +2771,13 @@ def analyser():
             ),
         )
     )
+
+    if interrompu:
+        lignesRapportFinal.extend([
+            '',
+            '=== SCAN INCOMPLET ===',
+            'Le scan a été arrêté avant la fin. Les fichiers non analysés peuvent être suspects.',
+        ])
 
     if htaccessRacineFlagge:
         lignesRapportFinal.extend([
@@ -2812,7 +2864,7 @@ def analyser():
     )
 
     print(
-        'Scan terminé : '
+        ('Scan arrêté avant la fin : ' if interrompu else 'Scan terminé : ')
         + str(compteur)
         + ' fichiers traités en '
         + dureeTotale
@@ -3002,4 +3054,7 @@ def analyser():
     # LE DISQUE EN FIN D'EXÉCUTION.
     nettoyerDossiersSuspectsVides()
 
-
+    if interrompu:
+        return False
+    cheminMarqueurIncomplet.unlink(missing_ok=True)
+    return True

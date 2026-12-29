@@ -2,6 +2,8 @@
 
 # Identifiant de la ligne de la table sites à analyser.
 ID_SITE = 1
+# Code de sortie d'un scan arrêté à la demande de l'utilisateur.
+CODE_ARRET = 3
 
 import sys
 from pathlib import Path
@@ -19,7 +21,8 @@ def analyser(origine_execution='autonome'):
     print('Configuration de Scan fichiers : site ' + str(configuration.id_site) + ' — ' + configuration.site)
     sp_scan.configurer(configuration, dossier_configuration=base.parent,
                        origine_execution=origine_execution)
-    sp_scan.analyser()
+    if sp_scan.analyser() is False:
+        raise SystemExit(CODE_ARRET)
 
 
 if __name__ == '__main__':

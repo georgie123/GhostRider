@@ -117,11 +117,16 @@ def retirer_lignes(classeur, reussies):
         if tuple(feuille.cell(1, c).value for c in (1, 2)) != COLONNES:
             raise ValueError(t('Colonnes du classeur de gestion incompatibles.'))
         # Descendre pour ne pas décaler les numéros des lignes encore à retirer.
-        for numero in range(feuille.max_row, 1, -1):
-            valeurs = tuple('' if feuille.cell(numero, c).value is None else str(feuille.cell(numero, c).value)
-                            for c in (1, 2))
-            if valeurs in reussies:
-                feuille.delete_rows(numero)
+        # Des lignes voisines partent ensemble : un groupe de milliers de fichiers reste rapide.
+        fin = None
+        for numero in range(feuille.max_row, 0, -1):
+            retirer = numero > 1 and tuple('' if feuille.cell(numero, c).value is None else str(feuille.cell(numero, c).value)
+                                           for c in (1, 2)) in reussies
+            if retirer:
+                fin = fin or numero
+            elif fin is not None:
+                feuille.delete_rows(numero + 1, fin - numero)
+                fin = None
         if feuille.auto_filter.ref:
             feuille.auto_filter.ref = f'A1:{feuille.cell(1, feuille.max_column).column_letter}{max(1, feuille.max_row)}'
         fd, nom = tempfile.mkstemp(prefix='.ghostrider-gestion-', suffix='.xlsx', dir=classeur.parent)
