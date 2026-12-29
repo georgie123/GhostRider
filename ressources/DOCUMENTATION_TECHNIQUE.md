@@ -629,7 +629,7 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**29 décembre 2026 — retours de l'essai sur un vrai site, intégrés à la sixième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** SHA-256 : `26c1377135f9fbd2241d8dd08e89be963abeb743c90c98f0777f9792e8d053f3`.
+**29 décembre 2026 — retours de l'essai sur un vrai site, intégrés à la sixième fabrication de `GhostRider-Dev.exe` 1.7, validée par l'utilisateur le même jour. En attente de fabrication dans `GhostRider.exe`.** SHA-256 : `26c1377135f9fbd2241d8dd08e89be963abeb743c90c98f0777f9792e8d053f3`.
 
 - `modules/sp_avancement.py` (nouveau), `modules/sp_scan.py` et `scans/ScanPur.py` : avancement, arrêt demandé par l'interface et marque « Incomplet ».
 - `modules/analyses_complementaires.py` et `modules/sp_scan.py` : [détection des gestionnaires de fichiers](#détection-et-décisions-scanpur). Un scan peut donc signaler des fichiers nouveaux.
@@ -644,7 +644,7 @@ Validation des sources : 458 tests pour chaque édition, sans échec, dont 23 no
 
 Validation de l'exécutable : version, profil et pilotes embarqués ; 142 tests avec les modules extraits de l'exécutable, dont 4 ignorés ; scan et exports de l'exécutable déplacé seul ; arrêt d'un scan en cours, marqué « Incomplet », puis second scan complet ; gestionnaire de fichiers fictif signalé ; menu et changement de langue dans la fenêtre Windows. Restent à essayer : la veille de Windows, les lecteurs d'écran et le test complet de l'interface.
 
-**29 décembre 2026 — molette sur les listes déroulantes, intégrée à la sixième fabrication de `GhostRider-Dev.exe` 1.7, le même jour. En attente de l'essai de l'utilisateur, puis de fabrication dans `GhostRider.exe`.** Même exécutable que l'entrée précédente.
+**29 décembre 2026 — molette sur les listes déroulantes, intégrée à la sixième fabrication de `GhostRider-Dev.exe` 1.7, validée par l'utilisateur le même jour. En attente de fabrication dans `GhostRider.exe`.** Même exécutable que l'entrée précédente.
 
 - `interface/composants.py` : la protection contre la molette, limitée jusque-là au choix de la langue, passe dans `ListeDeroulante`, classe de toutes les listes. La molette ne change plus la valeur d'une liste fermée et fait défiler la page. `ChoixLangue`, devenue inutile, est retirée.
 - `interface/fenetre.py` : le choix de la langue utilise la classe commune.

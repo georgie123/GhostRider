@@ -5,7 +5,7 @@ Améliorations relevées le 29 décembre 2026, pendant un essai filmé de `Ghost
 **État : validé par l’auteur le 29 décembre 2026, y compris les [points relevés dans la vidéo](#points-relevés-dans-la-vidéo). Toutes les
 questions sont tranchées. Tout est développé, sauf les deux points qui attendent MetaWeb : la
 [formule d’hébergement](#formule-dhébergement-absente) et la liste des [fichiers officiels à la racine](#un-fichier-pirate-non-signalé).
-L’interface de développement est fabriquée depuis le 29 décembre 2026. En attente de l’essai de l’auteur.**
+L’interface de développement est fabriquée depuis le 29 décembre 2026. L’auteur a validé son essai le même jour.**
 
 ## Sommaire
 
@@ -29,7 +29,7 @@ L’interface de développement est fabriquée depuis le 29 décembre 2026. En a
 
 ### Molette sur les listes déroulantes
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** quand la souris passe au-dessus d’une liste fermée pendant que l’on fait défiler la page, la molette change la valeur
 de la liste. Outil et Version, l’un sous l’autre, peuvent changer presque en même temps, sans clic et sans que l’on s’en aperçoive.
@@ -69,7 +69,7 @@ La façon de lire MetaWeb sera décidée dans le [chantier du scan BDD par outil
 
 ### Avancement et temps restant
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** pendant un scan, rien n’indique combien de temps il reste. L’utilisateur ne peut pas s’organiser.
 
@@ -119,7 +119,7 @@ de 2 000 fichiers prend de 16 à 51 secondes : le nombre de fichiers ne suffit d
 
 ### Ce que l’on peut faire pendant un scan
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** pendant un scan, rien ne dit si l’on peut changer de page, lancer l’autre scan ou utiliser le PC. L’utilisateur découvre
 les boutons grisés un par un, sans explication.
@@ -165,7 +165,7 @@ de croix. Il reprend l’orange des encarts avertissement. Texte proposé :
 
 ### Suite proposée à la fin d’un scan
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** à la fin d’un scan de fichiers réussi, le message renvoie seulement vers Diagnostics. Rien ne rappelle que la base de
 données du site peut aussi être infectée.
@@ -184,7 +184,7 @@ données du site peut aussi être infectée.
 
 ### Diagnostics des fichiers et de la base séparés
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** les résultats d’un même site sont à deux endroits. Ceux des fichiers sont dans Diagnostics, ceux de la base restent dans la
 page Scan BDD. La page Diagnostics ne dit pas qu’elle ne montre que les fichiers : on peut croire la base saine, ou jamais analysée.
@@ -221,7 +221,7 @@ principes », la documentation et le test de l’interface.
 
 ### Scan BDD en deux étapes
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** le scan BDD se fait en deux étapes, mais la page ne le dit pas.
 
@@ -259,7 +259,7 @@ d’importance :
 
 ### Le mauvais site est affiché après un scan
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** après le scan du vrai site, Diagnostics et Nettoyages affichent encore le site de test, choisi automatiquement au démarrage.
 L’auteur a ouvert Diagnostics trois fois, toujours sur le site de test. Les 2 983 fichiers suspects du vrai site n’ont jamais été affichés.
@@ -289,7 +289,7 @@ de fichiers. Il ne fait pas partie de Joomla. Le scan ne le signale pas, car il 
 
 ### Des milliers de fichiers presque identiques
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** sur 2 983 fichiers suspects, plus de 2 900 sont dans `tmp`, avec un nom en chiffres et une extension PHP variable. Presque tous
 contiennent le même code, qui dépose un autre fichier pirate à la racine. Les autres fichiers à examiner, une cinquantaine, sont noyés dans
@@ -305,7 +305,7 @@ la liste. Avec 100 lignes par page au maximum, il faut parcourir 30 pages et coc
 
 ### Un résultat incomplet présenté comme disponible
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** pendant le scan, le site apparaît déjà dans « Diagnostics disponibles », avec « 1 fichier(s) de résultats ». L’analyse est
 pourtant en cours.
@@ -314,7 +314,7 @@ pourtant en cours.
 
 ### Accès à la base saisis à la main
 
-- [x] Développé et testé le 29 décembre 2026. Interface fabriquée, en attente de l’essai de l’auteur.
+- [x] Développé et testé le 29 décembre 2026. Interface fabriquée et essai validé par l’auteur le même jour.
 
 **Constat :** pour ajouter la base, l’auteur a quitté GhostRider et cherché les accès ailleurs pendant plus d’une minute. Or la copie locale du
 site les contient déjà, dans `configuration.php` pour Joomla.
