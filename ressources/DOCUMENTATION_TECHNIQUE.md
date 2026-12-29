@@ -629,14 +629,16 @@ Les validations historiques ci-dessus attestent les scénarios testés sur donn�
 
 ### Modifications en attente de fabrication
 
-**29 décembre 2026 — version 1.7.1, Scan BDD n'est plus « en test ». En attente de fabrication dans `GhostRider-Dev.exe` et `GhostRider.exe`.** La page est validée par l'utilisateur. Protection reste en test.
+**29 décembre 2026 — version 1.7.1, Scan BDD n'est plus « en test ». Les deux exécutables sont fabriqués depuis le commit `83e9e73`, commun à `dev` et `master`, et contrôlés. En attente de l'essai de l'utilisateur et du test complet de l'interface.** `GhostRider.exe` 1.7.1 contient aussi toutes les entrées ci-dessous, y compris celles notées « en attente de fabrication dans `GhostRider.exe` ». `master` est fusionnée en local et rien n'est publié. SHA-256 de `GhostRider.exe` : `05f4888a18f7f4af97caa4fc4353f9ee633aab00b936b73e9787798ea8b26cf1` ; de `GhostRider-Dev.exe` : `da74187b29c34a05c47602578163a9cf9c59f6f787517f9db71c33b3c894d656`. La page est validée par l'utilisateur. Protection reste en test.
 
-- `interface/__init__.py`, `interface/fenetre.py` et `interface/ressources/langues/en.json` : la page s'appelle « Scan BDD », « DB scan » en anglais. Retirée de `PAGES_EN_TEST`, elle fera partie de `GhostRider.exe`, avec les bases de données et les domaines dans Sites et les résultats de la base dans Diagnostics. « Domaine du site » y deviendra donc obligatoire.
+- `interface/__init__.py`, `interface/fenetre.py` et `interface/ressources/langues/en.json` : la page s'appelle « Scan BDD », « DB scan » en anglais. Retirée de `PAGES_EN_TEST`, elle fait partie de `GhostRider.exe`, avec les bases de données et les domaines dans Sites et les résultats de la base dans Diagnostics. « Domaine du site » y est donc obligatoire.
 - `interface/__init__.py` : version 1.7.1, et 1.7.1.0 dans les propriétés Windows.
 - `interface/GhostRider.spec` : pilotes des bases embarqués dans toute édition qui contient Scan BDD.
 - `ressources/tests/test_interface_1.py` : même contrôle de Scan BDD pour les deux éditions, avec le nouveau nom. Il ne reconnaît donc plus la sixième fabrication de `GhostRider-Dev.exe`.
 
-Validation des sources : 458 tests pour chaque édition, sans échec.
+Validation des sources : 458 tests pour chaque édition, sans échec. Lors d'un passage de l'édition stable, Python s'est arrêté anormalement à la fermeture d'un fichier dont les 4 tests avaient réussi, défaut intermittent déjà connu ; neuf nouveaux passages de ce fichier, puis un passage complet de l'édition stable, ont réussi.
+
+Validation de chaque exécutable : version, profil et pilotes embarqués ; 122 tests avec les modules extraits de l'exécutable ; scan et exports de l'exécutable déplacé seul ; menu et changement de langue dans la fenêtre Windows.
 
 **29 décembre 2026 — retours de l'essai sur un vrai site, intégrés à la sixième fabrication de `GhostRider-Dev.exe` 1.7, validée par l'utilisateur le même jour. En attente de fabrication dans `GhostRider.exe`.** SHA-256 : `26c1377135f9fbd2241d8dd08e89be963abeb743c90c98f0777f9792e8d053f3`.
 
